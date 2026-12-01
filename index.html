@@ -1116,7 +1116,7 @@ function seedDB(){
     ],
     defects: [], // {id, frame, model, defectType, part, side, position, photo, reportedBy, ts, status, confirmedBy, confirmedTs}
     defectTypes: ["Baret (Scratch)","Dent","Ding","Gompal","Beda Warna","Lecet","Pecah","Kotor/Stain"],
-    defectParts: ["Bumper Depan","Bumper Belakang","Pintu Depan","Pintu Tengah","Pintu Belakang","Backdoor","Opening Door","Fender","Kap Mesin","Atap","Kaca","Spion","Velg"],
+    defectParts: ["Bumper Depan","Bumper Belakang","Pintu Depan","Pintu Tengah","Pintu Belakang","Backdoor","Opening Door","Fender","Kap Mesin","Engine (dalam kap mesin)","Atap","Kaca","Spion","Velg"],
     lpList: ["KMDI","TOP","PAM","PNJ","KPL","ANG","ACT"],
     yardLocation: { lat: null, lng: null, radiusKm: 5 },
     dccpSchedule: [], // {lp, police, model, driver, schedTime, dest, uploadedAt}
@@ -1557,9 +1557,9 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["armada","unitScrap","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
+const FB_KEYS_ALL=["armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
 const FB_LITE={
-  cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
+  cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
   pdi:        { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} } };
 let _fbMode="", _fbRefs=[], _fbRaw={}, _fbGot=new Set(), _fbNeed=0, _fbWinKeys={}, _fbGen=0, _fbLiteOff=false;
@@ -1616,7 +1616,7 @@ let _fbAttachTs=0, _fbLastErr=null;
 try{ window.addEventListener("error", ev=>{ try{ const m=String((ev&&(ev.message||ev.error))||"").slice(0,140); if(!m || /ResizeObserver|Script error/i.test(m)) return;
     if(!_fbLastErr || Date.now()-_fbLastErr.t>5000) _fbLastErr={t:Date.now(), where:"js", msg:m};
     errReport(Date.now()-_uAct<2500?"tombol":"js", m, ev&&ev.error);
-    if(Date.now()-_uAct<2500 && !(_fbLastErr && _fbLastErr.where==="simpan" && Date.now()-_fbLastErr.t<3000)) saveFailToast({message:m}); }catch(_){} });
+    if(Date.now()-_uAct<2500 && !(_fbLastErr && _fbLastErr.where==="simpan" && Date.now()-_fbLastErr.t<3000)) jsErrToast(m); }catch(_){} });
   window.addEventListener("unhandledrejection", ev=>{ try{ const r=ev&&ev.reason; const m=String((r&&(r.message||r))||"").slice(0,140); if(!m || /permission_denied|network|Failed to fetch|AbortError/i.test(m)) return; errReport("promise", m, r); }catch(_){} }); }catch(e){}
 function fbErrNote(where, e){ _fbLastErr={t:Date.now(), where, msg:String((e&&(e.message||e))||e).slice(0,140)}; try{ console.error("RADAR "+where, e); }catch(_){} try{ errReport(where, _fbLastErr.msg, e); }catch(_){} }
 /* 17 Nov 19.00: error tiap HP dikirim ke /radar/errDev/<id HP> (1 baris per HP, maks. 1x per menit) → terlihat di Admin → Data. Supaya kalau ada yang macet saat trial, penyebabnya langsung ketahuan tanpa menunggu screenshot. */
@@ -1634,6 +1634,11 @@ function errFlush(){
 }
 let _uAct=0, _sfT=0;
 try{ ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev, ()=>{ _uAct=Date.now(); }, true)); }catch(e){}
+/* 1 Des: error tampilan/tombol (bukan gagal simpan ke server) — dulu ikut bertuliskan "Gagal menyimpan" sehingga dikira data tidak masuk Firebase */
+function jsErrToast(m){
+  if(Date.now()-_sfT<8000) return; _sfT=Date.now();
+  try{ miniToast("⚠ Ada error di layar ini: "+String(m||"").replace(/^Uncaught\s+/,"").slice(0,80)+" — sudah dicatat untuk Admin. Cek apakah data sudah masuk; kalau belum, ulangi.", 7000); const t=document.getElementById("miniToast"); if(t) t.style.background="#B45309"; }catch(_){}
+}
 function saveFailToast(e){
   if(Date.now()-_sfT<8000) return; _sfT=Date.now();
   try{ miniToast("⚠ Gagal menyimpan: "+String((e&&(e.message||e))||e).slice(0,90)+" — data tidak berubah, coba lagi.", 7000); const t=document.getElementById("miniToast"); if(t) t.style.background="#B91C1C"; }catch(_){}
@@ -1797,7 +1802,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="28 Nov 2026 17.25";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="01 Des 2026 08.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -3375,7 +3380,8 @@ async function unitOutGo(key, isOff, kind){
   const lbl=UOUT_KINDS[kind]||kind;
   if(!(await pwConfirm(lbl+" · "+(isOff?"Parkir Luar":"Stall "+key), "No. Rangka <b>"+xlEsc(v.frame||"-")+"</b> · "+xlEsc(v.model||"")+(why?" · "+xlEsc(why):"")+". Slot akan kosong lagi."))) return;
   DB.set(d=>{ const u=d.units[key]; if(!u || u.ilsId) return;
-    unitOutLogAdd(d, key, u, kind, Object.assign({from:isOff?"luar":"stall"}, why?{why}:{}));
+    const _t=Date.now(); unitOutLogAdd(d, key, u, kind, Object.assign({from:isOff?"luar":"stall", ts:_t}, why?{why}:{}));
+    if(kind==="repair") urepAdd(d, isOff?(u.loc||"Parkir luar"):key, u, {from:isOff?"luar":"stall"}, _t);
     if(kind==="scrap"){ d.unitScrap=(d.unitScrap&&typeof d.unitScrap==="object")?d.unitScrap:{}; d.unitScrap[normVin(u.frame)]={ts:Date.now(), frame:u.frame, model:u.model||"", why, by:(currentUser&&currentUser.name)||""}; }
     if(isOff) delete d.units[key]; else d.units[key]=null; });
   render();
@@ -3386,6 +3392,33 @@ function unitOutReasons(d){
   xlArr(d.unitOutLog).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(x=>{ if(!x || !UOUT_KINDS[x.kind] || !x.frame) return; const f=normVin(x.frame);
     M.set(f+"|"+((+x.pts)||"*"), x.kind); });   /* catatan lama (sebelum 25 Nov) tanpa jam parkir: berlaku untuk No. Rangka itu */
   return M;
+}
+/* ===== DATA UNIT REPAIR (1 Des 2026, permintaan Khairul: "biar ketahuan unit yang direpair ada berapa unit") =====
+   Setiap unit yang dihapus dengan alasan 🔧 Repair dicatat di d.unitRepair (tersinkron, disimpan 62 hari). Terpisah dari Riwayat unit
+   dikeluarkan (7 hari & bercampur unit Delout), jadi tidak tergeser. Saat No. Rangka yang sama diinput lagi oleh dispatcher, catatannya
+   otomatis ditandai "sudah masuk lagi" (jam & nama). Admin mengubah alasan di Riwayat unit dikeluarkan → catatan repair ikut menyesuaikan.
+   Tampil di Laporan EKY → 🔧 Unit Repair (Delivery, Leader, Admin, Pengamat) + download Excel. */
+const UREP_KEEP_D=62;
+function urepId(ts, frame){ return "r"+Math.round(+ts||0).toString(36)+"_"+(normVin(frame).replace(/[^A-Z0-9]/g,"").slice(-8)||"x"); }
+function urepAdd(d, slot, u, extra, ts){
+  if(!u || !u.frame) return; ts=+ts||Date.now();
+  const R=(d.unitRepair&&typeof d.unitRepair==="object"&&!Array.isArray(d.unitRepair))?d.unitRepair:{}, lim=Date.now()-UREP_KEEP_D*86400000;
+  Object.keys(R).forEach(k=>{ if(!R[k] || (+R[k].ts||0)<lim) delete R[k]; });
+  R[urepId(ts,u.frame)]=Object.assign({ts, frame:u.frame, model:u.model||"", batam:!!u.batam, slot:String(slot||""), pts:+u.ts||0, inBy:u.driver||"",
+    by:(currentUser&&currentUser.name)||"", user:(currentUser&&currentUser.username)||"", role:(currentUser&&currentUser.role)||""}, extra||{});
+  d.unitRepair=R; }
+function urepBack(d, vin, slot){   /* No. Rangka yang pernah direpair diinput lagi → tandai sudah masuk lagi */
+  try{ const R=d.unitRepair; if(!R || typeof R!=="object") return; const f=normVin(vin), now=Date.now();
+    Object.keys(R).forEach(k=>{ const x=R[k]; if(x && !x.back && normVin(x.frame)===f && (+x.ts||0)<now) x.back={ts:now, by:(currentUser&&currentUser.name)||"", slot:String(slot||"")}; }); }catch(e){} }
+/* daftar repair: catatan d.unitRepair + catatan lama di riwayat unit dikeluarkan (sebelum fitur ini) */
+function urepList(d){
+  const R=(d.unitRepair&&typeof d.unitRepair==="object")?Object.values(d.unitRepair).filter(x=>x&&x.ts&&x.frame):[], have=new Set(R.map(x=>urepId(x.ts,x.frame)));
+  xlArr(d.unitOutLog).forEach(x=>{ if(x && x.kind==="repair" && x.frame && x.ts && !have.has(urepId(x.ts,x.frame)))
+    R.push({ts:x.ts, frame:x.frame, model:x.model||"", slot:x.slot||"", from:x.from||"", pts:+x.pts||0, by:x.by||"", role:x.role||"", old:true}); });
+  const U=Object.values(d.units||{}).filter(u=>u&&u.frame);
+  return R.map(x=>{ if(x.back) return x; const f=normVin(x.frame), u=U.filter(v=>normVin(v.frame)===f && (+v.ts||0)>x.ts).sort((a,b)=>a.ts-b.ts)[0];
+      return u ? Object.assign({}, x, {back:{ts:+u.ts, by:u.driver||"", lazy:true}}) : x; })
+    .sort((a,b)=>b.ts-a.ts);
 }
 function unitScrapOf(data, vin){ const S=data.unitScrap; return (S && typeof S==="object") ? (S[normVin(vin)]||null) : null; }
 function unitScrapBlock(vin, data){ const s=unitScrapOf(data, vin); if(!s) return false;
@@ -3400,6 +3433,9 @@ function unitOutRekind(ts, kind){
   if(kind==="scrap" && !why){ const w=prompt("Keterangan insiden / scrap (wajib):",""); if(w===null) return; why=String(w).trim(); if(why.length<3){ alert("Keterangan wajib diketik."); return; } }
   DB.set(d=>{ const L=xlArr(d.unitOutLog), x=L.find(y=>y && y.ts===ts); if(!x) return; const f=normVin(x.frame);
     x.kind=kind; if(why) x.why=why; x.rekBy=(currentUser&&currentUser.name)||""; x.rekTs=Date.now(); d.unitOutLog=L;
+    try{ const id=urepId(x.ts, x.frame);   /* catatan repair ikut alasan terbaru */
+      if(kind==="repair"){ if(!(d.unitRepair&&d.unitRepair[id])) urepAdd(d, x.slot, {frame:x.frame, model:x.model, ts:x.pts}, {from:x.from||"", by:x.by||"", role:x.role||"", rekBy:x.rekBy}, x.ts); }
+      else if(d.unitRepair && d.unitRepair[id]) delete d.unitRepair[id]; }catch(e){}
     d.unitScrap=(d.unitScrap&&typeof d.unitScrap==="object")?d.unitScrap:{};
     if(kind==="scrap") d.unitScrap[f]={ts:Date.now(), frame:x.frame, model:x.model||"", why, by:(currentUser&&currentUser.name)||""};
     else delete d.unitScrap[f]; });
@@ -3582,12 +3618,13 @@ function scanStatus(msg){ const e=document.getElementById("scanStat"); if(e) e.t
 let scanTarget = "disp";
 function onScanned(txt){
   if(scanTarget==="defect"){
-    const dv = vinFromScan(txt);
-    if(!dv){ scanStatus("Kode terbaca tapi bukan No. Rangka 17 karakter. Arahkan ke QR No. Rangka."); return; }
+    let dv = vinFromScan(txt);
+    if(!dv){ const c=dfVinNorm(txt), m=c.match(/MH[A-HJ-NPR-Z0-9]{15}/); if(m) dv=m[0]; }   /* 1 Des: No. Rangka menempel dengan data lain di QR */
+    if(!dv){ scanStatus("Kode terbaca tapi bukan No. Rangka 17 karakter. Arahkan ke QR No. Rangka, atau ketik manual di kotak No. Rangka."); return; }
     defectFormState.vin = dv;
     try{ navigator.vibrate && navigator.vibrate(120); }catch(e){}
     stopScanner();
-    const di = document.getElementById("defectVin"); if(di) di.value = dv;
+    const di = document.getElementById("defectVin"); if(di){ di.value = dv; dfVinInput(di); }
     const bt = document.getElementById("scanToggleBtn"); if(bt) bt.textContent = "📷 Scan Ulang No. Rangka";
     return;
   }
@@ -9120,7 +9157,33 @@ function kosongkanCC(num){
    4b) UNIT DEFECT / NG — Lapor (Koordinator) & Konfirmasi (Delivery)
 ====================================================================== */
 let defectPhotoDataUrl = null;
-let defectFormState = { vin:"", type:"", part:"", side:"", pos:"", note:"", locX:null, locY:null, subLoc:"", diagramSnapshot:null };
+let defectFormState = { vin:"", type:"", typeOther:"", part:"", side:"", pos:"", note:"", locX:null, locY:null, subLoc:"", diagramSnapshot:null };
+/* ===== 1 Des 2026 (Khairul): jenis defect "✏️ Lainnya (ketik sendiri)" untuk defect yang jarang muncul — tidak masuk daftar tetap.
+   Kalau sering muncul, Admin menambahkannya di Admin → Jenis Defect. Dipakai di form Lapor Defect (Dispatcher/Koordinator) dan form driver CC. */
+const DF_OTHER="__lain";
+function dfSelHtml(id, list, cur, ph, curOther, onState){
+  const L=(list||[]).filter(Boolean), isO=cur===DF_OTHER;
+  return `<select id="${id}" onchange="${onState?onState+"=this.value;":""}dfOtherTgl('${id}')"><option value="">${ph||"-- pilih --"}</option>${L.map(t=>`<option value="${xlEsc(t)}" ${cur===t?"selected":""}>${xlEsc(t)}</option>`).join("")}<option value="${DF_OTHER}" ${isO?"selected":""}>✏️ Lainnya (ketik sendiri)</option></select>
+    <input id="${id}Other" type="text" maxlength="60" placeholder="Ketik di sini, mis. Retak halus / Karat" value="${xlEsc(curOther||"")}" class="${isO?"":"hidden"}" style="margin-top:6px;"${onState==="defectFormState.type"?` oninput="defectFormState.typeOther=this.value"`:""}>`;
+}
+/* 1 Des 2026 (Khairul): bagian ENGINE = bagian dalam kap mesin (tidak bisa diketuk di gambar mobil) */
+const DF_ENGINE="Engine (dalam kap mesin)";
+function dfPickEngine(){
+  Object.assign(defectFormState,{part:DF_ENGINE, side:"", pos:"", subLoc:"", locX:50, locY:13.75, diagramSnapshot:null});
+  try{ closeModal(); }catch(e){} render(); }
+function dfPartsList(d){ const L=((d&&d.defectParts)||[]).slice(); if(!L.some(x=>/engine|ruang mesin/i.test(String(x||"")))) L.splice(Math.max(0,L.indexOf("Kap Mesin")+1),0,DF_ENGINE); return L; }
+function dfOtherTgl(id){ const s=document.getElementById(id), o=document.getElementById(id+"Other"); if(!s||!o) return; const on=s.value===DF_OTHER; o.classList.toggle("hidden",!on); if(on) setTimeout(()=>{ try{ o.focus(); }catch(e){} },50); }
+/* nilai pilihan: teks ketikan kalau "Lainnya"; "" kalau belum dipilih; null kalau "Lainnya" tapi belum diketik */
+function dfSelVal(id){ const s=document.getElementById(id); if(!s) return ""; if(s.value!==DF_OTHER) return s.value; const t=((document.getElementById(id+"Other")||{}).value||"").replace(/\s+/g," ").trim(); return t.length>=2?t:null; }
+/* No. Rangka di form defect: bisa scan ATAU ketik (dulu hanya scan → kalau kamera gagal, tidak bisa lapor) */
+function dfVinNorm(v){ return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
+function dfVinInfoHtml(v){
+  v=dfVinNorm(v); if(!v) return "";
+  if(v.length!==17) return `<span style="color:var(--text-dim);">${v.length}/17 karakter</span>`;
+  const m=detectModel(v, DB.get().models);
+  return m?`<span style="color:#1E9E5A;font-weight:700;">✔ ${xlEsc(m)}</span>`:`<span style="color:#B7791F;font-weight:700;">Model tidak dikenali dari No. Rangka — periksa lagi (tetap bisa disimpan)</span>`;
+}
+function dfVinInput(el){ const v=dfVinNorm(el.value); if(el.value!==v){ const p=el.selectionStart; el.value=v; try{ el.setSelectionRange(p,p); }catch(e){} } defectFormState.vin=v; const i=document.getElementById("dfVinInfo"); if(i) i.innerHTML=dfVinInfoHtml(v); }
 
 function handleDefectPhoto(evt){
   const file = evt.target.files && evt.target.files[0];
@@ -9243,6 +9306,7 @@ function openZoneDetailPicker(part, side, position){
         ${cells.map(c=>`<button onclick="selectZoneDetail('${c}')" style="background:var(--panel2); border:1.5px solid var(--border); border-radius:9px; font-size:10px; color:var(--text-dim); font-weight:700; padding:4px; line-height:1.3;">${c.replace('-','<br>')}</button>`).join("")}
       </div>
     </div>
+    ${part==="Kap Mesin"?`<button class="btn btn-outline" style="margin-top:12px;" onclick="dfPickEngine()">🔧 Bagian dalam — Engine</button>`:""}
     <button class="btn btn-outline" style="margin-top:12px;" onclick="skipZoneDetail()">Lewati — pakai lokasi umum aja</button>
   `);
 }
@@ -9289,6 +9353,7 @@ let car3D = null;
 function disposeCar3D(){
   if(car3D){
     if(car3D.raf) cancelAnimationFrame(car3D.raf);
+    if(car3D.winUp){ try{ window.removeEventListener('mouseup', car3D.winUp); }catch(e){} }
     if(car3D.renderer){ try{ car3D.renderer.dispose(); }catch(e){} }
     car3D = null;
   }
@@ -9375,16 +9440,20 @@ function init3DCarDiagram(){
     );
 
     const dom = renderer.domElement;
-    let dragging=false, lastX=0, moved=0;
+    let dragging=false, lastX=0, moved=0, lastTouch=0;
+    /* 1 Des 2026 (laporan dispatcher: "muncul pop up merah, g bisa nyimpen"): saat jari diangkat (touchend) daftar e.touches KOSONG.
+       Dulu dibaca e.touches[0].clientX → error → muncul kotak merah "⚠ Gagal menyimpan" setiap kali mobil 3D diketuk,
+       padahal laporan defect belum disimpan sama sekali. Sekarang memakai e.changedTouches, dan klik tiruan dari browser sesudah sentuhan diabaikan
+       (dulu satu ketukan bisa terbaca dua kali). */
     function getPoint(e){
       const rect = dom.getBoundingClientRect();
-      const cx = (e.touches? e.touches[0].clientX : e.clientX);
-      const cy = (e.touches? e.touches[0].clientY : e.clientY);
-      return {x:cx-rect.left, y:cy-rect.top};
+      const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e;
+      return {x:(+t.clientX||0)-rect.left, y:(+t.clientY||0)-rect.top};
     }
-    function pDown(e){ dragging=true; moved=0; const p=getPoint(e); lastX=p.x; }
+    const isMouse = e => e.type && e.type.indexOf("mouse")===0;
+    function pDown(e){ if(isMouse(e) && Date.now()-lastTouch<800) return; if(!isMouse(e)) lastTouch=Date.now(); dragging=true; moved=0; const p=getPoint(e); lastX=p.x; }
     function pMove(e){
-      if(!dragging) return;
+      if(!dragging || (isMouse(e) && Date.now()-lastTouch<800)) return;
       const p = getPoint(e);
       const dx = p.x-lastX;
       moved += Math.abs(dx);
@@ -9393,18 +9462,20 @@ function init3DCarDiagram(){
     }
     function pUp(e){
       if(!dragging) return;
+      if(isMouse(e) && Date.now()-lastTouch<800) return;
+      if(!isMouse(e)) lastTouch=Date.now();
       dragging=false;
       if(moved < 6){
-        const p = getPoint(e);
-        handleTap(p.x,p.y);
+        try{ const p = getPoint(e); handleTap(p.x,p.y); }catch(err){ console.warn("ketuk 3D", err); }
       }
     }
     dom.addEventListener('mousedown',pDown);
     dom.addEventListener('mousemove',pMove);
-    window.addEventListener('mouseup',pUp);
+    window.addEventListener('mouseup',pUp); car3D.winUp=pUp;   /* dilepas di disposeCar3D (dulu menumpuk tiap gambar ulang) */
     dom.addEventListener('touchstart',pDown,{passive:true});
     dom.addEventListener('touchmove',pMove,{passive:true});
     dom.addEventListener('touchend',pUp);
+    dom.addEventListener('touchcancel',()=>{ dragging=false; });
 
     const raycaster = new THREE.Raycaster();
     function handleTap(px,py){
@@ -13624,6 +13695,10 @@ function uiCssExtra(){
   .ldr-more{grid-column:1/-1;} .ldr-more>details>summary{list-style:none;cursor:pointer;background:var(--panel);border:1px dashed var(--border);border-radius:16px;padding:12px 14px;font-weight:800;margin-bottom:12px;}
   .ldr-more>details>summary span{display:block;font-weight:500;font-size:12px;color:var(--text-dim);margin-top:2px;}
   .ldr-more>details>summary::-webkit-details-marker{display:none;}
+  .urep-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px;}
+  .urep-l{min-width:0;flex:1;} .urep-l b{word-break:break-all;} .urep-r{text-align:right;flex:none;max-width:42%;}
+  .urep-dim{font-size:11px;color:var(--text-dim);margin-top:2px;} .urep-st{font-weight:800;font-size:12px;white-space:nowrap;}
+  .urep-st.ok{color:#047857;} .urep-st.no{color:#BE123C;}
   .dl-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);} .dl-row:first-of-type{border-top:0;}
   .dl-ico{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#EEF2FF,#FCE7F3);}
   .dl-tx{flex:1;min-width:0;} .dl-tx b{display:block;font-size:14px;} .dl-tx span{font-size:12px;color:var(--text-dim);}
@@ -13659,6 +13734,57 @@ function uiCssExtra(){
    TAB LAPORAN EKY (Leader / Admin / Delivery / Pengamat)
 ====================================================================== */
 let ekyRepTab="daily";
+/* ===== 🔧 UNIT REPAIR — kartu Laporan EKY + Excel (1 Des 2026) ===== */
+let _urepPer="today";
+function urepRange(per){ const t0=prodDayStart(); if(per==="today") return [t0, Date.now()+60000]; const n=per==="7"?7:30; return [t0-(n-1)*86400000, Date.now()+60000]; }
+function urepPerLbl(per){ return per==="today"?"Hari ini":per==="7"?"7 hari":"30 hari"; }
+function urepDur(a,b){ const m=Math.max(0,Math.round((b-a)/60000)); return m<60?m+" mnt":(m<48*60?(Math.round(m/6)/10).toString().replace(".",",")+" jam":Math.round(m/1440)+" hari"); }
+function urepFrom(x){ return x.from==="luar"?("Parkir luar"+(x.slot&&!/^OFF-/.test(x.slot)?" · "+x.slot:"")):(x.slot?"Stall "+x.slot:"-"); }
+function urepCardHtml(data){
+  const all=urepList(data), [a,b]=urepRange(_urepPer), L=all.filter(x=>x.ts>=a && x.ts<b), back=L.filter(x=>x.back).length, open=L.length-back;
+  const openAll=all.filter(x=>!x.back).length, sh=x=>wibShiftAt(x.ts)==="day"?"Day":"Night";
+  const nDay=L.filter(x=>sh(x)==="Day").length, nNight=L.length-nDay;
+  const M={}; L.forEach(x=>{ const m=(x.model||"-").trim()||"-"; M[m]=(M[m]||0)+1; });
+  const ML=Object.entries(M).sort((p,q)=>q[1]-p[1]);
+  const chip=(k)=>`<button class="linechip ${_urepPer===k?"on":""}" style="padding:6px 12px;" onclick="_urepPer='${k}';render()">${urepPerLbl(k)}</button>`;
+  const tile=(l,v,sub,g)=>`<div class="ui-tile" style="background:${g};padding:10px 11px;"><div class="ui-tl" style="font-size:10.5px;line-height:1.25;">${l}</div><div class="ui-tv">${v}</div><div class="ui-ts" style="font-size:10.5px;">${sub}</div></div>`;
+  const now=Date.now();
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0;">🔧 Unit Repair</h3>
+      <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">${chip("today")}${chip("7")}${chip("30")}</span></div>
+    <div style="font-size:12px;color:var(--text-dim);margin:6px 0 10px;">Unit yang dihapus dispatcher dengan alasan <b>🔧 Repair / servis</b>. Otomatis ditandai <b>sudah masuk lagi</b> saat No. Rangka yang sama diinput lagi. Disimpan ${UREP_KEEP_D} hari.</div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+      ${tile("🔧 Repair", L.length, `Day ${nDay} · Night ${nNight}`, "linear-gradient(135deg,#B45309,#F59E0B)")}
+      ${tile("✔ Masuk lagi", back, L.length?Math.round(back*100/L.length)+"%":"—", "linear-gradient(135deg,#047857,#10B981)")}
+      ${tile("⏳ Belum kembali", open, openAll!==open?`semua periode: ${openAll}`:"masih repair", "linear-gradient(135deg,#9F1239,#F43F5E)")}
+    </div>
+    ${ML.length?`<div style="font-size:12.5px;margin-bottom:8px;"><b>Per model:</b> ${ML.map(([m,n])=>`${escH(m)} <b>${n}</b>`).join(" · ")}</div>`:""}
+    ${L.length?`<div class="urep-list">${L.slice(0,120).map(x=>`<div class="urep-row">
+        <div class="urep-l"><b class="mono">${escH(x.frame)}</b> <span class="urep-dim">${escH(x.model||"")}${x.batam?" · Batam":""}</span>
+          <div class="urep-dim">${xlTime(x.ts)} ${sh(x)} · ${escH(urepFrom(x))} · ${escH(x.by||"-")}</div></div>
+        <div class="urep-r">${x.back?`<span class="urep-st ok">✔ Masuk lagi</span><div class="urep-dim">${xlTime(x.back.ts)} · ${urepDur(x.ts,x.back.ts)}</div>`
+          :`<span class="urep-st no">⏳ Belum kembali</span><div class="urep-dim">${urepDur(x.ts,now)}</div>`}</div></div>`).join("")}</div>
+      ${L.length>120?`<div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Tampil 120 terbaru dari ${L.length}. Lengkapnya di Excel.</div>`:""}`
+      :`<div style="font-size:12px;color:var(--text-dim);padding:8px 0;">Belum ada unit repair ${urepPerLbl(_urepPer).toLowerCase()}.</div>`}
+    <button class="btn btn-primary" style="margin-top:10px;" onclick="urepDownload()" ${all.length?"":"disabled"}>⬇ Download Excel (${urepPerLbl(_urepPer)})</button>
+  </div>`;
+}
+function urepDownload(){
+  const all=urepList(DB.get()), [a,b]=urepRange(_urepPer), L=all.filter(x=>x.ts>=a && x.ts<b).sort((p,q)=>p.ts-q.ts);
+  if(!L.length){ alert("Tidak ada unit repair "+urepPerLbl(_urepPer).toLowerCase()+"."); return; }
+  const T=t=>{ if(!t) return ""; const d=new Date(t); return mfPad(d.getDate())+"/"+mfPad(d.getMonth()+1)+"/"+d.getFullYear()+" "+mfPad(d.getHours())+":"+mfPad(d.getMinutes()); };
+  const sh=t=>wibShiftAt(t)==="day"?"Day":"Night";
+  const head=["No","Tanggal produksi","Shift","Jam dikeluarkan (repair)","No. Rangka","Model","Jenis","Dari","Dikeluarkan oleh","Role","Status","Jam masuk lagi","Diinput lagi oleh","Lama repair (jam)"];
+  const rows=L.map((x,i)=>[i+1, prodDateKey(x.ts), sh(x.ts), T(x.ts), x.frame, x.model||"", x.batam?"Batam":"Reguler", urepFrom(x), x.by||"", x.role||"",
+    x.back?"Sudah masuk lagi":"Belum kembali", x.back?T(x.back.ts):"", x.back?(x.back.by||""):"", x.back?Math.round((x.back.ts-x.ts)/360000)/10:""]);
+  const byDay={}; L.forEach(x=>{ const k=prodDateKey(x.ts)+"|"+sh(x.ts); byDay[k]=byDay[k]||[0,0]; byDay[k][0]++; if(x.back) byDay[k][1]++; });
+  const byModel={}; L.forEach(x=>{ const m=x.model||"-"; byModel[m]=byModel[m]||[0,0]; byModel[m][0]++; if(x.back) byModel[m][1]++; });
+  const sum=[["Ringkasan unit repair · "+urepPerLbl(_urepPer)],[],["Tanggal produksi","Shift","Unit repair","Sudah masuk lagi","Belum kembali"]]
+    .concat(Object.keys(byDay).sort().map(k=>{ const [dd,s]=k.split("|"), v=byDay[k]; return [dd,s,v[0],v[1],v[0]-v[1]]; }))
+    .concat([["Total","",L.length,L.filter(x=>x.back).length,L.filter(x=>!x.back).length],[],["Model","","Unit repair","Sudah masuk lagi","Belum kembali"]])
+    .concat(Object.entries(byModel).sort((p,q)=>q[1][0]-p[1][0]).map(([m,v])=>[m,"",v[0],v[1],v[0]-v[1]]));
+  const out=mfXlsx([{name:"Unit Repair", rows:[head].concat(rows)},{name:"Ringkasan", rows:sum}],[5,14,7,18,21,14,9,16,20,11,16,18,20,10]);
+  mfSave("Unit-Repair-"+(_urepPer==="today"?prodDateKey():urepPerLbl(_urepPer).replace(" ","")+"-"+prodDateKey())+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",out);
+}
 function renderEkyReport(){
   const data=DB.get(), ym=pdmYm||prodDateKey().slice(0,7);
   const chip=(k,l)=>`<button class="linechip ${ekyRepTab===k?"on":""}" style="padding:7px 14px;" onclick="ekyRepTab='${k}';render()">${l}</button>`;
@@ -13667,9 +13793,10 @@ function renderEkyReport(){
   if(ekyRepTab==="daily") body=drCardHtml(data);
   else if(ekyRepTab==="stock") body=ysCardHtml(data);
   else if(ekyRepTab==="mdp") body=mdpTableCardHtml(data,{ym});
+  else if(ekyRepTab==="repair") body=urepCardHtml(data);
   else body=pdmCardHtml(data);
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-      <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">${chip("daily","🗒 Daily Report")}${chip("stock","🏗 Yard Stock")}${chip("mdp","📋 MDP per Model")}${chip("chart","📈 DPP · MDP · Aktual")}</span>${monthNav}</div>
+      <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">${chip("daily","🗒 Daily Report")}${chip("stock","🏗 Yard Stock")}${chip("mdp","📋 MDP per Model")}${chip("chart","📈 DPP · MDP · Aktual")}${chip("repair","🔧 Unit Repair")}</span>${monthNav}</div>
     ${body}`;
 }
 
@@ -14037,6 +14164,7 @@ function unitTagsHtml(u, small, noPpbj){
   return `${dfTagHtml(u.frame, fs)}${u.batam?`<span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 6px;font-size:${fs};font-weight:800;margin-left:4px;">BATAM</span>`:""}${pp}${u.prio?`<span style="background:#F5B800;color:#3a2a00;border-radius:4px;padding:1px 6px;font-size:${fs};font-weight:800;margin-left:4px;">⭐ PRIO</span>`:""}`;
 }
 function makeUnitRecord(vin, model, d){
+  try{ urepBack(d, vin); }catch(e){}   /* 1 Des: unit yang pernah direpair diinput lagi */
   try{ const L=d.speedAlerts||[]; for(let i=L.length-1;i>=0;i--){ const x=L[i]; if(x && x.dev===spdDev() && x.role==="dispatcher" && !x.unit && Date.now()-x.ts<15*60000){ x.unit=(model?model+" · ":"")+vin; break; } } }catch(e){}
   const cat = lookupUnitCat(d, vin);
   const batam = !!(cat && cat.batam) || batamManual;
@@ -14463,9 +14591,9 @@ function renderDefectReport(){
       <div class="card" style="margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; gap:10px;">
           <div>
-            <b>${x.frame}</b> · ${x.model}<br>
-            <span style="font-size:13px; font-weight:700; color:var(--red);">${x.defectType}</span><br>
-            <span style="font-size:12px; color:var(--text-dim);">${x.part}${x.side?(' · '+x.side):''}${x.position?(' · '+x.position):''}${x.subLoc?(' · '+x.subLoc):''}</span><br>
+            <b>${xlEsc(x.frame||"-")}</b> · ${xlEsc(x.model||"-")}<br>
+            <span style="font-size:13px; font-weight:700; color:var(--red);">${xlEsc(x.defectType||x.type||"-")}</span><br>
+            <span style="font-size:12px; color:var(--text-dim);">${xlEsc([x.part,x.side,x.position,x.subLoc].filter(Boolean).join(" · ")||"-")}</span><br>
             ${x.note?`<span style="font-size:11px; color:var(--text-dim);">Catatan: ${x.note}</span><br>`:''}
             <span style="font-size:11px; color:var(--text-dim);">Lapor: ${x.reportedBy} · ${new Date(x.ts).toLocaleString('id-ID')}</span>
           </div>
@@ -14481,16 +14609,14 @@ function renderDefectReport(){
   return `
     <div class="card">
       <h3>🔧 Lapor Unit Defect / NG</h3>
-      <div class="field"><label>No. Rangka (scan QR)</label>
-        <input id="defectVin" type="text" readonly placeholder="Belum di-scan" value="${defectFormState.vin}" style="font-weight:800;letter-spacing:1px;">
+      <div class="field"><label>No. Rangka (scan QR atau ketik)</label>
+        <input id="defectVin" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Scan QR atau ketik 17 karakter" value="${xlEsc(defectFormState.vin)}" oninput="dfVinInput(this)" style="font-weight:800;letter-spacing:1px;text-transform:uppercase;">
+        <div id="dfVinInfo" style="font-size:12px;margin-top:4px;">${dfVinInfoHtml(defectFormState.vin)}</div>
         <div id="scanArea" style="margin-top:8px;"></div>
         <button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="scanTarget='defect';toggleScanner()" id="scanToggleBtn">${defectFormState.vin?"📷 Scan Ulang No. Rangka":"📷 Scan No. Rangka"}</button>
       </div>
       <div class="field"><label>Jenis Defect</label>
-        <select id="defectType" onchange="defectFormState.type=this.value">
-          <option value="">-- pilih jenis defect --</option>
-          ${data.defectTypes.map(t=>`<option value="${t}" ${defectFormState.type===t?'selected':''}>${t}</option>`).join("")}
-        </select>
+        ${dfSelHtml("defectType", data.defectTypes, defectFormState.type, "-- pilih jenis defect --", defectFormState.typeOther, "defectFormState.type")}
       </div>
       <div class="field">
         <label>Lokasi Defect (putar model, lalu ketuk bagian yang defect)</label>
@@ -14505,6 +14631,7 @@ function renderDefectReport(){
             ${carDiagramMarkerHtml()}
           </div>
         </div>
+        <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11.5px;color:var(--text-dim);">Bagian dalam:</span><button type="button" class="linechip ${defectFormState.part===DF_ENGINE?'on':''}" style="padding:6px 12px;" onclick="dfPickEngine()">🔧 Engine (dalam kap mesin)</button></div>
         <div id="carZoneLabel3d" style="margin-top:8px; font-size:13px; font-weight:700; color:${defectFormState.part?'var(--gold)':'var(--text-dim)'};">
           ${defectFormState.part ? `📍 ${defectFormState.part}${defectFormState.side?(' '+defectFormState.side):''}${defectFormState.pos?(' '+defectFormState.pos):''}${defectFormState.subLoc?(' — '+defectFormState.subLoc):''}` : 'Belum pilih lokasi'}
         </div>
@@ -14517,7 +14644,7 @@ function renderDefectReport(){
         <input type="file" accept="image/*" capture="environment" onchange="handleDefectPhoto(event)">
         <div id="defectPhotoPreview">${defectPhotoDataUrl?`<img src="${defectPhotoDataUrl}" style="width:100%; max-width:220px; border-radius:10px; margin-top:8px; display:block;">`:''}</div>
       </div>
-      <button class="btn btn-primary" onclick="saveDefectReport()">✔ OK — Simpan Laporan Defect</button>
+      <button class="btn btn-primary" id="dfSaveBtn" onclick="saveDefectReport()">✔ OK — Simpan Laporan Defect</button>
     </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -14528,13 +14655,19 @@ function renderDefectReport(){
   `;
 }
 
+let _dfSaving=false;
 async function saveDefectReport(){
-  const vin = document.getElementById("defectVin").value.trim().toUpperCase();
-  const dtype = document.getElementById("defectType").value;
+  if(_dfSaving) return;
+  const vin = dfVinNorm(document.getElementById("defectVin").value);
+  const dtype = dfSelVal("defectType"), isOther=(document.getElementById("defectType")||{}).value===DF_OTHER;
   const { part, side, pos, note, locX, locY, subLoc, diagramSnapshot } = defectFormState;
-  if(!vin){ alert("Isi No. Rangka dulu."); return; }
+  if(!vin){ alert("Isi No. Rangka dulu (scan QR atau ketik)."); return; }
+  if(vin.length!==17){ alert("No. Rangka harus 17 karakter (sekarang "+vin.length+"). Periksa lagi."); return; }
+  if(dtype===null){ alert("Ketik jenis defect-nya (minimal 2 huruf)."); try{ document.getElementById("defectTypeOther").focus(); }catch(e){} return; }
   if(!dtype){ alert("Pilih jenis defect."); return; }
   if(!part){ alert("Ketuk lokasi defect pada gambar mobil."); return; }
+  _dfSaving=true; const _btn=document.getElementById("dfSaveBtn"); if(_btn){ _btn.disabled=true; _btn.textContent="⏳ Menyimpan…"; }
+  try{
   const data = DB.get();
   const model = detectModel(vin, data.models) || "-";
   /* Hemat data: foto & gambar lokasi disimpan terpisah di radar_foto (diambil saat dilihat), bukan di daftar defect yang ikut terunduh semua HP */
@@ -14545,11 +14678,14 @@ async function saveDefectReport(){
       id, frame: vin, model, defectType: dtype, part, side, position: pos, note, subLoc,
       locX, locY, reportedBy: currentUser.name, reportedUser: currentUser.username, src: currentUser.role, ts: Date.now(),
       status: "open", confirmedBy: null, confirmedTs: null
-    }, img)));
+    }, isOther?{dtOther:true}:{}, img)));
   });
   defectPhotoDataUrl = null;
-  defectFormState = { vin:"", type:"", part:"", side:"", pos:"", note:"", locX:null, locY:null, subLoc:"", diagramSnapshot:null };
-  document.getElementById("defectVin").value = "";
+  defectFormState = { vin:"", type:"", typeOther:"", part:"", side:"", pos:"", note:"", locX:null, locY:null, subLoc:"", diagramSnapshot:null };
+  { const e=document.getElementById("defectVin"); if(e) e.value = ""; }
+  try{ miniToast("✔ Laporan defect "+vin+" tersimpan", 4000); }catch(e){}
+  render();
+  } finally { _dfSaving=false; const b=document.getElementById("dfSaveBtn"); if(b){ b.disabled=false; b.textContent="✔ OK — Simpan Laporan Defect"; } }
 }
 
 function deleteDefect(id){
@@ -14720,16 +14856,17 @@ function dfCcOpen(){
   showModal(`<h3 style="margin:0 0 6px;">⚠ Lapor Unit Defect</h3>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">${xlEsc(b.ccPlat)} · ILS ${b.units.length} unit. Pilih unit yang defect.</div>
     <div class="field"><label>Unit</label>${(b.units||[]).map((u,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--border);"><input type="radio" name="dfU" value="${xlEsc(u.frame)}" ${i===0?"checked":""} style="width:auto;flex:none;margin:0;"> <span style="flex:1;"><b>${xlEsc(u.frame)}</b> <span style="font-size:12px;color:var(--text-dim);">${xlEsc(u.model||"")}</span></span></label>`).join("")}</div>
-    <div class="field"><label>Jenis defect</label><select id="dfType"><option value="">-- pilih --</option>${(d.defectTypes||[]).map(t=>`<option>${xlEsc(t)}</option>`).join("")}</select></div>
-    <div class="field"><label>Bagian</label><select id="dfPart"><option value="">-- pilih --</option>${(d.defectParts||[]).map(t=>`<option>${xlEsc(t)}</option>`).join("")}</select></div>
+    <div class="field"><label>Jenis defect</label>${dfSelHtml("dfType", d.defectTypes, "", "-- pilih --")}</div>
+    <div class="field"><label>Bagian</label>${dfSelHtml("dfPart", dfPartsList(d), "", "-- pilih --")}</div>
     <div class="field"><label>Keterangan (posisi, ukuran, dll)</label><input id="dfNote" type="text" placeholder="mis. pintu kanan depan, baret 5 cm"></div>
     <div class="field"><label>Foto (wajib)</label><input type="file" accept="image/*" capture="environment" onchange="dfCcFoto(this)"><div id="dfPrev"></div></div>
     <button class="btn btn-danger" style="margin-top:6px;" onclick="dfCcSave()">✔ Kirim Laporan ke Delivery</button>`);
 }
 async function dfCcFoto(inp){ const f=inp.files&&inp.files[0]; if(!f) return; try{ _dfCc.foto=await lapCompress(f); const p=document.getElementById("dfPrev"); if(p) p.innerHTML=`<img src="${_dfCc.foto}" style="width:100%;max-width:220px;border-radius:10px;margin-top:8px;display:block;">`; }catch(e){ alert(e.message||e); } }
 async function dfCcSave(){
-  const fr=(document.querySelector('input[name="dfU"]:checked')||{}).value||"", ty=(document.getElementById("dfType")||{}).value||"", pt=(document.getElementById("dfPart")||{}).value||"", nt=((document.getElementById("dfNote")||{}).value||"").trim();
-  if(!fr){ alert("Pilih unitnya."); return; } if(!ty){ alert("Pilih jenis defect."); return; } if(!pt){ alert("Pilih bagian yang defect."); return; } if(!_dfCc.foto){ alert("Ambil foto defect dulu."); return; }
+  const fr=(document.querySelector('input[name="dfU"]:checked')||{}).value||"", ty=dfSelVal("dfType"), pt=dfSelVal("dfPart"), nt=((document.getElementById("dfNote")||{}).value||"").trim();
+  if(!fr){ alert("Pilih unitnya."); return; } if(ty===null){ alert("Ketik jenis defect-nya (minimal 2 huruf)."); return; } if(!ty){ alert("Pilih jenis defect."); return; }
+  if(pt===null){ alert("Ketik bagian yang defect (minimal 2 huruf)."); return; } if(!pt){ alert("Pilih bagian yang defect."); return; } if(!_dfCc.foto){ alert("Ambil foto defect dulu."); return; }
   if(FBS.enabled && fbCurrentState()!=="online"){ alert("Sinyal belum Online. Laporan belum terkirim, coba lagi."); return; }
   const d0=DB.get(), b=dfMyIls(d0), u=b&&(b.units||[]).find(x=>x.frame===fr), id=Date.now();
   let photo="", photoRef="";
