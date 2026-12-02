@@ -1620,8 +1620,9 @@ try{ window.addEventListener("error", ev=>{ try{ const m=String((ev&&(ev.message
   window.addEventListener("unhandledrejection", ev=>{ try{ const r=ev&&ev.reason; const m=String((r&&(r.message||r))||"").slice(0,140); if(!m || /permission_denied|network|Failed to fetch|AbortError/i.test(m)) return; errReport("promise", m, r); }catch(_){} }); }catch(e){}
 function fbErrNote(where, e){ _fbLastErr={t:Date.now(), where, msg:String((e&&(e.message||e))||e).slice(0,140)}; try{ console.error("RADAR "+where, e); }catch(_){} try{ errReport(where, _fbLastErr.msg, e); }catch(_){} }
 /* 17 Nov 19.00: error tiap HP dikirim ke /radar/errDev/<id HP> (1 baris per HP, maks. 1x per menit) → terlihat di Admin → Data. Supaya kalau ada yang macet saat trial, penyebabnya langsung ketahuan tanpa menunggu screenshot. */
-let _erT=0, _erN=0, _erPend=null;
+let _erT=0, _erN=0, _erPend=null, _erRealT=0;
 function errReport(where, msg, e){
+  if(where!=="tahan-ketik") _erRealT=Date.now();
   _erN++; _erPend={where:String(where||"").slice(0,40), msg:String(msg||"").slice(0,160), st:String((e&&e.stack)||"").split("\n").slice(1,3).map(x=>x.trim().replace(/https?:\/\/[^ )]+\//g,"")).join(" | ").slice(0,200)};
   if(Date.now()-_erT<60000) { if(!_erPend._tm){ _erPend._tm=setTimeout(()=>{ try{ if(_erPend){ delete _erPend._tm; errFlush(); } }catch(_){} }, 61000-(Date.now()-_erT)); } return; }
   errFlush();
@@ -1802,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="01 Des 2026 08.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="02 Des 2026 11.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2116,6 +2117,18 @@ let scanStream = null;
 /* ======================================================================
    INIT
 ====================================================================== */
+/* ===== 2 Des 2026 (Khairul): halaman PDI DIMATIKAN dulu — belum dipakai. Siapa pun yang membukanya (akun PDI, Admin lewat
+   "Pilih menu tujuan", atau Admin → 🔍 PDI) hanya melihat popup "Segera hadir". Penyambung data PDI (radar_pdi) juga tidak dibuka.
+   Untuk menyalakan lagi: ubah PDI_OFF jadi false. */
+const PDI_OFF=true;
+function pdiSoon(){
+  try{ showModal(`<div style="text-align:center;padding:6px 4px 2px;"><div style="font-size:46px;line-height:1;margin-bottom:10px;">🚧</div>
+    <h3 style="margin:0 0 6px;">PDI — Segera hadir</h3>
+    <div style="font-size:13px;color:var(--text-dim);line-height:1.55;margin-bottom:14px;">Menu Scan PDI &amp; input TLS belum dipakai.<br>Akan diaktifkan setelah siap.</div>
+    <button type="button" class="btn btn-primary" onclick="closeModal()">OK</button></div>`); }
+  catch(e){ alert("PDI — Segera hadir (coming soon). Menu ini belum dipakai."); }
+}
+if(PDI_OFF){ try{ const r=ROLES.find(x=>x.key==="pdi"); if(r) r.desc="🚧 Segera hadir (coming soon)"; }catch(e){} }
 function initRoleGrid(){
   const el = document.getElementById("roleGrid"); if(!el) return;
   el.innerHTML = ROLES.map(r=>`
@@ -2125,6 +2138,7 @@ function initRoleGrid(){
     </button>`).join("");
 }
 function pickRole(k){
+  if(k==="pdi" && PDI_OFF){ pdiSoon(); return; }
   selectedRole = k;
   const roleObj = ROLES.find(r=>r.key===k);
   document.getElementById("credRoleIcon").textContent = roleObj.icon;
@@ -2494,6 +2508,7 @@ setInterval(()=>{ try{ pwSharedReset(); }catch(e){} try{ pwMigrateAll(); }catch(
 setTimeout(()=>{ try{ pwSharedReset(); }catch(e){} }, 8000);
 let _loginOk=null;
 function loginGo(acc, roles){
+  if(acc && acc.role==="pdi" && PDI_OFF){ pdiSoon(); return; }
   const L=_loginOk;
   const need=L && String(acc.username).toLowerCase()!==PW_SHARED_USER && (L.ok.some(x=>x.mustChange) || pwWeak(L.p, acc.username));
   if(need) pwForceChange(acc, roles); else loginEnter(acc, roles);
@@ -2615,6 +2630,7 @@ function backToRoleMenu(){
 }
 function switchToRole(r){
   if(!currentUser || !(currentUser.roles||[]).includes(r) || !TABS_BY_ROLE[r]) return;
+  if(r==="pdi" && PDI_OFF){ closeModal(); pdiSoon(); return; }
   closeModal();
   if(r===currentUser.role) return;
   try{ spdStop(); spdCloseOverlay(); }catch(e){}
@@ -2874,6 +2890,11 @@ function cleanPlatForUser(){
   }catch(e){}
 }
 function enterApp(forceTab){
+  if(PDI_OFF && currentUser && currentUser.role==="pdi"){   /* sesi lama tersimpan sebagai PDI → kembali ke layar masuk */
+    const other=roleSort((currentUser.roles||[]).filter(r=>r!=="pdi" && TABS_BY_ROLE[r]))[0];
+    if(other){ currentUser=Object.assign({}, currentUser, {role:other}); try{ const s=getSession()||{}; s.role=other; localStorage.setItem(SESS_KEY, JSON.stringify(s)); }catch(e){} }
+    else { try{ doLogout(); }catch(e){} setTimeout(pdiSoon, 300); return; }
+  }
   try{ _rciSeen={}; rciCss(); document.body.classList.toggle("disp-tv", !!(currentUser && currentUser.role==="display")); }catch(e){}
   fbModeSync();   /* hemat data: listener mengikuti role yang login */
   if(!isViewer()) viewerUnclean();
@@ -2919,7 +2940,45 @@ function switchTab(t){
 /* ======================================================================
    RENDER ROUTER
 ====================================================================== */
+/* ===== 2 Des 2026 (video Khairul: "mau ngetik, keyboard lepas-lepas terus di beberapa HP, isi password juga") =====
+   Penyebab: setiap penyimpanan di latar belakang (DB.set dari tugas otomatis HP itu sendiri: migrasi password, absen dari peta, tanda NVDC,
+   jadwal DCCP, dll.) langsung menggambar ulang halaman → kotak yang sedang diketik diganti baru → keyboard tertutup & ketikan kembali ke isi lama.
+   HP yang paling sering kena = HP yang menjalankan tugas otomatis (Admin / Delivery / pemimpin peta). Sekarang selama ada kotak teks yang
+   sedang diketik, gambar ulang yang BUKAN dari ketikan/tombol pengguna ditunda sampai kotak itu ditinggalkan (atau 60 detik tidak mengetik). */
+let _rdPend=false, _uCmd=0, _uKey=0;
+function rdTypingEl(){
+  const a=document.activeElement, vp=document.getElementById("viewport"); if(!a || !vp || !vp.contains(a)) return null;
+  if(a.isContentEditable || a.tagName==="TEXTAREA") return a;
+  if(a.tagName==="INPUT" && !/^(checkbox|radio|button|submit|reset|file|range|color|image|hidden)$/i.test(a.type||"")) return a;
+  return null;
+}
+function rdTypingHold(){
+  if(!rdTypingEl()) return false;
+  const ev=window.event; if(ev && ev.isTrusted && /^(input|change|key|click|dblclick|pointer|mouse|touch|submit|composition|search|paste|cut)/.test(ev.type||"")) return false;   /* dipicu ketikan / tombol pengguna sendiri */
+  if(Date.now()-_uCmd<2500) return false;   /* baru menekan tombol / Enter (alur yang menunggu sebentar) */
+  if(Date.now()-_uKey>60000) return false;  /* 60 detik tidak mengetik: boleh diperbarui */
+  return true;
+}
+try{
+  document.addEventListener("pointerdown", e=>{ const t=e.target; if(!(t && t.closest && t.closest("input,textarea,[contenteditable]"))) _uCmd=Date.now(); }, true);
+  document.addEventListener("keydown", e=>{ _uKey=Date.now(); if(e.key==="Enter") _uCmd=Date.now(); }, true);
+  document.addEventListener("input", ()=>{ _uKey=Date.now(); }, true);
+  document.addEventListener("focusout", ()=>{ if(_rdPend) setTimeout(()=>{ if(_rdPend && !rdTypingEl()){ _rdPend=false; render(); } }, 80); }, true);
+  setInterval(()=>{ if(_rdPend && !rdTypingHold()){ _rdPend=false; render(); } }, 5000);
+}catch(e){}
+/* catatan diagnosa: gambar ulang yang ditahan & sumbernya → dilaporkan 1×/menit ke Admin → Data → "Error terakhir per HP" */
+const _rdSrc={}; let _rdN=0;
+function rdNote(){ try{ _rdN++; const fr=String(new Error().stack||"").split("\n").slice(3,7).map(x=>{ const m=x.match(/at\s+(?:async\s+)?(?:Object\.|HTMLDocument\.|Window\.)?([A-Za-z_$][\w$.]*)\s*\(/); return m?m[1]:""; }).filter(n=>n && !/^(render|eval|setTimeout|setInterval|Array\.forEach)$/.test(n));
+    const k=fr.slice(0,3).join("←")||"?"; _rdSrc[k]=(_rdSrc[k]||0)+1; }catch(e){} }
+/* dibatasi: maks. 1×/10 menit & 6× per buka aplikasi, dan TIDAK dikirim kalau ada error asli ≤10 menit terakhir (supaya error asli tidak tertimpa) */
+let _rdRepT=0, _rdRepN=0;
+setInterval(()=>{ try{ if(!_rdN) return; const now=Date.now();
+  if(now-_rdRepT<10*60000 || _rdRepN>=6 || _erPend || (_erRealT && now-_erRealT<10*60000)) return;
+  const top=Object.entries(_rdSrc).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,n])=>k+" "+n+"×").join(" | ");
+  _rdRepT=now; _rdRepN++; errReport("tahan-ketik", _rdN+"× gambar ulang ditahan saat mengetik · "+top); _rdN=0; Object.keys(_rdSrc).forEach(k=>delete _rdSrc[k]); }catch(e){} }, 60000);
 function render(){
+  if(rdTypingHold()){ _rdPend=true; rdNote(); return; }
+  _rdPend=false;
   try{ spdSync(); }catch(e){}
   // Simpan posisi scroll (geser kiri/kanan & atas/bawah) agar tidak lompat saat auto-refresh
   const vpEl = document.getElementById("viewport");
@@ -2988,7 +3047,10 @@ function renderInner(){
   else if(activeTab==="speedlog") setVP(vp, renderSpeedLog());
   else if(activeTab==="dccp") setVP(vp, chgReqHtml()+schedReqHtml()+renderDccpUpload());
   else if(activeTab==="datadefect") setVP(vp, renderConfirmDefect());
-  else if(activeTab==="ccmap"){ setVP(vp, renderCcMap()); if(_vpChanged) setTimeout(initCcMap,0); try{ ccProgBoxUpdate(); }catch(e){} }
+  else if(activeTab==="ccmap"){
+    if(_lastVPTab==="ccmap" && ccMapAlive()){ _vpChanged=false; ccMapSoft(); }   /* 2 Des: peta tidak dibuat ulang → zoom tetap */
+    else { setVP(vp, renderCcMap()); if(_vpChanged) setTimeout(initCcMap,0); }
+    try{ ccProgBoxUpdate(); }catch(e){} }
   else if(activeTab==="ccreport" && TRIP_ON){ setVP(vp, renderCcReport()); if(_vpChanged) setTimeout(()=>tripLoad().then(rptUpdate),0); }
   else if(activeTab==="admin"){ setVP(vp, renderAdmin()); if(adminTab==="users") usrRender(); }
   else if(activeTab==="display") setVP(vp, renderDisplay());
@@ -7916,7 +7978,7 @@ function regOpen(){
     <div class="field"><label>Nama lengkap</label><input id="rgName" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="contoh: Budi Santoso"></div>
     <div class="field"><label>Username (untuk login)</label><input id="rgUser" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="huruf kecil/angka, tanpa spasi"></div>
     <div class="field"><label>Daftar sebagai</label><select id="rgRole" onchange="document.getElementById('rgLpBox').style.display=(this.value==='cc'||this.value==='koordinator')?'':'none';document.getElementById('rgDispBox').style.display=(this.value==='dispatcher')?'':'none'">
-      <option value="">-- pilih --</option>${ROLES.filter(r=>REG_ROLES.includes(r.key)).map(r=>`<option value="${r.key}">${r.icon} ${r.label}</option>`).join("")}</select></div>
+      <option value="">-- pilih --</option>${ROLES.filter(r=>REG_ROLES.includes(r.key) && !(PDI_OFF && r.key==="pdi")).map(r=>`<option value="${r.key}">${r.icon} ${r.label}</option>`).join("")}</select></div>
     <div class="field" id="rgLpBox" style="display:none;"><label>LP (wajib untuk Driver CC &amp; Koordinator)</label><select id="rgLp"><option value="">-- pilih LP --</option>${lps.map(l=>`<option value="${xlEsc(l)}">${xlEsc(l)}</option>`).join("")}</select></div>
     <div id="rgDispBox" style="display:none;"><div class="field"><label>Area kerja (wajib untuk Dispatcher)</label><select id="rgArea">${areaOptions("")}</select></div>
       <div class="field"><label>Nama vendor</label><input id="rgVendor" type="text" autocomplete="off" placeholder="contoh: nama perusahaan vendor"></div></div>
@@ -15101,12 +15163,12 @@ function renderAdmin(){
       <button class="tabbtn ${adminTab==='xl'?'active':''}" onclick="adminTab='xl';render()">📗 Excel</button>
       <button class="tabbtn ${adminTab==='gs'?'active':''}" onclick="adminTab='gs';render()">📊 Google Sheets</button>
       <button class="tabbtn ${adminTab==='dccp'?'active':''}" onclick="adminTab='dccp';render()">📋 DCCP</button>
-      <button class="tabbtn ${adminTab==='pdi'?'active':''}" onclick="adminTab='pdi';render()">🔍 PDI</button>
+      <button class="tabbtn ${adminTab==='pdi'?'active':''}" onclick="${PDI_OFF?"pdiSoon()":"adminTab='pdi';render()"}">🔍 PDI${PDI_OFF?" 🚧":""}</button>
       <button class="tabbtn ${adminTab==='data'?'active':''}" onclick="adminTab='data';render()">🗄 Data</button>
     </div>`;
 
   if(adminTab==="sig") return tabsHtml + renderAdminSig();
-  if(adminTab==="pdi") return tabsHtml + renderAdminPdi();
+  if(adminTab==="pdi" && !PDI_OFF) return tabsHtml + renderAdminPdi();
   if(adminTab==="tls") return tabsHtml + renderAdminTls();
   if(adminTab==="xl") return tabsHtml + renderAdminXl();
   if(adminTab==="gs") return tabsHtml + renderAdminGs();
@@ -17174,14 +17236,31 @@ function ccMapShiftBar(){
   const o=[["all","Semua"],["day","☀ Day 07–20"],["night","🌙 Night 20–07"]];
   return o.map(([k,l])=>`<button type="button" onclick="ccMapShiftSet('${k}')" style="border:1.5px solid ${ccMapShift===k?"#0F2A4A":"var(--border)"};background:${ccMapShift===k?"#0F2A4A":"#fff"};color:${ccMapShift===k?"#fff":"var(--text)"};border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px;">${l}</button>`).join("");
 }
+function ccMapNoteHtml(){ return `<div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Posisi diperbarui saat aplikasi driver terbuka. ${routeGet()?"Garis biru = rute jalan CC; jarak dihitung sepanjang rute.":"Garis putus-putus = garis lurus (Admin belum menyimpan rute jalan)."}</div>${trailCardHtml()}`; }
+/* 2 Des 2026 (Khairul: "peta baru saya zoom bentar balik lagi zoom out, padahal mau ngecek CC"):
+   dulu setiap gambar ulang halaman (data masuk / simpan otomatis tiap beberapa detik) membuat peta BARU → zoom & geser kembali ke awal.
+   Sekarang selama halaman Peta CC tetap terbuka, peta yang sama dipakai terus; yang diperbarui hanya bagian lain (tombol shift,
+   keterangan, laporan & chat) dan posisi CC. Peta baru dibuat hanya saat halaman dibuka lagi atau rute/titik peta diubah. */
+let _ccMapKeepView=null;
+function ccMapSig(){ try{ const mp=DB.get().mapPoints||{}, R=routeGet(), P=R&&R.pts||[]; return JSON.stringify([mp.adm||0, mp.nvdc||0, P.length, P[0]||0, P[P.length-1]||0]); }catch(e){ return ""; } }
+function ccMapAlive(){ try{ const el=document.getElementById("ccmap"); return !!(el && ccMapObj && ccMapObj.getContainer && ccMapObj.getContainer()===el && document.getElementById("viewport").contains(el)); }catch(e){ return false; } }
+function ccMapSoft(){
+  const set=(id,h)=>{ const e=document.getElementById(id); if(e && e.innerHTML!==h) e.innerHTML=h; };
+  try{ set("ccmapShiftBar", ccMapShiftBar()); }catch(e){}
+  try{ set("ccmapNote", ccMapNoteHtml()); }catch(e){}
+  try{ set("lapList", lapListHtml()); }catch(e){}
+  try{ const b=document.getElementById("chatBox"), h=chatBoxHtml(); if(b && b.innerHTML!==h){ const atEnd=b.scrollHeight-b.scrollTop-b.clientHeight<30, st=b.scrollTop; b.innerHTML=h; b.scrollTop=atEnd?b.scrollHeight:st; } }catch(e){}
+  try{ set("chatTagRow", chatTagHtml()); }catch(e){}
+  try{ updateTrackUI(); }catch(e){}
+  try{ if(ccMapObj && ccMapObj._sig!==undefined && ccMapObj._sig!==ccMapSig()){ _ccMapKeepView={c:ccMapObj.getCenter(), z:ccMapObj.getZoom()}; initCcMap(); } }catch(e){}   /* Admin mengubah rute / titik ADM-NVDC */
+}
 function renderCcMap(){
   return `<div class="card">
     <h3>🗺 Peta CC — ADM KAP ⇄ NVDC Karawang</h3>
     <div id="ccmapShiftBar" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px;">${ccMapShiftBar()}</div>
     <div id="ccmapMsg"></div>
     <div id="ccmap" style="position:relative;z-index:0;isolation:isolate;height:55vh;min-height:320px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#e8eef5;"></div>
-    <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Posisi diperbarui saat aplikasi driver terbuka. ${routeGet()?"Garis biru = rute jalan CC; jarak dihitung sepanjang rute.":"Garis putus-putus = garis lurus (Admin belum menyimpan rute jalan)."}</div>
-    ${trailCardHtml()}
+    <div id="ccmapNote">${ccMapNoteHtml()}</div>
   </div>
   ${currentUser && currentUser.role!=="cc"?`<div id="ccProgBox"></div>`:""}
   <div class="card"><h3>🚚 CC di perjalanan</h3><div id="trkList"></div></div>
@@ -17217,8 +17296,9 @@ function initCcMap(){
     if(R){ L.polyline(R.pts,{color:"#ffffff",weight:9,opacity:.9}).addTo(ccMapObj); L.polyline(R.pts,{color:"#1D4ED8",weight:5,opacity:.95}).addTo(ccMapObj); }
     else if(pts.length===2){ L.polyline(pts,{color:"#0F2A4A",weight:3,dashArray:"6 8",opacity:.7}).addTo(ccMapObj);
       if(!_routeTried && currentUser && ["admin","delivery","koordinator","leader"].includes(currentUser.role)){ _routeTried=true; routeFetchOsrm(true); } }
-    ccMapObj._fitPts = R ? R.pts : pts;
-    if(ccMapObj._fitPts.length) ccMapObj.fitBounds(ccMapObj._fitPts, {padding:[40,40], maxZoom:15});
+    ccMapObj._fitPts = R ? R.pts : pts; ccMapObj._sig = ccMapSig();
+    if(_ccMapKeepView){ try{ ccMapObj.setView(_ccMapKeepView.c, _ccMapKeepView.z, {animate:false}); }catch(e){} _ccMapKeepView=null; }
+    else if(ccMapObj._fitPts.length) ccMapObj.fitBounds(ccMapObj._fitPts, {padding:[40,40], maxZoom:15});
     updateTrackUI();
   }).catch(()=>{ const m=document.getElementById("ccmapMsg"); if(m) m.innerHTML = `<div class="msg err">Peta tidak bisa dimuat (butuh internet). Daftar posisi tetap tampil di bawah.</div>`; });
 }
@@ -18962,7 +19042,7 @@ function pdiOpenDel(f){
 /* ===== Riwayat PDI di server (radar_pdi) + antrean lokal kalau sinyal / izin bermasalah ===== */
 let PDI_REC = {}, PDI_ERR = "", _pdiAtt = false, _pdiSending = {};
 const PDI_OUTBOX = "radar_pdi_outbox";
-function pdiNeedRec(){ return !!(currentUser && ["pdi","admin","leader"].includes(currentUser.role)); }
+function pdiNeedRec(){ return !PDI_OFF && !!(currentUser && ["pdi","admin","leader"].includes(currentUser.role)); }
 function pdiOutbox(){ try{ return JSON.parse(localStorage.getItem(PDI_OUTBOX)||"{}") || {}; }catch(e){ return {}; } }
 function pdiOutboxSave(o){ try{ localStorage.setItem(PDI_OUTBOX, JSON.stringify(o)); }catch(e){} }
 function pdiAll(){ const o = Object.assign({}, PDI_REC); Object.values(pdiOutbox()).forEach(r=>{ if(r && r.id && (!o[r.id] || (o[r.id].up||0) <= (r.up||0))) o[r.id] = r; }); Object.keys(pdiDelQ()).forEach(id=>{ delete o[id]; }); return o; }
