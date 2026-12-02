@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="03 Des 2026 02.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 07.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -13857,9 +13857,10 @@ function renderEkyReport(){
   else if(ekyRepTab==="stock") body=ysCardHtml(data);
   else if(ekyRepTab==="mdp") body=mdpTableCardHtml(data,{ym});
   else if(ekyRepTab==="repair") body=urepCardHtml(data);
+  else if(ekyRepTab==="batam") body=batamRecvHtml(data);
   else body=pdmCardHtml(data);
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-      <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">${chip("daily","🗒 Daily Report")}${chip("stock","🏗 Yard Stock")}${chip("mdp","📋 MDP per Model")}${chip("chart","📈 DPP · MDP · Aktual")}${chip("repair","🔧 Unit Repair")}</span>${monthNav}</div>
+      <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">${chip("daily","🗒 Daily Report")}${chip("stock","🏗 Yard Stock")}${chip("mdp","📋 MDP per Model")}${chip("chart","📈 DPP · MDP · Aktual")}${chip("batam","🟠 Unit Batam")}${chip("repair","🔧 Unit Repair")}</span>${monthNav}</div>
     ${body}`;
 }
 
@@ -14577,6 +14578,80 @@ function prioTodayHtml(data){
     </div>`;
   }catch(e){ return ""; }
 }
+/* ===== 3 Des 2026 (Khairul: "harusnya ada display unit Batam yang sudah diterima berapa, WIP Batam, jumlah per shift, buat laporan enak") =====
+   Kartu 🟠 Unit Batam: diterima hari produksi ini / kemarin (Day / Night / per model), sudah dikirim (Delout), WIP Batam di yard sekarang
+   per lokasi (stall · luar stall · di ILS belum Delout), daftar unit + posisinya sekarang, dan tombol "Salin teks laporan" untuk WhatsApp.
+   Angka diterima & dikirim dari riwayat harian (prodAct b1/b2, mb1/mb2, ob1/ob2) yang sudah dicatat RADAR, jadi tidak berkurang
+   walau ILS lama terhapus. Tampil di menu Unit Batam dan Laporan EKY → 🟠 Unit Batam. */
+let _btDay="today", _btSh="all";
+function batamRecvData(data){
+  const key=_btDay==="yesterday"?ekyAddDays(prodDateKey(),-1):prodDateKey(), base=ekyBaseOf(key), D=ekyDayData(data, key)||{};
+  const b1=+D.b1||0, b2=+D.b2||0, ob1=ekySum(D.ob1), ob2=ekySum(D.ob2);
+  const mod={}; ["mb1","mb2"].forEach(k=>Object.keys(D[k]||{}).forEach(m=>{ mod[m]=(mod[m]||0)+(+D[k][m]||0); }));
+  const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}), end=base+24*3600000, [d0,d1]=shiftWindow(base,"1");
+  const seen=new Set(), L=[];
+  const push=(f,m,ts,st,loc)=>{ const k=normVin(f); if(!k || seen.has(k) || !(ts>=base && ts<end)) return; seen.add(k); L.push({f, m:m||"", ts, sh:(ts>=d0 && ts<d1)?"Day":"Night", st, loc}); };
+  Object.keys(data.units||{}).forEach(k=>{ const u=data.units[k]; if(!(u && u.batam)) return;
+    const ib=u.ilsId?(data.ils||[]).find(x=>x && x.id===u.ilsId):null;
+    push(u.frame, u.model, +u.ts||0, ib?"ILS":(isOffKey(k)?"Luar stall":"Stall"), ib?("ILS #"+ib.id+" · "+(ib.ccPlat||"")):(isOffKey(k)?("Luar stall · "+(u.loc||"-")):("Stall "+k))); });
+  (data.ils||[]).forEach(x=>{ if(!x) return; (x.units||[]).forEach(u=>{ if(u && (u.batam||x.batam)) push(u.frame, u.model, +u.ts||0, x.outTs?"Dikirim":"ILS", x.outTs?("Dikirim "+hm(x.outTs)+" · "+(x.ccPlat||"")):("ILS #"+x.id+" · "+(x.ccPlat||""))); }); });
+  (data.unitLog||[]).forEach(e=>{ if(e && e.batam && e.status!=="removed") push(e.frame, e.model, +e.parkedTs||0, e.status==="sent"?"Dikirim":"Diterima", e.status==="sent"?("Dikirim"+(e.ccPlat?" · "+e.ccPlat:"")):(e.slot||"-")); });
+  L.sort((a,b)=>b.ts-a.ts);
+  /* WIP Batam sekarang (unit Batam yang masih ada di yard) */
+  const W={n:0, loc:{}, m:{}};
+  Object.keys(data.units||{}).forEach(k=>{ const u=data.units[k]; if(!(u && u.batam)) return; W.n++; ekyAdd(W.m, ekyMKey(u.model));
+    ekyAdd(W.loc, u.ilsId?"Di ILS (belum Delout)":(isOffKey(k)?("Luar stall · "+(u.loc||"-")):("Stall "+groupOf(k)))); });
+  return {key, base, b1, b2, ob1, ob2, mod, L, W};
+}
+function batamRecvText(data){
+  const R=batamRecvData(data), dt=new Date(R.base).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const ml=o=>Object.keys(o).sort((a,b)=>o[b]-o[a]).map(m=>m+" "+o[m]).join(" · ");
+  const now=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  let t=`*🟠 Unit Batam — ${dt}*\n`;
+  t+=`Diterima: *${R.b1+R.b2}* (☀ Day ${R.b1} · 🌙 Night ${R.b2})\n`;
+  if(Object.keys(R.mod).length) t+=`   ${ml(R.mod)}\n`;
+  t+=`Dikirim (Delout): *${R.ob1+R.ob2}* (Day ${R.ob1} · Night ${R.ob2})\n`;
+  if(_btDay==="today"){ t+=`\n*WIP Batam di yard (${now}): ${R.W.n}*\n`;
+    Object.keys(R.W.loc).sort().forEach(k=>{ t+=`   • ${k}: ${R.W.loc[k]}\n`; });
+    if(Object.keys(R.W.m).length) t+=`   Model: ${ml(R.W.m)}\n`; }
+  return t.trim();
+}
+function batamRecvCopy(){
+  const txt=batamRecvText(DB.get()), done=()=>{ try{ miniToast("✔ Teks laporan Unit Batam tersalin — tinggal tempel di WhatsApp", 3500); }catch(e){} };
+  const fb=()=>{ try{ prompt("Salin teks ini:", txt); }catch(e){} };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fb); else fb(); }catch(e){ fb(); }
+}
+function batamRecvHtml(data){
+  try{
+    const R=batamRecvData(data), tot=R.b1+R.b2, out=R.ob1+R.ob2, today=_btDay==="today";
+    const dt=new Date(R.base).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+    const box=(t,v,c,sub)=>`<div style="flex:1 1 0;min-width:66px;background:#FFF1E4;border:1px solid #F6C9A0;border-radius:12px;padding:9px 8px;"><div style="font-size:10.5px;color:#9A3412;font-weight:700;white-space:nowrap;">${t}</div><div style="font-size:26px;font-weight:800;color:${c};line-height:1.15;">${v}</div>${sub?`<div style="font-size:10.5px;color:#9A3412;opacity:.8;">${sub}</div>`:""}</div>`;
+    const ml=o=>Object.keys(o).sort((a,b)=>o[b]-o[a]).map(m=>`<b>${escH(m)}</b> ${o[m]}`).join(" · ");
+    const L=R.L.filter(x=>_btSh==="all" || x.sh===_btSh);
+    const stCol={Stall:"#1D4ED8","Luar stall":"#7C3AED",ILS:"#B45309",Dikirim:"#1E9E5A",Diterima:"#64748B"};
+    const chip=(k,l)=>`<button type="button" class="linechip ${_btSh===k?"on":""}" style="padding:4px 10px;font-size:12px;" onclick="_btSh='${k}';render()">${l}</button>`;
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0;">🟠 Unit Batam · ${escH(dt)}</h3>
+        <div style="display:flex;gap:6px;"><button type="button" class="btn btn-sm ${today?"btn-primary":"btn-outline"}" onclick="_btDay='today';render()">Hari ini</button><button type="button" class="btn btn-sm ${!today?"btn-primary":"btn-outline"}" onclick="_btDay='yesterday';render()">Kemarin</button></div></div>
+      <div style="font-size:12px;color:var(--text-dim);margin:6px 0 10px;">Unit Batam yang diterima (diinput dispatcher) pada hari produksi ${today?"ini":"kemarin"}, 07.00 s.d. 07.00 besoknya.</div>
+      <div style="display:flex;gap:6px;">${box("DITERIMA",tot,"#C2410C")}${box("☀ DAY",R.b1,"#EA580C","07–20")}${box("🌙 NIGHT",R.b2,"#4338CA","20–07")}${box("DIKIRIM",out,"#1E9E5A","Delout")}</div>
+      ${Object.keys(R.mod).length?`<div style="font-size:12px;margin-top:10px;">Diterima per model: ${ml(R.mod)}</div>`:""}
+      ${today?`<div style="margin-top:12px;border-top:1px dashed #F6C9A0;padding-top:10px;">
+        <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;"><b style="font-size:14px;">📦 WIP Batam di yard sekarang:</b><span style="font-size:24px;font-weight:800;color:#E8833A;">${R.W.n}</span><span style="font-size:11px;color:var(--text-dim);">semua unit Batam yang belum Delout, termasuk diterima hari sebelumnya</span></div>
+        ${R.W.n?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${Object.keys(R.W.loc).sort().map(k=>`<span style="background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:12px;">${escH(k)} <b>${R.W.loc[k]}</b></span>`).join("")}</div>
+        <div style="font-size:12px;margin-top:6px;">Per model: ${ml(R.W.m)}</div>`:""}
+      </div>`:""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn btn-primary btn-sm" onclick="batamRecvCopy()">📋 Salin teks laporan (WhatsApp)</button></div>
+      ${R.L.length?`<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;font-size:13px;">Daftar unit diterima & posisinya sekarang (${R.L.length})</summary>
+        <div style="display:flex;gap:6px;margin:8px 0;">${chip("all","Semua")}${chip("Day","☀ Day")}${chip("Night","🌙 Night")}</div>
+        <div style="overflow-x:auto;max-height:320px;overflow-y:auto;"><table style="font-size:12px;width:100%;border-collapse:collapse;">
+        <tr style="background:#FFF1E4;"><th style="text-align:left;padding:4px 6px;">Jam</th><th style="text-align:left;padding:4px 6px;">No. Rangka</th><th style="text-align:left;padding:4px 6px;">Model</th><th style="text-align:left;padding:4px 6px;">Posisi sekarang</th></tr>
+        ${L.slice(0,300).map(r=>`<tr style="border-top:1px solid var(--border);"><td style="padding:4px 6px;white-space:nowrap;">${new Date(r.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} <span style="font-size:10px;color:var(--text-dim);">${r.sh}</span></td><td style="padding:4px 6px;font-family:monospace;">${escH(r.f)}</td><td style="padding:4px 6px;">${escH(r.m)}</td><td style="padding:4px 6px;"><span style="color:${stCol[r.st]||"inherit"};font-weight:700;">${escH(r.loc)}</span></td></tr>`).join("")}
+        </table></div></details>`:(tot?"":`<div style="font-size:12px;color:var(--text-dim);margin-top:8px;">Belum ada unit Batam yang diterima${today?" hari ini":""}.</div>`)}
+      ${tot>R.L.length && R.L.length?`<div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Sebagian unit sudah tidak tersimpan rinciannya (ILS lama terhapus); angkanya tetap dari riwayat harian.</div>`:""}
+    </div>`;
+  }catch(e){ console.warn("kartu batam", e); return ""; }
+}
 function renderCatPage(kind){
   const data = DB.get();
   const isB = kind==="batam";
@@ -14591,7 +14666,7 @@ function renderCatPage(kind){
   const ico = isB ? "🟠" : "⭐";
   const col = isB ? "#E8833A" : "#C99700";
   return `
-  ${isB ? "" : prioTodayHtml(data)}
+  ${isB ? batamRecvHtml(data) : prioTodayHtml(data)}
   ${isB ? batamAlertHtml(data) : ""}
   ${isB ? ppbjCardHtml(data) : ""}
   ${isB ? inputXlCardHtml(data,'batam') : ""}
