@@ -1557,7 +1557,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
+const FB_KEYS_ALL=["armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="02 Des 2026 11.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 02.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -4130,7 +4130,7 @@ function absenWait(d, plat){   /* null = boleh absen */
   try{
     const k=normPlat(plat); if(!k) return null;
     const now=Date.now(), lo1=ccLastDelout(d, plat)||0, lf=ccLastLeft(d, plat)||0;
-    if(lo1 && lo1>=lf){
+    if(lo1 && lo1>=lf-15000){   /* 3 Des: saat Delout, catatan "keluar stall" ditulis sepersekian detik SESUDAH jam Delout → dulu terbaca "dikeluarkan" (absen terbuka lagi ±60 menit walau truk tidak pernah keluar radius) */
       if(now-lo1>=4*3600000) return null;
       if(Math.max(((d.ccNvdc||{})[k])||0, ((d.ccAway||{})[k])||0)>=lo1) return null;   /* 26 Nov 13.50 (Khairul): minimal sudah KELUAR RADIUS sesudah Delout (atau terdeteksi di NVDC) */
       return {lo:lo1, delout:true, min:null};
@@ -4197,10 +4197,11 @@ function onAutoPos(pos){
     if(_hw){ autoAbsen.hits=0; autoAbsen.warn="Absen otomatis berhenti: "+_hw+"."; if(autoAbsen.state==="done"){ autoAbsen.state="armed"; autoAbsen.msg=""; } if(inR && ccPlatOk) absenNoteMine(pl, "holder", _hw, dist, acc, via); updateAutoStatus(); return; } }
   if(!k){ autoAbsen.hits=0; updateAutoStatus(); return; }
   /* tanda "sudah keluar radius" / "tiba NVDC" sesudah Delout / dikeluarkan (membuka jeda absen berikutnya) */
-  if(acc<=500){ try{ const lo=ccOutTs(d, pl); if(lo && dist>=ccAwayKm(d)) ccAwayMark(pl, lo);
+  if(acc<=500 && k){ try{ const lo=ccOutTs(d, pl), tNow=Date.now();   /* 3 Des: butuh 2 posisi jelas (lihat ccEvHit) */
+    if(lo){ if(dist<=rad) ccEvReset(k,"away"); else if(acc<=AWAY_ACC && dist-acc/1000>=ccAwayKm(d) && ccEvHit(k,"away",lo,tNow)) ccAwayMark(pl, lo, dist, acc, "HP driver"); }
     const lo1=ccLastDelout(d, pl), nv=(d.mapPoints||{}).nvdc; if(lo1 && nv && typeof nv.lat==="number"){ const dNv=haversineKm(lat,lng,nv.lat,nv.lng);
-      if(dNv<=1 && !((((d.ccNvdc||{})[k])||0)>=lo1)) DB.set(x=>{ x.ccNvdc=x.ccNvdc||{}; if(!((x.ccNvdc[k]||0)>=lo1)) x.ccNvdc[k]=lo1; });
-      else if(dNv>1.5) ccNvOutMark(d, pl, lo1, srvNow()); } }catch(e){} }
+      if(dNv<=1){ if(acc<=AWAY_ACC && !((((d.ccNvdc||{})[k])||0)>=lo1) && ccEvHit(k,"nvdc",lo1,tNow)) ccNvdcMark(pl, lo1, dist, acc, "HP driver"); }
+      else if(dNv>1.5){ ccEvReset(k,"nvdc"); if(acc<=AWAY_ACC) ccNvOutMark(d, pl, lo1, srvNow()); } } }catch(e){} }
   if(FBS.enabled && (!fbFresh() || !_srvOffOk)){ autoAbsen.hits=0; if(inR) autoAbsen.warn=_srvOffOk?"Menunggu data terbaru dari server…":"Menunggu jam server (absen hanya dicatat dengan jam server)…"; updateAutoStatus(); return; }   /* baru dibuka / baru kembali dari latar: jangan menilai dari data lama */
   { const w=ccWhereNow(d, k);   /* sudah tercatat: cukup tampilkan */
     if(w){ autoAbsen.hits=0; if(autoAbsen.state!=="done"){ autoAbsen.state="done"; autoAbsen.doneTs=Date.now(); } if(!autoAbsen.msg) autoAbsen.msg=`✔ ${pl} sudah tercatat — ${w}.`; updateAutoStatus(); return; }
@@ -5239,7 +5240,7 @@ function registerCC(plat, lp, dist, auto, manual, src){
     const _rts=absenRestoreTs(d, k, _rsPick || (!_own && !!absenLost(d, k)));
     const item = {plat: platFmt(plat), lp, drvCode, ts: Math.min(_rts||Date.now(), Date.now()), absenDistKm: dist, auto:!!auto, manual:!!manual};   /* jam absen tidak boleh di masa depan */
     if(_rts) item.back=Date.now();
-    if(!(d.absenLog||[]).some(x=>x && !x.dup && !x.rejected && normPlat(x.plat)===k && Date.now()-(x.ts||0)<60000)) d.absenLog=absenAdd(d.absenLog, Object.assign({ts:Date.now(), plat:item.plat, lp:item.lp||""}, _who(), {auto:!!auto, manual:!!manual, dist:(dist==null?null:Math.round(dist*10)/10), via:(!src && auto && window._absenVia) ? window._absenVia.via : undefined, acc:(!src && auto && window._absenVia) ? window._absenVia.acc : undefined, su:(src && window._absenVia && window._absenVia.su) ? window._absenVia.su : undefined}, _rts?{back:_rts}:{}));
+    if(!(d.absenLog||[]).some(x=>x && !x.dup && !x.rejected && normPlat(x.plat)===k && Date.now()-(x.ts||0)<60000)) d.absenLog=absenAdd(d.absenLog, Object.assign({ts:Date.now(), plat:item.plat, lp:item.lp||""}, _who(), {auto:!!auto, manual:!!manual, dist:(dist==null?null:Math.round(dist*10)/10), via:(!src && auto && window._absenVia) ? window._absenVia.via : undefined, acc:(!src && auto && window._absenVia) ? window._absenVia.acc : undefined, su:(src && window._absenVia && window._absenVia.su) ? window._absenVia.su : undefined}, _rts?{back:_rts}:{}, (()=>{ const u=_own?"":absenUnlockTxt(d, plat); return u?{unl:u}:{}; })()));
     const hd = ccHoldDue(d, plat);
     if(hd!=null && !ccFirstBatchIn(d, plat)){ d.hold=(d.hold||[]).concat([item]); res = {hold:true, due:hd}; return; }   /* batch pertama + stall kosong: langsung masuk */
     res = placeCC(d, item);
@@ -8811,7 +8812,7 @@ function absLogRowsHtml(data){
   const hh=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const q=normPlat(window._absLogQ||"");
   const L=(data.absenLog||[]).filter(x=>x && (!q || normPlat(x.plat).indexOf(q)>=0)).slice().reverse().slice(0,q?80:40);
-  return L.length?L.map(x=>`<div style="border-top:1px solid var(--border);padding:6px 0;font-size:13px;"><b>${escH(x.plat)}</b> · ${escH(x.lp||"-")}${(()=>{ const r=(data.dccpSchedule||[]).find(z=>normPlat(z.police)===normPlat(x.plat)); return r&&r.driver?` · <b>${escH(r.driver)}</b>`:""; })()} <span style="color:var(--text-dim);">${hh(x.ts)}</span><br><span style="font-size:12px;">Akun: <b>${escH(x.name||x.u||"-")}</b> (${escH(x.u||"-")}, ${escH(x.role||"-")}) · ${x.auto?"🤖 otomatis":(x.manual?"✍ manual":"✍")}${x.nvdcOv?" · 🔓 dianggap sudah keluar radius & kembali":""}${x.dev?" · dicatat HP <b>"+escH(x.dev)+"</b>":""}${x.ck?` · <span style="color:#C0392B;">⏱ jam HP ini meleset ${x.ck>0?"+":""}${x.ck} menit (sudah dikoreksi)</span>`:""}${x.back?" · ↩ kembali ke urutan absen awal":""}${x.dist!=null?" · "+x.dist+" km dari yard":""}${x.via?" · posisi "+(x.via==="bg"?"APK latar":x.via==="peta"?"peta":"GPS aplikasi")+(x.acc?" ±"+x.acc+" m":""):""}${x.su?" · posisi dari HP <b>"+escH(((data.users||[]).find(z=>z.username===x.su)||{}).name||x.su)+"</b>":""}${x.holder?` · <span style="color:#C0392B;">ditolak (${escH(x.why||"bukan pemegang plat")})</span>`:(x.dup && x.why)?` · <span style="color:${(x.code==="noDccp"||x.code==="notDccp")?"#C0392B":"#C77700"};">${x.code==="ada"?"tidak dicatat":"ditolak"} (${escH(x.why)})</span>`:x.noDccp?` · <span style="color:#C0392B;">ditolak (DCCP shift ini belum diupload)</span>`:x.notDccp?` · <span style="color:#C0392B;">ditolak (tidak ada di DCCP)</span>`:x.loaded?` · <span style="color:#C77700;">ditolak (sudah muat, belum menjauh dari yard)</span>`:x.stale?` · <span style="color:#C77700;">ditolak (absen lama, CC sudah keluar)</span>`:(x.dup?` · <span style="color:#C77700;">ditolak (sudah terdaftar)</span>`:"")}</span></div>`).join(""):`<div class="emptystate">Belum ada log absen.</div>`;
+  return L.length?L.map(x=>`<div style="border-top:1px solid var(--border);padding:6px 0;font-size:13px;"><b>${escH(x.plat)}</b> · ${escH(x.lp||"-")}${(()=>{ const r=(data.dccpSchedule||[]).find(z=>normPlat(z.police)===normPlat(x.plat)); return r&&r.driver?` · <b>${escH(r.driver)}</b>`:""; })()} <span style="color:var(--text-dim);">${hh(x.ts)}</span><br><span style="font-size:12px;">Akun: <b>${escH(x.name||x.u||"-")}</b> (${escH(x.u||"-")}, ${escH(x.role||"-")}) · ${x.auto?"🤖 otomatis":(x.manual?"✍ manual":"✍")}${x.nvdcOv?" · 🔓 dianggap sudah keluar radius & kembali":""}${x.dev?" · dicatat HP <b>"+escH(x.dev)+"</b>":""}${x.ck?` · <span style="color:#C0392B;">⏱ jam HP ini meleset ${x.ck>0?"+":""}${x.ck} menit (sudah dikoreksi)</span>`:""}${x.back?" · ↩ kembali ke urutan absen awal":""}${x.unl?` · <span style="color:#1D4ED8;">🔓 ${escH(x.unl)}</span>`:""}${x.dist!=null?" · "+x.dist+" km dari yard":""}${x.via?" · posisi "+(x.via==="bg"?"APK latar":x.via==="peta"?"peta":"GPS aplikasi")+(x.acc?" ±"+x.acc+" m":""):""}${x.su?" · posisi dari HP <b>"+escH(((data.users||[]).find(z=>z.username===x.su)||{}).name||x.su)+"</b>":""}${x.holder?` · <span style="color:#C0392B;">ditolak (${escH(x.why||"bukan pemegang plat")})</span>`:(x.dup && x.why)?` · <span style="color:${(x.code==="noDccp"||x.code==="notDccp")?"#C0392B":"#C77700"};">${x.code==="ada"?"tidak dicatat":"ditolak"} (${escH(x.why)})</span>`:x.noDccp?` · <span style="color:#C0392B;">ditolak (DCCP shift ini belum diupload)</span>`:x.notDccp?` · <span style="color:#C0392B;">ditolak (tidak ada di DCCP)</span>`:x.loaded?` · <span style="color:#C77700;">ditolak (sudah muat, belum menjauh dari yard)</span>`:x.stale?` · <span style="color:#C77700;">ditolak (absen lama, CC sudah keluar)</span>`:(x.dup?` · <span style="color:#C77700;">ditolak (sudah terdaftar)</span>`:"")}</span></div>`).join(""):`<div class="emptystate">Belum ada log absen.</div>`;
 }
 function ilsFixCardHtml(data){
   if(!canKeluarkanCC()) return "";
@@ -16757,9 +16758,29 @@ function ccLoadedNear(d, plat){
   try{ const k=normPlat(plat), lo=ccLastDelout(d, plat); if(!k || !lo || Date.now()-lo>4*3600000) return false;
     return !((((d.ccNvdc||{})[k])||0)>=lo || (((d.ccAway||{})[k])||0)>=lo); }catch(e){ return false; }
 }
-function ccAwayMark(plat, lo){   // CC ini sudah terlihat menjauh sesudah Delout. Yang disimpan = cap Delout (tidak bergantung jam HP)
+/* 3 Des 2026 (Khairul: "kok masih ada kasus baru keluar, absen lagi"): tanda "sudah keluar radius" / "tiba NVDC" sesudah Delout /
+   dikeluarkan dulu cukup SATU posisi. Satu posisi meleset (GPS loncat, posisi jaringan/BTS dari APK latar saat GPS hilang, posisi lama
+   yang dikirim ulang) langsung membuka absen walau truk tidak pernah meninggalkan yard. Sekarang butuh 2 posisi berbeda (selang ≥30 detik)
+   dengan akurasi ≤150 m, dan jarak dikurangi akurasi tetap di luar batas. Satu posisi di dalam radius menggugurkan hitungan keluar radius.
+   Yang membuka absen dicatat di d.ccAwayInfo dan ditampilkan di Log Absen ("🔓 Delout 14.02 → keluar radius 3.4 km jam 14.20 …"). */
+const AWAY_ACC=150, _awEv={};
+function ccEvHit(k, kind, lo, ts){ const key=k+"|"+kind; let e=_awEv[key]; if(!e || e.lo!==lo) e=_awEv[key]={lo, n:0, t:0}; if(ts-e.t<30000) return false; e.n++; e.t=ts; return e.n>=2; }
+function ccEvReset(k, kind){ delete _awEv[k+"|"+kind]; }
+function ccEvInfo(x, k, lo, kind, km, acc, src){ x.ccAwayInfo=(x.ccAwayInfo&&typeof x.ccAwayInfo==="object")?x.ccAwayInfo:{};
+  x.ccAwayInfo[k]=Object.assign({lo, kind, ts:srvNow(), src:src||"", by:(currentUser&&currentUser.name)||""}, km!=null?{km:Math.round(km*10)/10}:{}, acc!=null?{acc:Math.round(acc)}:{});
+  const ks=Object.keys(x.ccAwayInfo); if(ks.length>80) ks.sort((a,b)=>(x.ccAwayInfo[a].ts||0)-(x.ccAwayInfo[b].ts||0)).slice(0,ks.length-80).forEach(z=>delete x.ccAwayInfo[z]); }
+function ccNvdcMark(plat, lo, km, acc, src){ const k=normPlat(plat); if(!k || !lo || ((((DB.get().ccNvdc)||{})[k])||0)>=lo) return;
+  DB.set(x=>{ x.ccNvdc=x.ccNvdc||{}; if(!((x.ccNvdc[k]||0)>=lo)){ x.ccNvdc[k]=lo; ccEvInfo(x, k, lo, "nvdc", km, acc, src); } }); }
+function absenUnlockTxt(d, plat){ try{ const k=normPlat(plat), lo=ccOutTs(d, plat); if(!k || !lo || Date.now()-lo>4*3600000) return "";
+    const lo1=ccLastDelout(d, plat), isDo=!!(lo1 && lo1>=lo-15000), hm=t=>new Date(+t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+    const head=(isDo?"Delout ":"dikeluarkan ")+hm(isDo?lo1:lo), inf=(d.ccAwayInfo||{})[k];
+    if(inf && +inf.lo>=lo-15000) return head+" → "+(inf.kind==="nvdc"?"tiba NVDC":"keluar radius"+(inf.km!=null?" "+inf.km+" km":""))+" jam "+hm(inf.ts)+(inf.src?" ("+inf.src+(inf.acc!=null?" ±"+inf.acc+" m":"")+")":"");
+    if((((d.ccNvdc||{})[k])||0)>=lo-15000) return head+" → tiba NVDC";
+    if((((d.ccAway||{})[k])||0)>=lo-15000) return head+" → keluar radius";
+    return head+" → lewat "+(isDo?"4 jam":ccReabsenMin(d)+" menit"); }catch(e){ return ""; } }
+function ccAwayMark(plat, lo, km, acc, src){   // CC ini sudah terlihat menjauh sesudah Delout. Yang disimpan = cap Delout (tidak bergantung jam HP)
   const k=normPlat(plat); if(!k || !lo) return; if(((((DB.get().ccAway)||{})[k])||0)>=lo) return;
-  DB.set(x=>{ x.ccAway=(x.ccAway&&typeof x.ccAway==="object")?x.ccAway:{}; if(!((x.ccAway[k]||0)>=lo)) x.ccAway[k]=lo;
+  DB.set(x=>{ x.ccAway=(x.ccAway&&typeof x.ccAway==="object")?x.ccAway:{}; if(!((x.ccAway[k]||0)>=lo)){ x.ccAway[k]=lo; ccEvInfo(x, k, lo, "away", km, acc, src); }
     const ks=Object.keys(x.ccAway); if(ks.length>80) ks.sort((a,b)=>x.ccAway[a]-x.ccAway[b]).slice(0,ks.length-80).forEach(z=>delete x.ccAway[z]); });
 }
 /* Saklar Admin: aturan absen ketat (kunci NVDC, rit habis, driver sama, penjaga otomatis). Bawaan MATI sampai diuji di lapangan. */
@@ -16814,11 +16835,12 @@ function mapAbsenTick(){
       if(r.u && absenHolderWhy(r.u, r.plat)){ delete MAPABS.hits[k]; return; }   /* posisi dari HP driver yang bukan pemegang plat di shift ini: tidak dipakai */
       if(r.prov==="net" || (typeof r.acc==="number" && r.acc>500)) return;   /* posisi jaringan/BTS: bisa meleset km-an */
       const km=haversineKm(r.lat,r.lng,y.lat,y.lng);
-      try{ const lo=ccOutTs(d, r.plat); if(lo && ft>lo && km>=ccAwayKm(d)) ccAwayMark(r.plat, lo); }catch(e){}   /* terlihat keluar radius sesudah Delout / dikeluarkan → jeda absen berikutnya dibuka */
-      try{ const nv=(d.mapPoints||{}).nvdc, lo0=ccLastDelout(d,r.plat);
-        if(nv && lo0 && ft>lo0){ const dNv=haversineKm(r.lat,r.lng,nv.lat,nv.lng);
-          if(dNv<=1 && !(((d.ccNvdc||{})[k]||0)>=lo0)) DB.set(x=>{ x.ccNvdc=x.ccNvdc||{}; if(!((x.ccNvdc[k]||0)>=lo0)) x.ccNvdc[k]=lo0; });
-          else if(dNv>1.5) ccNvOutMark(d, r.plat, lo0, ft); } }catch(e){}
+      { const ra=(typeof r.acc==="number")?r.acc:0, good=ra<=AWAY_ACC;   /* 3 Des: 2 posisi jelas, sesudah Delout (lihat ccEvHit) */
+        try{ const lo=ccOutTs(d, r.plat); if(lo && ft>lo+30000){ if(km<=rad) ccEvReset(k,"away"); else if(good && km-ra/1000>=ccAwayKm(d) && ccEvHit(k,"away",lo,ft)) ccAwayMark(r.plat, lo, km, r.acc, "peta"); } }catch(e){}   /* terlihat keluar radius sesudah Delout / dikeluarkan → jeda absen berikutnya dibuka */
+        try{ const nv=(d.mapPoints||{}).nvdc, lo0=ccLastDelout(d,r.plat);
+          if(nv && lo0 && ft>lo0+30000){ const dNv=haversineKm(r.lat,r.lng,nv.lat,nv.lng);
+            if(dNv<=1){ if(good && !(((d.ccNvdc||{})[k]||0)>=lo0) && ccEvHit(k,"nvdc",lo0,ft)) ccNvdcMark(r.plat, lo0, km, r.acc, "peta"); }
+            else if(dNv>1.5){ ccEvReset(k,"nvdc"); if(good) ccNvOutMark(d, r.plat, lo0, ft); } } }catch(e){} }
       if(!ccPlatRegistered(r.plat) || km>rad || nearNvdc(r.lat, r.lng, d) || absenGate(DB.get(), r.plat, {dist:km})){ delete MAPABS.hits[k]; return; }
       if(MAPABS.ts[k]===(r.ts||0)) return;   /* butuh 2 kiriman BERBEDA di dalam radius, bukan titik yang sama dibaca dua kali */
       MAPABS.ts[k]=(r.ts||0);
