@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="03 Des 2026 07.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 08.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -12135,7 +12135,7 @@ function mdlListen(){
   }catch(e){ MDL.ref=null; }
 }
 function mdlStop(){ try{ if(MDL.ref) MDL.ref.off("value", MDL.cb); }catch(e){} MDL.ref=null; MDL.cb=null; MDL.res=null; MDL.state=""; MDL.msg={}; MDL.fm=""; MDL.all=false; }
-function mdlRerender(){ if(MDL.busy) return; try{ const a=document.activeElement; if(a && a.id==="ldrSearchInput") return; if(typeof activeTab!=="undefined" && ["dashboard","rci","rcimdp","display","unduh"].includes(activeTab)) render(); }catch(e){} }
+function mdlRerender(){ if(MDL.busy) return; try{ const a=document.activeElement; if(a && a.id==="ldrSearchInput") return; if(typeof activeTab!=="undefined" && ["dashboard","rci","rcimdp","display","unduh","batam","ekyrep"].includes(activeTab)) render(); }catch(e){} }
 function mdlLiveFrames(data){
   const S=new Set(), add=f=>{ if(f) S.add(normVin(f)); };
   Object.values(data.units||{}).forEach(u=>{ if(u) add(u.frame); });
@@ -13857,7 +13857,7 @@ function renderEkyReport(){
   else if(ekyRepTab==="stock") body=ysCardHtml(data);
   else if(ekyRepTab==="mdp") body=mdpTableCardHtml(data,{ym});
   else if(ekyRepTab==="repair") body=urepCardHtml(data);
-  else if(ekyRepTab==="batam") body=batamRecvHtml(data);
+  else if(ekyRepTab==="batam") body=batamRecvHtml(data)+batamPlanHtml(data);
   else body=pdmCardHtml(data);
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
       <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">${chip("daily","🗒 Daily Report")}${chip("stock","🏗 Yard Stock")}${chip("mdp","📋 MDP per Model")}${chip("chart","📈 DPP · MDP · Aktual")}${chip("batam","🟠 Unit Batam")}${chip("repair","🔧 Unit Repair")}</span>${monthNav}</div>
@@ -14652,6 +14652,115 @@ function batamRecvHtml(data){
     </div>`;
   }catch(e){ console.warn("kartu batam", e); return ""; }
 }
+/* ======================================================================
+   PLANNING BATAM PER TANGGAL PLOD (03 Des 2026, permintaan Khairul)
+   Plan      = unit MDP dealer Batam per tanggal PLOD (data.mdp[ym].planB — kolom DTPLOD + BranchName, daftar Dealer Batam)
+   Sudah/Belum input = per PLOD, dari hasil Delay MDP (Achievement PDI + input dispatcher RADAR). Hanya PLOD s.d. hari ini.
+   Diterima  = unit Batam yang diinput dispatcher pada hari produksi itu (07.00–07.00) — bisa dari PLOD lain.
+====================================================================== */
+let _bpView="near", _bpYm="";
+const BP_ROLES=["leader","viewer","admin","delivery","rci"];
+function batamPlanPend(data){
+  const R=(typeof MDL!=="undefined" && MDL.res) ? MDL.res : null; if(!R) return null;
+  const cov=new Set(mdlArr(R.mdp).map(m=>String((m&&m.ym)||"")).filter(Boolean)), live=mdlLiveFrames(data), P={};
+  mdlResGroups(R).forEach(g=>{ if(!g || !g.b || !(+g.p>0)) return;
+    const n=mdlSplit(g.f).filter(f=>!live.has(f)).length+mdlSplit(g.r).length; if(!n) return;
+    const o=P[+g.p]=P[+g.p]||{n:0,m:{}}; o.n+=n; ekyAdd(o.m, dppSafeKey(String(g.m||"LAINNYA").toUpperCase()), n); });
+  return {cov, P};
+}
+function batamPlanData(data){
+  const today=prodDateKey(), MD=data.mdp||{}, PD=batamPlanPend(data), tI=+today.replace(/-/g,"");
+  const row=key=>{ const ym=key.slice(0,7), M=MD[ym], d=+key.slice(8), pI=+key.replace(/-/g,""), past=key<=today;
+    const P=M?Object.assign({}, (M.planB||{})["d"+d]||{}):null, n=P?ekySum(P):null;
+    const pe=(past && M && PD && PD.cov.has(ym))?(PD.P[pI]||{n:0,m:{}}):null;
+    let rc=null; if(past){ try{ const D=ekyDayData(data,key)||{}; rc=(+D.b1||0)+(+D.b2||0); }catch(e){} }
+    return {key, ym, d, dt:new Date(+key.slice(0,4), +key.slice(5,7)-1, d), has:!!M, P, n, belum:pe?Math.min(pe.n, n||0):null, bm:pe?pe.m:null,
+      sudah:pe?Math.max(0,(n||0)-pe.n):null, rc, today:key===today, future:key>today}; };
+  let keys=[];
+  if(_bpView==="month"){ const ym=_bpYm||today.slice(0,7), [y,m]=ym.split("-").map(Number), nd=new Date(y,m,0).getDate(); for(let d=1; d<=nd; d++) keys.push(ym+"-"+String(d).padStart(2,"0")); }
+  else for(let i=-3; i<=7; i++) keys.push(ekyAddDays(today,i));
+  let rows=keys.map(row); if(_bpView!=="month") rows=rows.filter(r=>r.has || r.key>=today);   /* tampilan minggu ini: tanggal lalu tanpa MDP (bulan lalu) tidak ditampilkan */
+  const T=row(today), B=row(ekyAddDays(today,1)), nx=[]; for(let i=1;i<=7;i++) nx.push(i===1?B:row(ekyAddDays(today,i)));
+  const late=PD?Object.keys(PD.P).map(Number).filter(p=>p<tI).sort((a,b)=>a-b).map(p=>({p, n:PD.P[p].n, m:PD.P[p].m})):null;
+  const models=ekyModelsOrder([...new Set(rows.concat([T]).flatMap(r=>Object.keys(r.P||{})))]);
+  const yms=Object.keys(MD).sort(), ymT=today.slice(0,7), Mt=MD[ymT]||null, miss=[...new Set(rows.filter(r=>!r.has).map(r=>r.ym))];
+  return {today, rows, T, B, nx, late, PD, models, yms, ymT, Mt, miss, MD};
+}
+function bpDt(r, wd){ return r.dt.toLocaleDateString('id-ID', wd===false?{day:'numeric',month:'short'}:{weekday:'short',day:'numeric',month:'short'}); }
+function bpMl(o){ return Object.keys(o||{}).filter(k=>+o[k]>0).sort((a,b)=>o[b]-o[a]).map(k=>k+" "+o[k]).join(" · "); }
+function batamPlanText(data){
+  const X=batamPlanData(data), now=new Date(), n=v=>v==null?"–":Number(v).toLocaleString('id-ID');
+  let t=`*📅 Planning Unit Batam per PLOD — EKY*\n${now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${String(now.getHours()).padStart(2,"0")}.${String(now.getMinutes()).padStart(2,"0")}\n`;
+  if(!X.T.has) return t+`\nMDP ${dppMonthName(X.ymT)} belum di-upload.`;
+  t+=`\n*PLOD hari ini (${bpDt(X.T)}): ${n(X.T.n)} unit*\n`; if(X.T.n) t+=`   ${bpMl(X.T.P)}\n`;
+  if(X.T.sudah!=null && X.T.n) t+=`   Sudah input ${n(X.T.sudah)} · belum ${n(X.T.belum)}\n`;
+  t+=`*PLOD besok (${bpDt(X.B)}): ${n(X.B.n)} unit*\n`; if(X.B.n) t+=`   ${bpMl(X.B.P)}\n`;
+  const nx=X.nx.filter(r=>r.has); if(nx.length){ t+=`\n7 hari ke depan: *${n(nx.reduce((s,r)=>s+(r.n||0),0))} unit*\n`; nx.forEach(r=>{ t+=`   • ${bpDt(r)}: ${n(r.n)}${r.n?" ("+bpMl(r.P)+")":""}\n`; });  const mm=[...new Set(X.nx.filter(r=>!r.has).map(r=>dppMonthName(r.ym)))]; if(mm.length) t+=`   (MDP ${mm.join(", ")} belum di-upload)\n`; }
+  if(X.late){ const s=X.late.reduce((a,x)=>a+x.n,0); t+=`\n*Delay MDP Batam (PLOD sudah lewat, belum input): ${n(s)} unit*\n`;
+    X.late.slice(0,15).forEach(x=>{ const s8=String(x.p); t+=`   • PLOD ${new Date(+s8.slice(0,4),+s8.slice(4,6)-1,+s8.slice(6,8)).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}: ${x.n} (${bpMl(x.m)})\n`; });
+    if(X.late.length>15) t+=`   … dan ${X.late.length-15} tanggal lain\n`; }
+  return t.trim();
+}
+function batamPlanCopy(){
+  const txt=batamPlanText(DB.get()), done=()=>{ try{ miniToast("✔ Teks Planning Batam tersalin — tinggal tempel di WhatsApp", 3500); }catch(e){} };
+  const fb=()=>{ try{ prompt("Salin teks ini:", txt); }catch(e){} };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fb); else fb(); }catch(e){ fb(); }
+}
+function bpGoYm(ym){ _bpView="month"; _bpYm=ym; render(); }
+function batamPlanHtml(data){
+  try{
+    if(currentUser && BP_ROLES.includes(currentUser.role)){ try{ mdlListen(); }catch(e){} }
+    const X=batamPlanData(data), f=v=>v==null?"–":Number(v).toLocaleString('id-ID'), isM=_bpView==="month";
+    const box=(t,v,c,sub)=>`<div style="flex:1 1 0;min-width:70px;background:#FFF1E4;border:1px solid #F6C9A0;border-radius:12px;padding:9px 8px;"><div style="font-size:10.5px;color:#9A3412;font-weight:700;white-space:nowrap;">${t}</div><div style="font-size:24px;font-weight:800;color:${c};line-height:1.15;">${v}</div>${sub?`<div style="font-size:10.5px;color:#9A3412;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sub}</div>`:""}</div>`;
+    const ml=o=>Object.keys(o||{}).filter(k=>+o[k]>0).sort((a,b)=>o[b]-o[a]).map(k=>`<b>${escH(k)}</b> ${o[k]}`).join(" · ");
+    const chip=(k,l)=>`<button type="button" class="linechip ${_bpView===k?"on":""}" style="padding:4px 10px;font-size:12px;" onclick="_bpView='${k}';render()">${l}</button>`;
+    const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0;">📅 Planning Batam per PLOD</h3><div style="display:flex;gap:6px;">${chip("near","Minggu ini")}${chip("month","Per bulan")}</div></div>`;
+    if(!Object.keys(X.MD).length) return `<div class="card">${head}<div class="emptystate" style="margin-top:10px;font-size:13px;">Belum ada MDP. Upload file MDP dari Datalizer di Admin → Plan Produksi (atau tombol Upload MDP di Delay MDP).</div></div>`;
+    const nx=X.nx.filter(r=>r.has), nxN=nx.reduce((s,r)=>s+(r.n||0),0), lateN=X.late?X.late.reduce((s,x)=>s+x.n,0):null;
+    const tiles=`<div style="display:flex;gap:6px;">
+      ${box("HARI INI", f(X.T.n), "#C2410C", escH(bpDt(X.T,false)))}
+      ${box("BESOK", f(X.B.n), "#EA580C", escH(bpDt(X.B,false)))}
+      ${box("7 HARI", nx.length?f(nxN):"–", "#B45309", nx.length<7&&nx.length?"MDP blm lengkap":escH((X.nx[0].ym===X.nx[6].ym?X.nx[0].d:bpDt(X.nx[0],false))+"–"+bpDt(X.nx[6],false)))}
+      ${box("DELAY MDP", lateN==null?"–":f(lateN), lateN?"#D64545":"#1E9E5A", lateN==null?"blm ada data":"blm input")}</div>`;
+    const todayLn=`${X.T.n?`<div style="font-size:12px;margin-top:8px;">Hari ini: ${ml(X.T.P)}${X.T.sudah!=null?` <span style="color:var(--text-dim);">· sudah input <b>${f(X.T.sudah)}</b> · belum <b>${f(X.T.belum)}</b></span>`:""}</div>`:""}${X.B.n?`<div style="font-size:12px;margin-top:2px;">Besok: ${ml(X.B.P)}</div>`:""}`;
+    /* navigasi bulan */
+    const ym=_bpYm||X.ymT, i=X.yms.indexOf(ym), prv=i>0?X.yms[i-1]:(i<0&&X.yms.length&&X.yms[X.yms.length-1]<ym?X.yms[X.yms.length-1]:""), nxt=i>=0&&i<X.yms.length-1?X.yms[i+1]:"";
+    const nav=isM?`<div style="display:flex;align-items:center;gap:8px;margin-top:10px;"><button type="button" class="btn btn-sm btn-outline" style="width:auto;" ${prv?`onclick="bpGoYm('${prv}')"`:"disabled"}>‹</button><b style="font-size:13px;">${escH(dppMonthName(ym))}</b><button type="button" class="btn btn-sm btn-outline" style="width:auto;" ${nxt?`onclick="bpGoYm('${nxt}')"`:"disabled"}>›</button>${ym!==X.ymT?`<button type="button" class="btn btn-sm btn-outline" style="width:auto;" onclick="bpGoYm('${X.ymT}')">Bulan ini</button>`:""}</div>`:"";
+    const th="padding:5px 6px;font-size:11px;color:#9A3412;white-space:nowrap;text-align:right;", td="padding:5px 6px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;";
+    const M=X.models, R=X.rows;
+    const sep="border-left:1px solid #F6C9A0;";
+    const tr=r=>{ const bc=r.belum==null?"":(r.belum>0?(r.today?"color:#C2410C;font-weight:800;":"color:#B42318;font-weight:800;"):"color:#1E7F4E;");
+      return `<tr style="border-top:1px solid var(--border);${r.today?"background:#FFF1E4;font-weight:700;":""}">
+        <td style="${td}text-align:left;">${escH(r.dt.toLocaleDateString('id-ID',{weekday:'short',day:'numeric'}).replace(",",""))}${r.today?` <span class="badge" style="background:#E8833A;color:#fff;font-size:9px;padding:1px 5px;">HARI INI</span>`:""}</td>
+        <td style="${td}"><b>${r.has?f(r.n):`<span style="font-weight:400;color:var(--text-dim);" title="MDP ${escH(dppMonthName(r.ym))} belum di-upload">–</span>`}</b></td>
+        <td style="${td}">${r.sudah==null?`<span style="color:var(--text-dim);">–</span>`:f(r.sudah)}</td>
+        <td style="${td}${bc}">${r.belum==null?`<span style="color:var(--text-dim);font-weight:400;">–</span>`:f(r.belum)}</td>
+        <td style="${td}">${r.rc==null?`<span style="color:var(--text-dim);">–</span>`:f(r.rc)}</td>
+        ${M.map((k,j)=>{ const v=r.P?(+r.P[k]||0):null; return `<td style="${td}${j?"":sep}${v?"":"color:var(--text-dim);"}">${v==null?"–":(v||"·")}</td>`; }).join("")}</tr>`; };
+    const sumRow=(lbl, L)=>{ if(!L.length) return ""; const s=fn=>L.reduce((a,r)=>a+(+fn(r)||0),0), any=fn=>L.some(r=>fn(r)!=null);
+      return `<tr style="border-top:2px solid #E8833A;font-weight:800;"><td style="${td}text-align:left;">${lbl}</td><td style="${td}">${f(s(r=>r.n))}</td><td style="${td}">${any(r=>r.sudah)?f(s(r=>r.sudah)):"–"}</td><td style="${td}">${any(r=>r.belum)?f(s(r=>r.belum)):"–"}</td><td style="${td}">${any(r=>r.rc)?f(s(r=>r.rc)):"–"}</td>${M.map((k,j)=>`<td style="${td}${j?"":sep}">${f(s(r=>r.P&&r.P[k]))}</td>`).join("")}</tr>`; };
+    const upTo=R.filter(r=>!r.future && r.has);
+    const table=`<div style="overflow-x:auto;${isM?"max-height:470px;overflow-y:auto;":""}margin-top:10px;"><table style="font-size:12.5px;width:100%;border-collapse:collapse;">
+      <tr style="position:sticky;top:0;background:#FFF1E4;z-index:1;"><th style="${th}text-align:left;">PLOD</th><th style="${th}">Plan</th><th style="${th}" title="Unit Batam PLOD ini yang sudah terdaftar input">Sudah</th><th style="${th}" title="Unit Batam PLOD ini yang belum terdaftar input">Belum</th><th style="${th}" title="Unit Batam yang diinput dispatcher pada hari produksi itu (bisa dari PLOD lain)">Diterima*</th>${M.map((k,j)=>`<th style="${th}${j?"":sep}">${escH(k)}</th>`).join("")}</tr>
+      ${R.map(tr).join("")}
+      ${isM?(upTo.length&&upTo.length<R.filter(r=>r.has).length?sumRow("s.d. hari ini", upTo):"")+sumRow("Sebulan", R.filter(r=>r.has)):sumRow("Total", R.filter(r=>r.has))}
+    </table></div>`;
+    const warn=[];
+    if(!X.Mt) warn.push(`MDP <b>${escH(dppMonthName(X.ymT))}</b> belum di-upload (Admin → Plan Produksi).`);
+    else { if(!(+X.Mt.nB>0)) warn.push(`MDP ${escH(dppMonthName(X.ymT))} tidak memuat unit dealer Batam. Cek kolom <b>BranchName</b> di file / daftar <b>Dealer Batam</b> (Admin → Plan Produksi), lalu upload ulang MDP.`);
+      else if(X.Mt.bl!=null && X.Mt.bl!==mdpBatamList().join("|")) warn.push("Daftar Dealer Batam diubah setelah MDP diupload — upload ulang MDP supaya plan Batam ikut daftar baru."); }
+    X.miss.filter(y=>y!==X.ymT).forEach(y=>warn.push(`MDP <b>${escH(dppMonthName(y))}</b> belum di-upload, tanggal di bulan itu tampil “–”.`));
+    if(!X.PD && currentUser && BP_ROLES.includes(currentUser.role)) warn.push(MDL.state==="denied"?"Status sudah/belum input tidak bisa dibaca (aturan Firebase radar_foto).":"Status sudah/belum input muncul setelah file MDP & Achievement PDI diupload (Delay MDP).");
+    const src=X.Mt?`MDP ${escH(dppMonthName(X.ymT))}: ${escH(X.Mt.file||"")}${X.Mt.out?" · data Datalizer "+escH(X.Mt.out):""}${X.Mt.ts?" · diupload "+escH(mdlTsTxt(+X.Mt.ts))+(X.Mt.by?" oleh "+escH(X.Mt.by):""):""}`:"";
+    return `<div class="card">${head}
+      <div style="font-size:12px;color:var(--text-dim);margin:6px 0 10px;">Plan unit <b>dealer Batam</b> menurut tanggal PLOD di MDP, dibandingkan dengan yang sudah terdaftar input.</div>
+      ${tiles}${todayLn}${nav}${table}
+      ${warn.length?`<div style="margin-top:10px;background:#FEF3C7;color:#92400E;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;">${warn.map(w=>"⚠ "+w).join("<br>")}</div>`:""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="batamPlanCopy()">📋 Salin teks planning (WhatsApp)</button></div>
+      <div class="footnote" style="margin-top:8px;line-height:1.5;"><b>Plan</b> = unit MDP dealer Batam per tanggal PLOD. <b>Sudah / Belum</b> = unit PLOD itu yang sudah / belum terdaftar input (Achievement PDI + input dispatcher RADAR, sama dengan Delay MDP); hanya untuk PLOD s.d. hari ini. <b>Diterima*</b> = unit Batam yang diinput dispatcher pada hari produksi itu (07.00–07.00), bisa dari PLOD lain.${src?`<br>${src}`:""}</div>
+    </div>`;
+  }catch(e){ console.warn("planning batam", e); return ""; }
+}
 function renderCatPage(kind){
   const data = DB.get();
   const isB = kind==="batam";
@@ -14666,7 +14775,7 @@ function renderCatPage(kind){
   const ico = isB ? "🟠" : "⭐";
   const col = isB ? "#E8833A" : "#C99700";
   return `
-  ${isB ? batamRecvHtml(data) : prioTodayHtml(data)}
+  ${isB ? batamRecvHtml(data)+batamPlanHtml(data) : prioTodayHtml(data)}
   ${isB ? batamAlertHtml(data) : ""}
   ${isB ? ppbjCardHtml(data) : ""}
   ${isB ? inputXlCardHtml(data,'batam') : ""}
