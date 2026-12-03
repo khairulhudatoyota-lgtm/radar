@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="03 Des 2026 19.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 19.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -11336,12 +11336,21 @@ function dppParse(wb, fileName){
     /* judul, bulan, KAP */
     let title="", serial=0;
     for(let r=0;r<dayRow;r++) (g[r]||[]).forEach(v=>{ if(typeof v==="string" && /estimasi|delivery|dpp/i.test(v) && !title) title=v.trim(); if(typeof v==="number" && v>40000 && v<80000 && !serial) serial=v; if(v instanceof Date && !serial) serial=v.getTime()/86400000+25569; });
-    let ym="";
-    if(serial){ const dt=new Date(Math.round((serial-25569)*86400000)); ym=dt.getUTCFullYear()+"-"+String(dt.getUTCMonth()+1).padStart(2,"0"); }
-    if(!ym){ const fn=String(fileName||"").toUpperCase(), y=fn.match(/(20\d\d)/), m=fn.match(/(?:^|[^0-9])(\d{1,2})[_\-\s]+(?:[A-Z]+[_\-\s]+)?20\d\d/), mn=Object.keys(MON).find(k=>new RegExp("(^|[^A-Z])"+k+"([^A-Z]|$)").test(fn));
-      if(y && (m||mn)) ym=y[1]+"-"+String(m?+m[1]:MON[mn]).padStart(2,"0"); }
-    const src=(title+" "+String(fileName||"")).toUpperCase(), km=src.match(/KAP\s*[_\-]?\s*([12])(?![0-9])|KP\s*[_\-]?\s*([12])(?![0-9])/);
-    best={sheet:name, title, ym, line:km?("KP"+(km[1]||km[2])):"", cats, order, ot};
+    /* bulan: dari sel tanggal di judul file (ymCell) dan dari nama file (ymName).
+       03 Des 2026: file KAP 2 dari Daihatsu masih bertanggal November di dalamnya padahal isinya Desember → dicek silang di dppUpload */
+    let ymCell="";
+    if(serial){ const dt=new Date(Math.round((serial-25569)*86400000)); ymCell=dt.getUTCFullYear()+"-"+String(dt.getUTCMonth()+1).padStart(2,"0"); }
+    let ymName=""; { const fn=String(fileName||"").toUpperCase().replace(/(KAP|KP)\s*[#_\-.]?\s*\d+/g," ").replace(/#\s*\d+/g," "),   /* nomor KAP bukan bulan */
+        y=fn.match(/(20\d\d)/), m=fn.match(/(?:^|[^0-9])(\d{1,2})[_\-\s]+(?:[A-Z]+[_\-\s]+)?20\d\d/), mn=Object.keys(MON).find(k=>new RegExp("(^|[^A-Z])"+k+"([^A-Z]|$)").test(fn));
+      const m2=fn.match(/20\d\d[\-_.](\d{1,2})(?![0-9])/), mNum=(m && +m[1]>=1 && +m[1]<=12)?+m[1]:((m2 && +m2[1]>=1 && +m2[1]<=12)?+m2[1]:0), mNm=mn?MON[mn]:0;
+      const mm=(mNum && mNm && mNum!==mNm)?0:(mNum||mNm);   /* "12 November 2026" → angka & nama bulan beda → tidak dipakai (ambigu) */
+      if(y && mm) ymName=y[1]+"-"+String(mm).padStart(2,"0"); }
+    /* tanggal terakhir yang ADA angkanya (template Daihatsu selalu punya kolom 1–31, jadi kolom kosong tidak dihitung) */
+    const maxDay=Math.max(0, ...Object.keys(dayCols).map(Number).filter(dd=>order.some(lab=>{ const v=cats[lab][dd]; return v && (v[0]||v[1]); }))), dim=k=>{ const [yy,mo]=k.split("-").map(Number); return new Date(yy,mo,0).getDate(); };
+    let ym=ymCell; if(ym && dim(ym)<maxDay) ym="";   /* ada angka di tanggal 31 tapi bulannya cuma 30 hari → tanggal di file salah */
+    if(!ym) ym=ymName;
+    const src=(title+" "+String(fileName||"")).toUpperCase(), km=src.match(/KAP\s*[#_\-.]?\s*([12])(?![0-9])|KP\s*[#_\-.]?\s*([12])(?![0-9])/);   /* "KAP#1" (nama file Daihatsu) juga dikenali */
+    best={sheet:name, title, ym, ymCell, ymName, maxDay, line:km?("KP"+(km[1]||km[2])):"", cats, order, ot};
   });
   return best;
 }
@@ -11397,8 +11406,15 @@ function dppUpload(){
         if(!P) throw new Error("bukan format DPP (baris tanggal 1–31 dengan D/N tidak ditemukan)");
         let line=P.line;
         if(!line){ const a=prompt("File "+f.name+" untuk KAP berapa? Ketik 1 (KP1) atau 2 (KP2)",""); if(a===null) continue; if(!/^[12]$/.test(String(a).trim())) throw new Error("KAP tidak dipilih"); line="KP"+String(a).trim(); }
-        let ym=P.ym;
-        if(!ym){ const a=prompt("Bulan DPP "+f.name+" (format TAHUN-BULAN, contoh 2026-11):", prodDateKey().slice(0,7)); if(!a||!/^\d{4}-\d{2}$/.test(a.trim())) throw new Error("bulan tidak terbaca"); ym=a.trim(); }
+        let ym=P.ym; const curYm=prodDateKey().slice(0,7);
+        if(!ym){ const a=prompt("Bulan DPP "+f.name+" (format TAHUN-BULAN, contoh 2026-11):", curYm); if(!a||!/^\d{4}-(0[1-9]|1[0-2])$/.test(a.trim())) throw new Error("bulan tidak terbaca"); ym=a.trim(); }
+        else { const beda=!!(P.ymCell && P.ymName && P.ymCell!==P.ymName), lalu=ym<curYm;
+          if(beda || lalu){   /* tanggal di file & nama file tidak sama, atau terbaca bulan lalu → tanya dulu */
+            const sug=[P.ymName, ym, curYm].find(k=>k && k>=curYm)||curYm;
+            const a=prompt(`File ${f.name}${line?" ("+line+")":""} terbaca bulan ${dppMonthName(ym)}${beda?` (tanggal di dalam file: ${dppMonthName(P.ymCell)}, nama file: ${dppMonthName(P.ymName)})`:""}${lalu?" — itu bulan lalu":""}.\n\nKetik bulan DPP yang benar (TAHUN-BULAN), lalu OK:`, sug);
+            if(a===null) continue;
+            if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(a.trim())) throw new Error("bulan tidak valid (contoh 2026-12)");
+            ym=a.trim(); } }
         const cats={}, order=[]; P.order.forEach(lab=>{ const k=dppSafeKey(lab); if(cats[k]) return; order.push(k); cats[k]={}; Object.keys(P.cats[lab]).forEach(dd=>{ cats[k]["d"+dd]=P.cats[lab][dd]; }); });
         let ot=null; if(P.ot){ ot={}; Object.keys(P.ot).forEach(dd=>{ ot["d"+dd]=P.ot[dd]; }); }
         if(!dppCfg().cats.some(c=>cats[c])) throw new Error("kategori "+dppCfg().cats.join(" + ")+" tidak ada di file (yang ada: "+order.join(", ")+")");
@@ -11413,6 +11429,17 @@ function dppUpload(){
   };
   inp.click();
 }
+/* 03 Des 2026: betulkan bulan DPP yang salah terbaca tanpa upload ulang */
+function dppSetYm(line){
+  const r=((DB.get().dpp||{})[line]); if(!r) return;
+  const a=prompt(`DPP ${line} sekarang tercatat bulan ${dppMonthName(r.ym)}.\nFile: ${r.file||"-"}\n\nKetik bulan yang benar (TAHUN-BULAN), contoh ${prodDateKey().slice(0,7)}:`, r.ym<prodDateKey().slice(0,7)?prodDateKey().slice(0,7):r.ym);
+  if(a===null) return; const ym=a.trim();
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)){ alert("Format bulan salah. Contoh: 2026-12"); return; }
+  if(ym===r.ym) return;
+  let n=0; DB.set(d=>{ d.dpp=Object.assign({}, d.dpp||{}); d.dpp[line]=Object.assign({}, d.dpp[line], {ym, ymFix:Date.now(), ymOld:r.ym}); n=dppApplyPlan(d,[line]); });
+  const rec=(DB.get().dpp||{})[line], today=prodDateKey(), td=(rec && today.slice(0,7)===ym)?dppVal(rec, +today.slice(8), dppCfg().cats):null;
+  render(); dppMsg(`<div class="msg" style="background:var(--green-bg);color:var(--green);">✔ <b>${line}</b> diubah ke ${escH(dppMonthName(ym))} · ${n} hari diperbarui${td?` · hari ini Day <b>${td[0]}</b> / Night <b>${td[1]}</b>`:""}</div>`);
+}
 function dppToggleCat(k, on){
   const cur=dppCfg().cats.slice(); const nx=on?[...new Set(cur.concat([k]))]:cur.filter(x=>x!==k);
   if(!nx.length){ alert("Pilih minimal satu kategori."); render(); return; }
@@ -11425,7 +11452,7 @@ function dppCardHtml(data){
   if(!allCats.length) ["DAIHATSU","TOYOTA","EXPORT MODEL"].forEach(k=>allCats.push(k));
   const st=l=>{ const r=D[l]; if(!r) return `<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--border);"><b>${l}</b> · <span style="color:var(--text-dim);">belum ada DPP</span></div>`;
     const old=r.ym<today.slice(0,7);
-    return `<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--border);"><b>${l}</b> · ${escH(dppMonthName(r.ym))}${old?` <span style="color:#b91c1c;font-weight:700;">(bulan lalu — upload DPP bulan ini)</span>`:""}<div style="font-size:11px;color:var(--text-dim);">${escH(r.file||"")} · upload ${sjFmt(r.ts)}${r.by?" oleh "+escH(r.by):""}</div></div>`; };
+    return `<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--border);"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;"><span><b>${l}</b> · ${escH(dppMonthName(r.ym))}${old?` <span style="color:#b91c1c;font-weight:700;">(bulan lalu — upload DPP bulan ini)</span>`:""}</span><button type="button" class="btn btn-outline btn-sm" style="width:auto;padding:3px 9px;font-size:11px;flex:none;" onclick="dppSetYm('${l}')">✎ Ubah bulan</button></div><div style="font-size:11px;color:var(--text-dim);">${escH(r.file||"")} · upload ${sjFmt(r.ts)}${r.by?" oleh "+escH(r.by):""}</div></div>`; };
   /* 7 hari mulai hari ini */
   const rows=[]; { const [y,m,dd]=today.split("-").map(Number); for(let i=0;i<7;i++){ const dt=new Date(y,m-1,dd+i), key=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); rows.push({key, dt}); } }
   const cell=(l,key,i)=>{ const r=D[l]; if(!r || r.ym!==key.slice(0,7)) return `<td style="color:var(--text-dim);text-align:center;">–</td>`; const v=dppVal(r, +key.slice(8), cfg.cats)[i]; return `<td style="text-align:center;${v?"":"color:var(--text-dim);"}">${v||"0"}</td>`; };
