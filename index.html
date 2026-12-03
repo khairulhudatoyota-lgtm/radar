@@ -1557,9 +1557,9 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
+const FB_KEYS_ALL=["armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
 const FB_LITE={
-  cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
+  cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
   pdi:        { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} } };
 let _fbMode="", _fbRefs=[], _fbRaw={}, _fbGot=new Set(), _fbNeed=0, _fbWinKeys={}, _fbGen=0, _fbLiteOff=false;
@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="03 Des 2026 19.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 21.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -14738,10 +14738,22 @@ function batamRecvHtml(data){
 ====================================================================== */
 let _bpView="near", _bpYm="";
 const BP_ROLES=["leader","viewer","admin","delivery","rci"];
+/* 03 Des 2026 (Khairul): Batam lewat Patimban hanya non-LCGC (Raize, Avanza, Rush). Rush masih di SCY, belum masuk EKY.
+   Agya: hanya Agya GR yang lewat EKY, Agya biasa tujuan Batam beda pengirim — dari data MDP belum bisa dibedakan.
+   → model bisa di-ON/OFF-kan (disimpan di data.bpCfg, berlaku untuk semua HP). Bawaan: RUSH & AGYA OFF. */
+const BP_DEF_OFF=["RUSH","AGYA"], BP_BASE=["AVANZA","RAIZE","RUSH","AGYA"];
+function bpOn(data, m){ const f=ekyMKey(m), c=((data||{}).bpCfg||{}).on||{}; return Object.prototype.hasOwnProperty.call(c,f) ? !!c[f] : !BP_DEF_OFF.includes(f); }
+function bpPick(data, o){ const r={}; Object.keys(o||{}).forEach(k=>{ if(bpOn(data,k)) r[k]=o[k]; }); return r; }
+function bpFams(data){ const s=new Set(BP_BASE); Object.values(data.mdp||{}).forEach(M=>Object.values((M&&M.planB)||{}).forEach(o=>Object.keys(o||{}).forEach(k=>s.add(ekyMKey(k))))); Object.keys(((data.bpCfg||{}).on)||{}).forEach(k=>s.add(k)); return ekyModelsOrder([...s]); }
+function bpToggleModel(f){
+  const data=DB.get(), on=!bpOn(data,f);
+  DB.set(d=>{ d.bpCfg=Object.assign({}, d.bpCfg||{}); d.bpCfg.on=Object.assign({}, d.bpCfg.on||{}, {[f]:on}); d.bpCfg.ts=Date.now(); d.bpCfg.by=(currentUser&&currentUser.name)||""; });
+  render(); try{ miniToast(on?`✔ ${f} dihitung di Planning Batam`:`${f} tidak dihitung di Planning Batam`, 3000); }catch(e){}
+}
 function batamPlanPend(data){
   const R=(typeof MDL!=="undefined" && MDL.res) ? MDL.res : null; if(!R) return null;
   const cov=new Set(mdlArr(R.mdp).map(m=>String((m&&m.ym)||"")).filter(Boolean)), live=mdlLiveFrames(data), P={};
-  mdlResGroups(R).forEach(g=>{ if(!g || !g.b || !(+g.p>0)) return;
+  mdlResGroups(R).forEach(g=>{ if(!g || !g.b || !(+g.p>0) || !bpOn(data, g.m||"LAINNYA")) return;
     const n=mdlSplit(g.f).filter(f=>!live.has(f)).length+mdlSplit(g.r).length; if(!n) return;
     const o=P[+g.p]=P[+g.p]||{n:0,m:{}}; o.n+=n; ekyAdd(o.m, dppSafeKey(String(g.m||"LAINNYA").toUpperCase()), n); });
   return {cov, P};
@@ -14749,9 +14761,10 @@ function batamPlanPend(data){
 function batamPlanData(data){
   const today=prodDateKey(), MD=data.mdp||{}, PD=batamPlanPend(data), tI=+today.replace(/-/g,"");
   const row=key=>{ const ym=key.slice(0,7), M=MD[ym], d=+key.slice(8), pI=+key.replace(/-/g,""), past=key<=today;
-    const P=M?Object.assign({}, (M.planB||{})["d"+d]||{}):null, n=P?ekySum(P):null;
+    const P=M?bpPick(data, (M.planB||{})["d"+d]||{}):null, n=P?ekySum(P):null;
     const pe=(past && M && PD && PD.cov.has(ym))?(PD.P[pI]||{n:0,m:{}}):null;
-    let rc=null; if(past){ try{ const D=ekyDayData(data,key)||{}; rc=(+D.b1||0)+(+D.b2||0); }catch(e){} }
+    let rc=null; if(past){ try{ const D=ekyDayData(data,key)||{}, mb={}; ["mb1","mb2"].forEach(k=>Object.keys(D[k]||{}).forEach(m=>{ mb[m]=(mb[m]||0)+(+D[k][m]||0); }));
+      rc=(+D.b1||0)+(+D.b2||0); if(Object.keys(mb).length) rc=Object.keys(mb).filter(m=>bpOn(data,m)).reduce((a,m)=>a+mb[m],0); }catch(e){} }   /* Diterima juga hanya model yang ON */
     return {key, ym, d, dt:new Date(+key.slice(0,4), +key.slice(5,7)-1, d), has:!!M, P, n, belum:pe?Math.min(pe.n, n||0):null, bm:pe?pe.m:null,
       sudah:pe?Math.max(0,(n||0)-pe.n):null, rc, today:key===today, future:key>today}; };
   let keys=[];
@@ -14762,13 +14775,15 @@ function batamPlanData(data){
   const late=PD?Object.keys(PD.P).map(Number).filter(p=>p<tI).sort((a,b)=>a-b).map(p=>({p, n:PD.P[p].n, m:PD.P[p].m})):null;
   const models=ekyModelsOrder([...new Set(rows.concat([T]).flatMap(r=>Object.keys(r.P||{})))]);
   const yms=Object.keys(MD).sort(), ymT=today.slice(0,7), Mt=MD[ymT]||null, miss=[...new Set(rows.filter(r=>!r.has).map(r=>r.ym))];
-  return {today, rows, T, B, nx, late, PD, models, yms, ymT, Mt, miss, MD};
+  const fams=bpFams(data), off=fams.filter(f=>!bpOn(data,f));
+  return {today, rows, T, B, nx, late, PD, models, yms, ymT, Mt, miss, MD, fams, off};
 }
 function bpDt(r, wd){ return r.dt.toLocaleDateString('id-ID', wd===false?{day:'numeric',month:'short'}:{weekday:'short',day:'numeric',month:'short'}); }
 function bpMl(o){ return Object.keys(o||{}).filter(k=>+o[k]>0).sort((a,b)=>o[b]-o[a]).map(k=>k+" "+o[k]).join(" · "); }
 function batamPlanText(data){
   const X=batamPlanData(data), now=new Date(), n=v=>v==null?"–":Number(v).toLocaleString('id-ID');
   let t=`*📅 Planning Unit Batam per PLOD — EKY*\n${now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${String(now.getHours()).padStart(2,"0")}.${String(now.getMinutes()).padStart(2,"0")}\n`;
+  if(X.off.length) t+=`_Model dihitung: ${X.fams.filter(f=>!X.off.includes(f)).join(", ")||"-"} (tanpa ${X.off.join(", ")})_\n`;
   if(!X.T.has) return t+`\nMDP ${dppMonthName(X.ymT)} belum di-upload.`;
   t+=`\n*PLOD hari ini (${bpDt(X.T)}): ${n(X.T.n)} unit*\n`; if(X.T.n) t+=`   ${bpMl(X.T.P)}\n`;
   if(X.T.sudah!=null && X.T.n) t+=`   Sudah input ${n(X.T.sudah)} · belum ${n(X.T.belum)}\n`;
@@ -14795,6 +14810,12 @@ function batamPlanHtml(data){
     const head=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0;">📅 Planning Batam per PLOD</h3><div style="display:flex;gap:6px;">${chip("near","Minggu ini")}${chip("month","Per bulan")}</div></div>`;
     if(!Object.keys(X.MD).length) return `<div class="card">${head}<div class="emptystate" style="margin-top:10px;font-size:13px;">Belum ada MDP. Upload file MDP dari Datalizer di Admin → Plan Produksi (atau tombol Upload MDP di Delay MDP).</div></div>`;
     const nx=X.nx.filter(r=>r.has), nxN=nx.reduce((s,r)=>s+(r.n||0),0), lateN=X.late?X.late.reduce((s,x)=>s+x.n,0):null;
+    /* chip ON/OFF model (Rush masih di SCY, Agya biasa beda pengirim) — Pengamat hanya lihat */
+    const canTg=!!(currentUser && currentUser.role!=="viewer");
+    const mchips=`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;"><span style="font-size:11.5px;color:var(--text-dim);font-weight:700;">Model dihitung:</span>${X.fams.map(f=>{ const on=!X.off.includes(f);
+        const st=on?"background:#E8833A;color:#fff;border:1px solid #E8833A;":"background:transparent;color:var(--text-dim);border:1px dashed #94A3B8;text-decoration:line-through;";
+        return canTg?`<button type="button" style="${st}border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;cursor:pointer;" title="Ketuk untuk ${on?"tidak menghitung":"menghitung"} ${escH(f)}" onclick="bpToggleModel('${escH(f)}')">${on?"✓ ":""}${escH(f)}</button>`
+          :`<span style="${st}border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;">${on?"✓ ":""}${escH(f)}</span>`; }).join("")}</div>`;
     const tiles=`<div style="display:flex;gap:6px;">
       ${box("HARI INI", f(X.T.n), "#C2410C", escH(bpDt(X.T,false)))}
       ${box("BESOK", f(X.B.n), "#EA580C", escH(bpDt(X.B,false)))}
@@ -14831,11 +14852,12 @@ function batamPlanHtml(data){
     if(!X.PD && currentUser && BP_ROLES.includes(currentUser.role)) warn.push(MDL.state==="denied"?"Status sudah/belum input tidak bisa dibaca (aturan Firebase radar_foto).":"Status sudah/belum input muncul setelah file MDP & Achievement PDI diupload (Delay MDP).");
     const src=X.Mt?`MDP ${escH(dppMonthName(X.ymT))}: ${escH(X.Mt.file||"")}${X.Mt.out?" · data Datalizer "+escH(X.Mt.out):""}${X.Mt.ts?" · diupload "+escH(mdlTsTxt(+X.Mt.ts))+(X.Mt.by?" oleh "+escH(X.Mt.by):""):""}`:"";
     return `<div class="card">${head}
-      <div style="font-size:12px;color:var(--text-dim);margin:6px 0 10px;">Plan unit <b>dealer Batam</b> menurut tanggal PLOD di MDP, dibandingkan dengan yang sudah terdaftar input.</div>
+      <div style="font-size:12px;color:var(--text-dim);margin:6px 0 8px;">Plan unit <b>dealer Batam</b> menurut tanggal PLOD di MDP, dibandingkan dengan yang sudah terdaftar input.</div>
+      ${mchips}
       ${tiles}${todayLn}${nav}${table}
       ${warn.length?`<div style="margin-top:10px;background:#FEF3C7;color:#92400E;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.5;">${warn.map(w=>"⚠ "+w).join("<br>")}</div>`:""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="batamPlanCopy()">📋 Salin teks planning (WhatsApp)</button></div>
-      <div class="footnote" style="margin-top:8px;line-height:1.5;"><b>Plan</b> = unit MDP dealer Batam per tanggal PLOD. <b>Sudah / Belum</b> = unit PLOD itu yang sudah / belum terdaftar input (Achievement PDI + input dispatcher RADAR, sama dengan Delay MDP); hanya untuk PLOD s.d. hari ini. <b>Diterima*</b> = unit Batam yang diinput dispatcher pada hari produksi itu (07.00–07.00), bisa dari PLOD lain.${src?`<br>${src}`:""}</div>
+      <div class="footnote" style="margin-top:8px;line-height:1.5;"><b>Plan</b> = unit MDP dealer Batam per tanggal PLOD, hanya model yang dicentang di <b>Model dihitung</b> (berlaku untuk semua HP). <b>Sudah / Belum</b> = unit PLOD itu yang sudah / belum terdaftar input (Achievement PDI + input dispatcher RADAR, sama dengan Delay MDP); hanya untuk PLOD s.d. hari ini. <b>Diterima*</b> = unit Batam yang diinput dispatcher pada hari produksi itu (07.00–07.00), bisa dari PLOD lain.${src?`<br>${src}`:""}</div>
     </div>`;
   }catch(e){ console.warn("planning batam", e); return ""; }
 }
