@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="03 Des 2026 08.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 08.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -14156,7 +14156,7 @@ function offListHtml(data, editable){
   }).join("");
   return `<div class="card" style="border-left:4px solid #E8833A;">
     <h3>📍 Unit Parkir di Luar Stall (${L.length})</h3>
-    ${editable&&L.length?`<p style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Ketuk unit untuk ubah lokasi / keluarkan. Kalau unit nanti dimasukkan ke stall, input lagi No. Rangkanya — datanya otomatis pindah ke stall.</p>`:""}
+    ${editable&&L.length?`<p style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Ketuk unit untuk ubah lokasi, ubah <b>Batam / Reguler</b>, atau keluarkan. Kalau unit nanti dimasukkan ke stall, input lagi No. Rangkanya — datanya otomatis pindah ke stall.</p>`:""}
     ${rows}
   </div>`;
 }
@@ -14167,6 +14167,9 @@ function openOffEdit(k){
     <div class="field"><label>Lokasi parkir</label><input id="offEditLoc" type="text" value="${String(v.loc||"").replace(/"/g,'&quot;')}"></div>
     <div class="msg info">${v.model} · diparkir oleh <b>${escH(v.driver||"-")}</b> · ${new Date(v.ts).toLocaleString('id-ID')}</div>
     <button class="btn btn-primary" style="margin-top:10px;" onclick="saveOffEdit('${k}')">💾 Simpan Lokasi</button>
+    ${v.ilsId?`<div class="msg info" style="margin-top:8px;">Unit sudah masuk ILS — status Batam / Reguler tidak bisa diubah di sini.</div>`:`<div style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">Tujuan unit sekarang: ${v.batam?`<b style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 6px;">BATAM</b>`:`<b>REGULER</b>`}</div>
+      <button class="btn btn-outline" style="${v.batam?"":"color:#E8833A;border-color:#E8833A;"}" onclick="setUnitBatam(['${k}'], ${v.batam?"false":"true"})">${v.batam?"Ubah jadi Reguler (bukan Batam)":"🟠 Tandai unit ini BATAM"}</button></div>`}
     ${v.ilsId?"":`<button class="btn btn-danger" style="margin-top:8px;" onclick="removeOff('${k}')">🗑 Hapus / Keluarkan Unit</button>`}
   `);
 }
@@ -14242,7 +14245,7 @@ function makeUnitRecord(vin, model, d){
 }
 function setUnitBatam(ids, on){
   const d0=DB.get(), L=(ids||[]).filter(k=>d0.units[k] && !d0.units[k].ilsId); if(!L.length) return;
-  if(!confirm((on?"Tandai ":"Ubah ")+L.length+" unit "+(on?"sebagai BATAM":"jadi REGULER")+"?\n\n"+L.map(k=>k+" · "+d0.units[k].frame).join("\n"))) return;
+  if(!confirm((on?"Tandai ":"Ubah ")+L.length+" unit "+(on?"sebagai BATAM":"jadi REGULER")+"?\n\n"+L.map(k=>(isOffKey(k)?slotText(k,d0.units[k]):"Stall "+k)+" · "+d0.units[k].frame).join("\n"))) return;
   DB.set(d=>{ d.unitCat=d.unitCat||{}; L.forEach(k=>{ const u=d.units[k]; if(!u || u.ilsId) return; u.batam=!!on; const v=normVin(u.frame), old=d.unitCat[v]||{};
     d.unitCat[v]={...old, batam:!!on, prio:!!old.prio, src:old.src||"manual", by:(currentUser&&currentUser.name)||"", ts:Date.now()}; if(!d.unitCat[v].batam && !d.unitCat[v].prio) delete d.unitCat[v]; }); });
   try{ closeModal(); }catch(e){} render();
