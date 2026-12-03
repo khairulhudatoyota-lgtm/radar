@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="03 Des 2026 08.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 14.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -12903,7 +12903,7 @@ function uiTile(lbl, val, col, sub, minW){
 function isDispTv(){ return !!(currentUser && currentUser.role==="display"); }
 function dispHudHtml(data){
   const total=CONFIG.STALL_GROUPS.length*CONFIG.SLOTS_PER_STALL, U=data.units||{};
-  let filled=0, off=0, bt=0; Object.entries(U).forEach(([k,u])=>{ if(!u) return; if(isOffKey(k)) off++; else filled++; if(u.batam) bt++; });
+  let filled=0, off=0, bt=0, rg=0, offB=0; Object.entries(U).forEach(([k,u])=>{ if(!u) return; if(isOffKey(k)){ off++; if(u.batam) offB++; } else filled++; if(u.batam) bt++; else rg++; });
   const ccIn=Object.values(data.cc||{}).filter(Boolean).length, ccTot=Object.keys(data.cc||{}).length, q=(data.queue||[]).length;
   let rit=null; try{ const dp=ekyDpNow(data); if(dp) rit=dp.v; }catch(e){}
   const pct=total?Math.round(filled*100/total):0, sh=currentShift()==="1"?"DAY · 07.00–20.00":"NIGHT · 20.00–07.00";
@@ -12917,8 +12917,14 @@ function dispHudHtml(data){
       ${pod("CC di stall", `${rciN(ccIn)}${ccTot?`<small>/${ccTot}</small>`:""}`, "siap loading", "#A78BFA")}
       ${pod("Antrian CC", rciN(q), "menunggu stall", "#F472B6")}
       ${pod("Ritase shift", rit?`${rciN(rit.a)}<small>/${rit.t}</small>`:"–", rit?`${rit.au} / ${rit.u} unit`:"jadwal DCCP belum ada", "#34D399")}
-      ${(()=>{ const R=dispLdr(data); if(!R) return ""; const o=(R.wipList||[])[0]; return pod("WIP belum terkirim", rciN(R.wipTotal||0), [PROD_LINES.map(l=>rkArea(l)+" "+((R.wipByLine||{})[l]||0)).join(" · "), o?"tertua "+ldrAge(o.parkedTs):""].filter(Boolean).join(" · "), "#FBBF24"); })()}
-      ${pod("Unit Batam", rciN(bt), off?`${off} unit parkir luar`:"di yard", "#FB923C")}
+      ${pod("Parkir luar stall", rciN(off), off?`<span style="white-space:nowrap;">Reguler ${off-offB}</span> · <span style="white-space:nowrap;">Batam ${offB}</span>`:"tidak ada", "#FB923C")}
+      ${(()=>{ /* 03 Des 2026: WIP dipisah TOTAL · REGULER · BATAM (permintaan Khairul). WIP = semua unit di stall + luar stall (belum terkirim). */
+        const R=dispLdr(data), o=R?(R.wipList||[])[0]:null;
+        const sub=[R?PROD_LINES.map(l=>rkArea(l)+" "+((R.wipByLine||{})[l]||0)).join(" · "):"", o?"tertua "+ldrAge(o.parkedTs):""].filter(Boolean).join(" · ");
+        const col=(l,v,c)=>`<div class="dh-wc"><div class="dh-wl" style="color:${c};">${l}</div><div class="dh-pv" style="text-shadow:0 0 14px ${c}99;">${rciN(v)}</div></div>`;
+        return `<div class="dh-pod dh-wip" style="--pc:#FBBF24;"><div class="dh-pl">WIP belum terkirim</div>
+          <div class="dh-wrow">${col("Total",rg+bt,"#F8FAFC")}${col("Reguler",rg,"#93C5FD")}${col("Batam",bt,"#FB923C")}</div>
+          ${sub?`<div class="dh-ps">${sub}</div>`:""}</div>`; })()}
     </div>
     <div class="dh-clock"><div id="hudClock" class="dh-time"></div><div class="dh-date">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
     ${roadStripHtml()}
@@ -12967,6 +12973,12 @@ function dispCss(){
   .dh-pods{display:flex;gap:10px;flex:1;flex-wrap:wrap;}
   .dh-pod{flex:1;min-width:130px;border-radius:14px;padding:9px 12px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.25);border-color:color-mix(in srgb,var(--pc) 45%,transparent);box-shadow:inset 0 0 18px -10px var(--pc);}
   .dh-gauge{display:flex;align-items:center;gap:10px;min-width:220px;}
+  .dh-wip{flex:2;min-width:250px;}
+  .dh-wrow{display:flex;align-items:flex-end;margin:2px 0 1px;}
+  .dh-wc{flex:1;min-width:0;padding:0 10px;border-left:1px solid rgba(148,163,184,.25);}
+  .dh-wc:first-child{padding-left:0;border-left:0;}
+  .dh-wl{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.9;}
+  @media(max-width:700px){ .dh-wip{flex-basis:100%;} }
   .dh-gauge text{font:800 16px 'Barlow Condensed',sans-serif;fill:#A5F3FC;}
   .dh-pl{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--pc);}
   .dh-pv{font:800 34px/1.05 'Barlow Condensed',sans-serif;color:#F8FAFC;text-shadow:0 0 14px color-mix(in srgb,var(--pc) 70%,transparent);}
