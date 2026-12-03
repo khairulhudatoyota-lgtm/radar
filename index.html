@@ -1803,7 +1803,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="03 Des 2026 14.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="03 Des 2026 19.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -11379,7 +11379,8 @@ function dppApplyPlan(d, lines){
   return n;
 }
 function dppReadFile(f){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(new Uint8Array(r.result)); r.onerror=()=>rej(r.error||new Error("gagal membaca file")); r.readAsArrayBuffer(f); }); }
-function dppMsg(html){ const el=document.getElementById("dppMsg"); if(el) el.innerHTML=html; }
+let _dppMsg={h:"",ts:0};   /* 03 Des 2026: pesan hasil upload DPP bertahan 3 menit (sebelumnya hilang saat layar di-render ulang oleh sinkron data) */
+function dppMsg(html){ _dppMsg={h:html||"", ts:Date.now()}; const el=document.getElementById("dppMsg"); if(el) el.innerHTML=html; }
 function dppUpload(){
   const inp=document.createElement("input"); inp.type="file"; inp.accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; inp.multiple=true;
   inp.onchange=async()=>{
@@ -11434,9 +11435,9 @@ function dppCardHtml(data){
     <p style="font-size:12px;color:var(--text-dim);margin:4px 0 10px;">File dari Daihatsu, <b>KAP 1</b> dan <b>KAP 2</b> boleh dipilih sekaligus. File berpassword dibuka otomatis. Angka <b>${escH(cfg.cats.join(" + "))}</b> mengisi Plan Produksi di bawah (D = Shift Day, N = Shift Night). Hari ini dan seterusnya diganti angka DPP; hari yang sudah lewat hanya diisi kalau masih kosong.</p>
     ${DPP_LINES.map(st).join("")}
     <button class="btn btn-primary" style="margin-top:10px;" onclick="dppUpload()">📂 Pilih file DPP</button>
-    <div id="dppMsg" style="margin-top:8px;"></div>
-    ${anyDpp?`<div style="overflow-x:auto;margin-top:6px;"><table style="font-size:13px;">
-      <tr><th style="text-align:left;">Tanggal</th><th>KP1 Day</th><th>KP1 Night</th><th>KP2 Day</th><th>KP2 Night</th><th>Total</th></tr>
+    <div id="dppMsg" style="margin-top:8px;">${Date.now()-_dppMsg.ts<180000?_dppMsg.h:""}</div>
+    ${anyDpp?`<div style="overflow-x:auto;margin-top:6px;"><table style="font-size:13px;width:100%;">
+      <tr><th style="text-align:left;">Tanggal</th><th style="padding-left:4px;padding-right:4px;">KP1 Day</th><th style="padding-left:4px;padding-right:4px;">KP1 Night</th><th style="padding-left:4px;padding-right:4px;">KP2 Day</th><th style="padding-left:4px;padding-right:4px;">KP2 Night</th><th style="padding-left:4px;padding-right:4px;">Total</th></tr>
       ${rows.map(({key,dt},i)=>{ const v=[["KP1",0],["KP1",1],["KP2",0],["KP2",1]].map(([l,s])=>{ const r=D[l]; return (r&&r.ym===key.slice(0,7))?dppVal(r,+key.slice(8),cfg.cats)[s]:0; }), tot=v.reduce((a,b)=>a+b,0);
         return `<tr style="border-top:1px solid var(--border);${i===0?"font-weight:700;":""}"><td style="white-space:nowrap;">${dt.toLocaleDateString('id-ID',{weekday:'short',day:'2-digit',month:'short'})}${i===0?" · hari ini":""}</td>${cell("KP1",key,0)}${cell("KP1",key,1)}${cell("KP2",key,0)}${cell("KP2",key,1)}<td style="text-align:center;font-weight:700;">${tot}</td></tr>`; }).join("")}
     </table></div>`:""}
@@ -12922,13 +12923,46 @@ function dispHudHtml(data){
         const R=dispLdr(data), o=R?(R.wipList||[])[0]:null;
         const sub=[R?PROD_LINES.map(l=>rkArea(l)+" "+((R.wipByLine||{})[l]||0)).join(" · "):"", o?"tertua "+ldrAge(o.parkedTs):""].filter(Boolean).join(" · ");
         const col=(l,v,c)=>`<div class="dh-wc"><div class="dh-wl" style="color:${c};">${l}</div><div class="dh-pv" style="text-shadow:0 0 14px ${c}99;">${rciN(v)}</div></div>`;
-        return `<div class="dh-pod dh-wip" style="--pc:#FBBF24;"><div class="dh-pl">WIP belum terkirim</div>
+        return `<div class="dh-pod dh-wip" style="--pc:#FBBF24;cursor:pointer;" onclick="dispWipOpen()" title="Ketuk untuk lihat WIP per model"><div class="dh-pl" style="display:flex;justify-content:space-between;gap:8px;"><span>WIP belum terkirim</span><span class="dh-wtap">per model ›</span></div>
           <div class="dh-wrow">${col("Total",rg+bt,"#F8FAFC")}${col("Reguler",rg,"#93C5FD")}${col("Batam",bt,"#FB923C")}</div>
           ${sub?`<div class="dh-ps">${sub}</div>`:""}</div>`; })()}
     </div>
     <div class="dh-clock"><div id="hudClock" class="dh-time"></div><div class="dh-date">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
     ${roadStripHtml()}
   </div>`;
+}
+/* 03 Des 2026: ketuk kotak WIP di Display → WIP per model (Reguler · Batam · Total), permintaan Khairul.
+   WIP = semua unit di stall + luar stall (belum terkirim), sama dengan angka di kotak WIP. */
+function dispWipOpen(){
+  try{
+    const data=DB.get(), M={}, T={r:0,b:0,off:0,ils:0};
+    Object.entries(data.units||{}).forEach(([k,u])=>{ if(!u) return; const m=String(u.model||"?").toUpperCase(), o=M[m]=M[m]||{r:0,b:0,off:0,ils:0};
+      if(u.batam){ o.b++; T.b++; } else { o.r++; T.r++; } if(isOffKey(k)){ o.off++; T.off++; } if(u.ilsId){ o.ils++; T.ils++; } });
+    const ks=Object.keys(M).sort((a,b)=>(M[b].r+M[b].b)-(M[a].r+M[a].b)||a.localeCompare(b)), mx=Math.max(1,...ks.map(k=>M[k].r+M[k].b));
+    const nm=m=>m.charAt(0)+m.slice(1).toLowerCase(), now=new Date(), hm=String(now.getHours()).padStart(2,"0")+"."+String(now.getMinutes()).padStart(2,"0");
+    const RC="#3B7DDD", BC="#E8833A", td="padding:7px 6px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;";   /* warna & latar transparan: terbaca di tema terang maupun gelap (Display) */
+    const chip=(l,v,c,bg)=>`<div style="flex:1;min-width:0;background:${bg};border:1px solid ${bg.replace(/[\d.]+\)$/,".35)")};border-radius:12px;padding:8px 10px;"><div style="font-size:11px;font-weight:800;color:${c};letter-spacing:.06em;">${l}</div><div style="font-size:26px;font-weight:800;color:${c};line-height:1.1;">${v}</div></div>`;
+    const rows=ks.map(k=>{ const o=M[k], t=o.r+o.b, mc=getModelColor(k,data)||"#16213E", w=t*100/mx;
+      const ex=[o.off?`luar stall ${o.off}`:"", o.ils?`loading ILS ${o.ils}`:""].filter(Boolean).join(" · ");
+      return `<tr style="border-top:1px solid var(--border);">
+        <td style="padding:7px 6px;min-width:110px;"><b style="color:${mc};">${escH(nm(k))}</b>${ex?`<div style="font-size:10.5px;color:var(--text-dim);">${ex}</div>`:""}
+          <div style="display:flex;gap:2px;height:5px;margin-top:4px;width:${w.toFixed(1)}%;min-width:6px;">${o.r?`<span style="flex:${o.r};background:${RC};border-radius:3px;"></span>`:""}${o.b?`<span style="flex:${o.b};background:${BC};border-radius:3px;"></span>`:""}</div></td>
+        <td style="${td}color:${o.r?RC:"var(--text-dim)"};font-weight:${o.r?800:400};">${o.r}</td>
+        <td style="${td}color:${o.b?BC:"var(--text-dim)"};font-weight:${o.b?800:400};">${o.b}</td>
+        <td style="${td}font-weight:800;">${t}</td></tr>`; }).join("");
+    showModal(`<div id="dispWipModal">
+      <h3 style="margin:0 0 2px;">📦 WIP per Model</h3>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">Unit belum terkirim (di stall + luar stall) · per ${hm}</div>
+      <div style="display:flex;gap:8px;">${chip("TOTAL",T.r+T.b,"inherit","rgba(100,116,139,.12)")}${chip("REGULER",T.r,RC,"rgba(59,125,221,.12)")}${chip("BATAM",T.b,BC,"rgba(232,131,58,.14)")}</div>
+      ${ks.length?`<div style="overflow-x:auto;margin-top:10px;"><table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr><th style="text-align:left;padding:5px 6px;font-size:11px;color:var(--text-dim);">MODEL</th><th style="${td}font-size:11px;color:${RC};">REGULER</th><th style="${td}font-size:11px;color:${BC};">BATAM</th><th style="${td}font-size:11px;color:var(--text-dim);">TOTAL</th></tr>
+        ${rows}
+        <tr style="border-top:2px solid currentColor;"><td style="padding:7px 6px;font-weight:800;">Total</td><td style="${td}font-weight:800;color:${RC};">${T.r}</td><td style="${td}font-weight:800;color:${BC};">${T.b}</td><td style="${td}font-weight:800;">${T.r+T.b}</td></tr>
+      </table></div>`:`<div class="emptystate" style="margin-top:10px;">Tidak ada unit WIP.</div>`}
+      ${T.off||T.ils?`<div class="footnote" style="margin-top:8px;">Termasuk ${[T.off?`${T.off} unit parkir luar stall`:"", T.ils?`${T.ils} unit sedang loading (ILS)`:""].filter(Boolean).join(" dan ")}.</div>`:""}
+      <button type="button" class="btn btn-outline" style="margin-top:12px;" onclick="closeModal()">Tutup</button>
+    </div>`);
+  }catch(e){ console.warn("wip per model", e); }
 }
 function dispHudTick(){ try{ const el=document.getElementById("hudClock"); if(!el) return; const d=new Date(), p=n=>String(n).padStart(2,"0"); el.innerHTML=p(d.getHours())+":"+p(d.getMinutes())+"<span>:"+p(d.getSeconds())+"</span>"; }catch(e){} }
 setInterval(dispHudTick, 1000);
@@ -12979,6 +13013,8 @@ function dispCss(){
   .dh-wc:first-child{padding-left:0;border-left:0;}
   .dh-wl{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.9;}
   @media(max-width:700px){ .dh-wip{flex-basis:100%;} }
+  .dh-wtap{font-size:9.5px;letter-spacing:.06em;color:#FDE68A;opacity:.8;border:1px solid rgba(251,191,36,.45);border-radius:999px;padding:1px 7px;white-space:nowrap;}
+  .dh-wip:active{transform:scale(.99);}
   .dh-gauge text{font:800 16px 'Barlow Condensed',sans-serif;fill:#A5F3FC;}
   .dh-pl{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--pc);}
   .dh-pv{font:800 34px/1.05 'Barlow Condensed',sans-serif;color:#F8FAFC;text-shadow:0 0 14px color-mix(in srgb,var(--pc) 70%,transparent);}
