@@ -1160,7 +1160,7 @@ function normalizeData(raw){
     if(!Array.isArray(d[k])) d[k] = (d[k] && typeof d[k]==="object") ? Object.values(d[k]) : [];
   });
   /* daftar tidak boleh berisi lubang kosong (null): bisa muncul kalau dua HP menulis baris berbeda bersamaan */
-  ["manifest","queue","ils","defects","defectTypes","defectParts","lpList","dccpSchedule","users","regs","hold","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList","ccShiftPlat"].forEach(k=>{
+  ["manifest","queue","ils","defects","defectTypes","defectParts","lpList","dccpSchedule","users","regs","hold","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList","ccShiftPlat","gateLog"].forEach(k=>{
     const v=d[k]; if(Array.isArray(v)){ if(arrGappy(v)) d[k]=v.filter(x=>x!==null&&x!==undefined); }
     else if(v && typeof v==="object" && k!=="queue") d[k]=Object.values(v).filter(x=>x!==null&&x!==undefined);
   });
@@ -1373,8 +1373,8 @@ function fbCanon(v){
 function fbCJ(v){ return JSON.stringify(fbCanon(v)); }
 const FB_BADKEY=/[.#$\/\[\]]/;
 /* Daftar (array): isi boleh diubah per baris. Menambah baris di ujung hanya untuk log (urutan antrian/ILS tetap ditulis utuh). */
-const FB_LIST_KEYS=["manifest","queue","ils","defects","defectTypes","defectParts","lpList","dccpSchedule","users","regs","hold","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList","ccShiftPlat"];
-const FB_LOG_KEYS=["manifest","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList"];
+const FB_LIST_KEYS=["manifest","queue","ils","defects","defectTypes","defectParts","lpList","dccpSchedule","users","regs","hold","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList","ccShiftPlat","gateLog"];
+const FB_LOG_KEYS=["manifest","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList","gateLog"];
 /* Hemat data tahap 2 (13 Nov 2026): ILS BARU juga cukup dikirim 1 baris (dulu seluruh daftar ILS ±7 hari dikirim ulang ke semua HP setiap ada ILS dibuat).
    Tetap aman dari ILS dobel: baris ditulis dengan compare-and-set di posisi ujung; kalau di saat yang sama HP lain sudah menambah ILS,
    penulisan ini batal lalu jatuh ke transaksi lama yang mengecek ulang plat/stall di data server terbaru. */
@@ -1630,11 +1630,13 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
+const FB_KEYS_ALL=["gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
-  pdi:        { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} } };
+  pdi:        { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
+  /* 5 Des 2026: Security di gate keluar cukup ILS terbaru (surat jalan), log gate, model unit, akun & versi aplikasi */
+  security:   { skip:[], only:["ils","gateLog","models","users","appMin","verKick","lpList","logClearTs","viewOn"], win:{ils:90} } };
 let _fbMode="", _fbRefs=[], _fbRaw={}, _fbGot=new Set(), _fbNeed=0, _fbWinKeys={}, _fbGen=0, _fbLiteOff=false;
 let _ilsNewId=0;
 let _fbFullGot=0, _fbRestTs=0, _fbRestBusy=false, _fbReAtt=[], _fbRestOk=0;   /* pengaman mode penuh (lihat fbFullWatch) */
@@ -1681,7 +1683,7 @@ try{ const o=JSON.parse(localStorage.getItem("radar_ilsidx")||"null"); if(o && o
 function fbModeWant(){ if(_fbLiteOff) return "full"; const r=currentUser ? currentUser.role : "cc"; return FB_LITE[r] ? r : "full"; }   /* belum login = mode driver */
 function fbLiteCfg(){ return (_fbMode && _fbMode!=="full") ? FB_LITE[_fbMode] : null; }
 function fbLiteWin(k){ const c=fbLiteCfg(); return !!(c && c.win && c.win[k]); }
-function fbLiteSkip(k){ const c=fbLiteCfg(); return !!(c && c.skip.indexOf(k)>=0); }
+function fbLiteSkip(k){ const c=fbLiteCfg(); return !!(c && (c.skip.indexOf(k)>=0 || (c.only && c.only.indexOf(k)<0))); }
 function fbDetachMain(){ _fbRefs.forEach(([r,cb])=>{ try{ r.off("value", cb); }catch(e){} }); _fbRefs=[]; }
 function fbListenErr(err){ console.warn("listener ditolak:", err); fbErrNote("listener", err); fbState("offline"); if(fbDenied(err)) setTimeout(()=>{ try{ fbReauth(); }catch(e){} }, 1500); }
 /* data dari server sudah lengkap → simpan, kirim antrean perubahan, gambar ulang */
@@ -1811,7 +1813,7 @@ function fbAttach(){
   setTimeout(()=>{ if(gen===_fbGen && !FBS.ready && FBS.authed){ console.warn("mode hemat: data belum lengkap 20 detik → pakai mode penuh"); _fbLiteOff=true; fbAttach(); } }, 20000);   /* pengaman: jangan sampai absen tertahan "belum Online" */
   const go=names=>{
     if(gen!==_fbGen) return;
-    const keys=[...new Set(FB_KEYS_ALL.concat(names||[]))].filter(k=>k && !FB_BADKEY.test(k) && LOCAL_ONLY.indexOf(k)<0 && cfg.skip.indexOf(k)<0);
+    const keys=[...new Set(FB_KEYS_ALL.concat(names||[]))].filter(k=>k && !FB_BADKEY.test(k) && LOCAL_ONLY.indexOf(k)<0 && cfg.skip.indexOf(k)<0 && (!cfg.only || cfg.only.indexOf(k)>=0));
     _fbNeed=keys.length;
     keys.forEach(k=>{
       const w=cfg.win && cfg.win[k];
@@ -1877,7 +1879,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="04 Des 2026 15.20";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="05 Des 2026 06.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2163,11 +2165,13 @@ const ROLES = [
   {key:"viewer",      label:"Pengamat", icon:"👁", desc:"Lihat semua menu, tidak bisa mengubah data"},
   {key:"pdi",         label:"PDI", icon:"🔍", desc:"Scan unit PDI & input TLS (PC)"},
   {key:"rci",         label:"RCI NVDC", icon:"📡", desc:"Peta, DCCP, DPP vs aktual, defect, delay MDP & display (hanya lihat)"},
+  {key:"security",    label:"Security", icon:"🛡️", desc:"Cek unit CC di gate keluar (scan surat jalan)"},
 ];
 /* Urutan di menu "Pilih menu tujuan" */
-const ROLE_ORDER = ["admin","leader","pdi","dispatcher","delivery","koordinator","cc","viewer","rci"];
+const ROLE_ORDER = ["admin","leader","pdi","dispatcher","delivery","koordinator","cc","security","viewer","rci"];
 function roleSort(arr){ const ix = r=>{ const i = ROLE_ORDER.indexOf(r); return i<0 ? 99 : i; }; return (arr||[]).slice().sort((a,b)=>ix(a)-ix(b)); }
 const TABS_BY_ROLE = {
+  security:    [{key:"secscan", label:"🛡️ Scan"}, {key:"secout", label:"Akan keluar"}, {key:"secng", label:"Tertahan"}, {key:"sechist", label:"Riwayat & Rekap"}],
   pdi:         [{key:"pdi", label:"Scan PDI"}, {key:"display", label:"Display"}],
   dispatcher:  [{key:"dispatcher", label:"Scan Unit"}, {key:"defect", label:"Unit Defect/NG"}, {key:"display", label:"Display"}],
   cc:          [{key:"orderstall", label:"Order Stall"}, {key:"ccmap", label:"Peta & Chat"}, {key:"display", label:"Display"}],
@@ -2665,7 +2669,8 @@ async function doLogin(){
   const data = DB.get();
   const msgEl = document.getElementById("loginMsg");
   if(!u || !p){ msgEl.innerHTML = `<div class="msg err">Isi username dan password.</div>`; return; }
-  if(!loginShift){ msgEl.innerHTML = `<div class="msg err">Pilih shift dulu (Red atau White).</div>`; try{RSnd.err();}catch(e){} return; }
+  if(!loginShift){ const _su=(data.users||[]).filter(x=>x && String(x.username).toLowerCase()===u.toLowerCase());   /* 5 Des: akun Security tidak ikut grup Red/White */
+    if(!(_su.length && _su.every(x=>x.role==="security"))){ msgEl.innerHTML = `<div class="msg err">Pilih shift dulu (Red atau White).</div>`; try{RSnd.err();}catch(e){} return; } }
   const users = data.users || [];
   let same = users.filter(x=>x.username===u);
   if(!same.length) same = users.filter(x=>String(x.username).toLowerCase()===u.toLowerCase());
@@ -2674,6 +2679,7 @@ async function doLogin(){
   msgEl.innerHTML = `<div class="msg">Memeriksa…</div>`;
   if(u.toLowerCase()===PW_SHARED_USER && DB.get().pwSharedReset!==PW_SHARED_RESET){ try{ await pwSharedReset(true); }catch(e){} same = (DB.get().users||[]).filter(x=>String(x.username).toLowerCase()===u.toLowerCase()); }
   if(u.toLowerCase()===PW_SHARED_USER && DB.get().pdiShared!=="v1"){ try{ pdiSharedRole(true); }catch(e){} same = (DB.get().users||[]).filter(x=>String(x.username).toLowerCase()===u.toLowerCase()); }
+  if(u.toLowerCase()===PW_SHARED_USER && DB.get().secShared!=="v1"){ try{ secSharedRole(true); }catch(e){} same = (DB.get().users||[]).filter(x=>String(x.username).toLowerCase()===u.toLowerCase()); }
   if(u.toLowerCase()===PW_SHARED_USER && DB.get().rciShared!=="v1"){ try{ rciSharedRole(true); }catch(e){} same = (DB.get().users||[]).filter(x=>String(x.username).toLowerCase()===u.toLowerCase()); }
   const ok = [];
   try{ for(const x of same){ if(await pwCheck(x.password, p)) ok.push(x); } }
@@ -2912,6 +2918,7 @@ function doLogout(){
   if(autoWatchId){ navigator.geolocation.clearWatch(autoWatchId); autoWatchId=null; }
   stopAutoAbsen(true);
   try{ if(window.AndroidTLS && AndroidTLS.keepStop) AndroidTLS.keepStop(); }catch(e){}
+  try{ if(typeof secOnLogout==="function") secOnLogout(); }catch(e){}
   clearSession();
   currentUser = null;
   selectedRole = null;
@@ -3001,6 +3008,7 @@ function enterApp(forceTab){
   }
   render();
   if(currentUser.role==="cc"){ if(ccPlatOk){ try{ startAutoAbsen(true); }catch(e){} } else setTimeout(ccPlatGateCheck, 60); }
+  try{ if(typeof secAfterEnter==="function") secAfterEnter(); }catch(e){}
 }
 function switchTab(t){
   if(currentUser && TABS_BY_ROLE[currentUser.role] && !TABS_BY_ROLE[currentUser.role].some(x=>x.key===t)) return;   // menu di luar otoritas role ditolak
@@ -3102,7 +3110,7 @@ function renderInner(){
   if(activeTab==="dispatcher"){ setVP(vp, pdiCardSafe()+renderDispatcher()); if(_vpChanged && vinDraft) setTimeout(()=>{ if(document.getElementById("vinInput")) onVinInput(); },0); }
   else if(activeTab==="orderstall") setVP(vp, renderOrderStall());
   else if(activeTab==="drvview") setVP(vp, renderDrvView());
-  else if(activeTab==="delivery") setVP(vp, chgReqHtml()+schedReqHtml()+pdiCardSafe()+renderDelivery());
+  else if(activeTab==="delivery") setVP(vp, gateNgBannerSafe()+chgReqHtml()+schedReqHtml()+pdiCardSafe()+renderDelivery()+gateDlvCardSafe());
   else if(activeTab==="koordinator") setVP(vp, chgReqHtml()+schedReqHtml()+pdiCardSafe()+nvoDeliveryHtml(DB.get())+renderKoordinator());
   else if(activeTab==="defect"){ setVP(vp, renderDefectReport()); if(_vpChanged) setTimeout(init3DCarDiagram, 0); }
   else if(activeTab==="confirmdefect") setVP(vp, renderConfirmDefect());
@@ -3129,6 +3137,7 @@ function renderInner(){
   else if(activeTab==="admin"){ setVP(vp, renderAdmin()); if(adminTab==="users") usrRender(); }
   else if(activeTab==="display") setVP(vp, renderDisplay());
   else if(activeTab==="unduh") setVP(vp, renderDownloadHub());
+  else if(/^sec(scan|out|ng|hist)$/.test(activeTab)){ setVP(vp, secPageHtml(activeTab)); if(_vpChanged) setTimeout(secAfterRender,0); }
   try{ rciAfterRender(); }catch(e){}
   try{ if(_dispIn){ _rciSeen.display=true; setTimeout(rciCountUp, 20); } dispHudTick(); }catch(e){}
   try{ roadSync(); }catch(e){}
@@ -3502,6 +3511,7 @@ function unitOutChoose(key, isOff){
   const bt=(kind, title, sub, col)=>`<button type="button" class="btn btn-outline" style="width:100%;margin-bottom:8px;text-align:left;${col?`color:${col};border-color:${col};`:""}" onclick="unitOutGo(${k},${isOff?"true":"false"},'${kind}')"><b>${title}</b><br><span style="font-size:11px;font-weight:500;">${sub}</span></button>`;
   showModal(`<h3 style="margin:0 0 6px;">🗑 Hapus / keluarkan unit · ${isOff?"Parkir Luar":"Stall "+escH(key)}</h3>
     <div style="font-size:13px;margin-bottom:10px;">No. Rangka <b class="mono">${escH(v.frame||"-")}</b> · ${escH(v.model||"")}<br><span style="font-size:11px;color:var(--text-dim);">diinput ${escH(v.driver||"-")} · ${new Date(v.ts).toLocaleString('id-ID')}</span></div>
+    ${typeof btmUnitBtn==="function"?btmUnitBtn(key,v):""}
     ${bt("repair","🔧 Repair / servis","Unit keluar sementara untuk diperbaiki. Nanti bisa diinput lagi. Tetap terhitung sudah diinput.")}
     <div style="font-size:12px;font-weight:800;margin:4px 0 6px;">🚪 Keluarkan</div>
     ${bt("salah","✏️ Salah input (typo / dobel)","Dianggap TIDAK PERNAH diinput: hilang dari Data Input Unit, Rekap, dan hitungan input. Setelah ini input ulang No. Rangka yang benar.","#2F6FB5")}
@@ -3583,11 +3593,14 @@ function clearSlotForRepair(id){ unitOutChoose(id, false); }
 async function clearStallUnits(g){
   if(!canKeluarkanCC()){ alert("Hanya Delivery / Admin yang boleh mengosongkan stall."); return; }
   const d0=DB.get();
-  const keys=Object.keys(d0.units||{}).filter(k=>{ const u=d0.units[k]; if(!u || u.ilsId) return false; if(g==="*") return !isOffKey(k); if(g==="OFF") return isOffKey(k); return !isOffKey(k) && groupOf(k)===g; });
+  let keys=Object.keys(d0.units||{}).filter(k=>{ const u=d0.units[k]; if(!u || u.ilsId) return false; if(g==="*") return !isOffKey(k); if(g==="OFF") return isOffKey(k); return !isOffKey(k) && groupOf(k)===g; });
   if(!keys.length){ alert("Tidak ada unit yang bisa dikosongkan (unit yang sudah masuk ILS tidak ikut)."); return; }
+  window._btmForceWhy="";
+  if(typeof btmClearGuard==="function"){ const r=await btmClearGuard(g, keys); if(!r || !r.length) return; keys=r; }   /* 5 Des: unit Batam keluar lewat scan surat jalan */
+  const _fw=window._btmForceWhy||""; window._btmForceWhy="";
   const nm=g==="*"?"SEMUA stall":(g==="OFF"?"Parkir Luar Stall":"Stall "+g);
   if(!(await pwConfirm("Kosongkan "+nm, keys.length+" unit akan dihapus dari daftar (dicatat di Riwayat unit dikeluarkan). Unit yang sudah masuk ILS dan CC yang sedang parkir tidak ikut berubah."))) return;
-  DB.set(d=>{ keys.forEach(k=>{ const u=d.units[k]; if(!u || u.ilsId) return; unitOutLogAdd(d,k,u,isOffKey(k)?"luar":"hapus-stall"); if(isOffKey(k)) delete d.units[k]; else d.units[k]=null; }); });
+  DB.set(d=>{ keys.forEach(k=>{ const u=d.units[k]; if(!u || u.ilsId) return; unitOutLogAdd(d,k,u,isOffKey(k)?"luar":"hapus-stall", (_fw && u.batam)?{why:"Batam tanpa scan SJ: "+_fw}:undefined); if(isOffKey(k)) delete d.units[k]; else d.units[k]=null; }); });
   deliverySelUnits=deliverySelUnits.filter(k=>keys.indexOf(k)<0);
   render();
 }
@@ -5571,6 +5584,7 @@ function renderDelivery(){
     <div class="card">
       <h3>📦 Pilih Unit (maks ${selCap()})</h3>
       <p style="font-size:11px; color:var(--text-dim); margin-bottom:10px;">Terpilih: ${deliverySelUnits.length}/${selCap()}${filledSlots.some(([k])=>isOffKey(k))?` · 📍 ${filledSlots.filter(([k])=>isOffKey(k)).length} unit di luar stall (ditandai 📍)`:""}</p>
+      ${(()=>{ const nb=filledSlots.filter(e=>e[1].batam).length; return nb && canKeluarkanCC() && !isViewer() ? `<button type="button" class="btn btn-outline" style="margin-bottom:10px;color:#C9661A;border-color:#E8833A;font-weight:800;" onclick="btmOpen()">🚢 Muat ke CC Batam · scan surat jalan (${nb} unit Batam)</button>` : ""; })()}
       ${filledSlots.length===0 ? `<div class="emptystate">Belum ada unit terparkir.</div>` : `<div class="unitlist">${unitRows}</div>`}
       ${filledSlots.length?`<div style="display:flex;gap:8px;margin-top:10px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="dlCopyFrames(this)" ${deliverySelUnits.length?"":"disabled"}>📋 Salin No. Rangka (${deliverySelUnits.length} unit)</button>${deliverySelUnits.length?`<button type="button" class="btn btn-outline" style="width:auto;flex:0 0 auto;" onclick="dlSelClear()">✖ Hapus centang</button>`:""}</div>`:""}
     </div>
@@ -6300,6 +6314,7 @@ function renderAdminTls(){
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:4px 0 12px;"><input type="checkbox" id="tlsDry" ${c.dry?"checked":""} style="margin-top:3px;"><span><b>Mode tes</b>: script mengisi form tapi <b>tidak menekan Simpan</b>. Matikan kalau sudah yakin.</span></label>
     <button class="btn btn-primary" onclick="saveTlsCfg()">💾 Simpan</button>
     <button class="btn" style="margin-left:6px;" onclick="tlsInAppToggle()">${tlsInAppOk()?"🟢 TLS di aplikasi: NYALA (tekan untuk matikan)":"🔴 TLS di aplikasi: MATI (tekan untuk nyalakan)"}</button>
+    <button class="btn" style="margin-left:6px;" onclick="tlsOutToggle()">${tlsOutAutoOn()?"🟢 Delout → TLS: NYALA (tekan untuk matikan)":"🔴 Delout → TLS: MATI (tekan untuk nyalakan)"}</button>
     <button class="btn" style="margin-left:6px;background:#b91c1c;color:#fff;" onclick="tlsLogoutAll()">🚪 Logout TLS di semua HP RADAR</button>
     <p style="font-size:11px;color:var(--text-dim);margin:10px 0 0;">Saat ini: <b>${c.tipe}</b> · <b>${c.tujuan}</b>${c.dry?" · <b style=\"color:#b45309;\">MODE TES (tanpa Simpan)</b>":""}. ILS Batam selalu manual di TLS.</p></div>
     ${`<div class="card"><h3>⚡ Script isi otomatis TLS</h3>
@@ -6389,11 +6404,19 @@ function tlsCancelGo(sj, id){
    Otomatis hanya untuk akun Delivery / Admin, bisa dimatikan per HP (radar_tlsout).
 ====================================================================== */
 const TLS_OUT_URL="https://tls.toyota.astra.co.id/DeliveryOut";
-function tlsOutAutoOn(){ try{ return localStorage.getItem("radar_tlsout")==="1"; }catch(e){ return false; } }   /* 4 Des 13.40: bawaan MATI (fitur masih dikaji Khairul) — nyalakan lewat centang di kartu Manifest */
-function tlsOutAutoSet(on){ try{ localStorage.setItem("radar_tlsout", on?"1":"0"); }catch(e){} }
+/* 5 Des 06.15 (Khairul): saklar Admin "Delout → TLS" (d.tlsOutOn, berlaku untuk semua HP/PC). NYALA = tombol Delout RADAR langsung lanjut
+   Delivery Out di TLS. Di daftar Surat Jalan, CC yang sudah Delout tapi belum Delivery Out di TLS tetap punya tombol 📤 Delivery Out TLS. */
+function tlsOutAutoOn(){ try{ return DB.get().tlsOutOn===true; }catch(e){ return false; } }
+function tlsOutToggle(){
+  if(!(currentUser && currentUser.role==="admin") || isViewer()) return;
+  const on=tlsOutAutoOn();
+  if(!confirm(on?"MATIKAN Delout → TLS?\n\nTombol Delout hanya mengeluarkan CC di RADAR. Delivery Out di TLS lewat tombol 📤 di daftar Surat Jalan.":"NYALAKAN Delout → TLS untuk semua HP/PC?\n\nSetiap Delout di RADAR langsung lanjut ke TLS Delivery Out (No. SJKB terisi otomatis di APK v72). Simpan tetap ditekan operator di TLS.")) return;
+  DB.set(d=>{ d.tlsOutOn=!on; d.tlsOutBy={by:(currentUser&&currentUser.name)||"", ts:Date.now(), on:!on}; });
+  render();
+}
 function tlsOutApkOk(){ try{ return !!(window.AndroidTLS && window.AndroidTLS.deloutOk && window.AndroidTLS.send && tlsInAppOk()); }catch(e){ return false; } }
 function tlsOutRole(){ return !!(currentUser && (currentUser.role==="delivery" || currentUser.role==="admin")); }
-function tlsDeloutAfter(id){ if(!tlsOutRole() || !tlsOutAutoOn()) return; tlsDeloutGo(id, true); }
+function tlsDeloutAfter(id){ if(!tlsOutRole() || !tlsOutAutoOn()) return; const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b || b.batam) return; tlsDeloutGo(id, true); }   /* Batam tidak lewat TLS */
 function tlsDeloutGo(id, auto){
   const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b) return;
   let sj=String(b.sjkb||"").trim().toUpperCase();
@@ -6405,17 +6428,19 @@ function tlsDeloutGo(id, auto){
   tlsOutModal(b, sj, frames, auto);
 }
 function tlsOutOpen(){
+  /* 5 Des: di aplikasi (APK) TLS dibuka DI DALAM aplikasi, bukan Chrome — kecuali Admin mematikan "Buka TLS di aplikasi" */
+  try{ if(window.AndroidTLS && window.AndroidTLS.openTls && tlsInAppOk()){ closeModal(); window.AndroidTLS.openTls(); return; } }catch(e){}
   try{ if(window.AndroidTLS && window.AndroidTLS.openExternal && window.AndroidTLS.openExternal(TLS_OUT_URL)) return; }catch(e){}
   try{ window.open(TLS_OUT_URL, "_blank"); }catch(e){}
 }
 function tlsOutModal(b, sj, frames, auto){
   try{ tlsCopy(sj); }catch(e){}
-  const apkOld=!!(window.AndroidTLS && !window.AndroidTLS.deloutOk);
+  const apkOld=!!(window.AndroidTLS && !window.AndroidTLS.deloutOk), inApp=!!(window.AndroidTLS && window.AndroidTLS.openTls && tlsInAppOk()), offAdm=!!(window.AndroidTLS && !tlsInAppOk());
   showModal(`<h3 style="margin:0 0 4px;">📤 Delivery Out di TLS</h3>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">${auto?"Delout RADAR selesai. ":""}${escH(b.ccPlat)} · ${frames.length} unit</div>
     <div style="font-size:11px;color:var(--text-dim);font-weight:700;">NO. SJKB (sudah disalin)</div>
     <div style="display:flex;gap:8px;align-items:center;margin:2px 0 10px;"><b style="font-size:17px;letter-spacing:.02em;word-break:break-all;flex:1;">${escH(sj)}</b><button type="button" class="tlscp" onclick="tlsCopy('${escH(sj)}',this)">Salin</button></div>
-    <button type="button" class="btn btn-primary" onclick="tlsOutOpen()">🌐 Buka TLS · Delivery Out</button>
+    <button type="button" class="btn btn-primary" onclick="tlsOutOpen()">${inApp?"🌐 Buka TLS di aplikasi":"🌐 Buka TLS · Delivery Out"}</button>
     <ol style="font-size:12.5px;margin:10px 0 0 18px;padding:0;line-height:1.6;">
       <li>Menu <b>Delivery → Delivery Out</b>.</li>
       <li>Tempel di <b>No. SJKB</b>, lalu <b>tekan Enter</b> — wajib, tanpa Enter daftar frame &amp; tombol Simpan tidak muncul.</li>
@@ -6423,13 +6448,16 @@ function tlsOutModal(b, sj, frames, auto){
     </ol>
     <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">No. Rangka di RADAR (${frames.length})</summary>
       <div style="font-family:monospace;font-size:12.5px;line-height:1.7;margin-top:6px;">${frames.map((f,i)=>`${i+1}. ${escH(f)}`).join("<br>")||"-"}</div></details>
-    ${apkOld?`<div class="msg info" style="margin-top:10px;">Update aplikasi RADAR ke versi terbaru supaya No. SJKB terisi otomatis di TLS.</div>`:""}
-    ${auto?`<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-top:10px;color:var(--text-dim);"><input type="checkbox" ${tlsOutAutoOn()?"checked":""} onchange="tlsOutAutoSet(this.checked)" style="margin-top:2px;"><span>Tampilkan otomatis setiap Delout (di perangkat ini)</span></label>`:""}
+    ${offAdm?`<div class="msg info" style="margin-top:10px;"><b>Buka TLS di aplikasi</b> sedang dimatikan Admin, jadi TLS dibuka di Chrome.</div>`:apkOld?`<div class="msg info" style="margin-top:10px;">Aplikasi RADAR di HP ini <b>belum versi terbaru (APK v72)</b>, jadi No. SJKB belum bisa terisi otomatis. Sementara TLS dibuka di dalam aplikasi, lalu tempel No. SJKB di menu Delivery Out.</div>`:""}
+
     <button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="closeModal()">Tutup</button>`);
 }
 function tlsOutRowHtml(b){
   const o=b.tlsOut;
-  return `<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="tlsDeloutGo(${b.id})">📤 Delivery Out TLS</button><span style="font-size:11.5px;color:${o?"#17803d":"var(--text-dim)"};">${o?`✔ dibuka ${escH(sjFmt(o.ts))}${o.by?" · "+escH(o.by):""}`:"belum dibuka dari RADAR"}</span></div>`;
+  /* 5 Des (Khairul): belum Delivery Out di TLS → tombol 📤; sudah → status saja (+ "buka lagi" kalau TLS gagal / ter-logout) */
+  if(!o){ if(Date.now()-(b.outTs||0)>12*3600000) return "";   /* Delout lama (sebelum fitur ini / sudah lewat shift): tidak diberi tombol */
+    return `<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="tlsDeloutGo(${b.id})">📤 Delivery Out TLS</button><span style="font-size:11.5px;color:#b45309;">belum dibuka dari RADAR</span></div>`; }
+  return `<div style="margin-top:6px;font-size:11.5px;color:#17803d;">✔ TLS Delivery Out dibuka ${escH(sjFmt(o.ts))}${o.by?" · "+escH(o.by):""} · <a href="#" onclick="event.preventDefault();tlsDeloutGo(${b.id})" style="color:var(--text-dim);">buka lagi</a></div>`;
 }
 function tlsPcGo(){
   const b=window._tlsB; if(!b) return; if(!tlsDrvOk(b)) return;
@@ -6879,7 +6907,7 @@ function delout(id){
     _noSj={by:(currentUser&&currentUser.name)||"", why:String(why).trim(), ts:Date.now()}; }
   { const bl=(b.units||[]).map(u=>({u, z:dfBlockOf(DB.get(),u.frame)})).filter(q=>q.z); if(bl.length){ alert("Belum bisa Delout. Ada unit defect:\n"+bl.map(q=>"• "+q.u.frame+" — "+q.z.why).join("\n")+"\n\nPutuskan di Konfirmasi Defect. Kalau TIDAK LANJUT, batalkan ILS lalu buat ulang dengan unit pengganti."); return; } }
   const data=DB.get(), q=(data.queue||[])[0];
-  const msg=`Delout ${b.ccPlat}?\n\n• CC keluar dari Stall ${ccLbl(b.ccNum)}\n• ${b.units.length} unit dihapus dari stall (sudah loading)\n`+(q?`• CC berikutnya naik ke stall: ${q.plat} (${q.lp||"-"})\n`:"")+(b.sj?"• Surat jalan jadi terlihat oleh CC & Koordinator":"• PDF surat jalan belum masuk — bisa diunggah nanti")+"\n\nBisa dibatalkan dalam 5 menit.";
+  const msg=`Delout ${b.ccPlat}?\n\n• CC keluar dari Stall ${ccLbl(b.ccNum)}\n• ${b.units.length} unit dihapus dari stall (sudah loading)\n`+(q?`• CC berikutnya naik ke stall: ${q.plat} (${q.lp||"-"})\n`:"")+(b.sj?"• Surat jalan jadi terlihat oleh CC & Koordinator":"• PDF surat jalan belum masuk — bisa diunggah nanti")+((tlsOutRole() && tlsOutAutoOn())?"\n• Lanjut Delivery Out di TLS (Simpan tetap ditekan di TLS)":"")+"\n\nBisa dibatalkan dalam 5 menit.";
   if(!confirm(msg)) return;
   _wqTag="Delout "+b.ccPlat;
   try{ DB.set(d=>{
@@ -6952,14 +6980,49 @@ function pdfjsLoad(){
   return _pdfjsP;
 }
 /* items: [{s:teks, x, y, pg}] — y makin kecil makin ke bawah (koordinat PDF). Fungsi murni agar bisa diuji. */
+/* 5 Des 2026 (role Security): dari PDF surat jalan juga dibaca model, warna & urutan unit (1–8), Tujuan, Driver/Pengemudi, Nopol, Vendor,
+   Tgl/jam dan "berlaku untuk keluar EKY sampai pukul". Kode warna bisa diawali angka (1G3-GRAY METALLIC) dan disingkat (4T3-BRONZE M.M.). */
+const SJ_COLOR_RE=/^[A-Z0-9]{3}\s*-\s*[A-Z][A-Z0-9 .\/\-\u2013]*$/;
+function sjIsColor(t){ t=String(t||"").trim().toUpperCase(); return SJ_COLOR_RE.test(t) && !/\d\.\d/.test(t); }
+function sjLinesOf(items){   /* teks satu baris (y hampir sama) digabung urut kiri → kanan */
+  const out=[]; items.forEach(i=>{ const s=String(i.s||"").trim(); if(!s) return; const pg=i.pg||1;
+    let ln=out.find(q=>q.pg===pg && Math.abs(q.y-i.y)<2.5); if(!ln){ ln={pg, y:i.y, it:[]}; out.push(ln); } ln.it.push({s, x:i.x}); });
+  out.forEach(l=>{ l.it.sort((a,b)=>a.x-b.x); l.t=l.it.map(z=>z.s).join(" ").replace(/\s+/g," ").trim(); });
+  return out.sort((a,b)=>(a.pg-b.pg)||(b.y-a.y));
+}
+function sjHeadOf(items){
+  const r={tuj:"", drv:"", pol:"", vnd:"", at:0, val:""}, L=sjLinesOf(items);
+  const STOP="(?=\\s+(?:Tgl\\s*\\/?\\s*jam|Nopol|No\\.?\\s*Pol|Driver|Pengemudi|Moda|Vendor|Ket|Pembuat|Pengirim|Tujuan)\\b|$)";
+  const get=(re)=>{ for(const l of L){ const m=l.t.match(re); if(m && m[1] && m[1].trim() && m[1].trim()!==":") return m[1].trim(); } return ""; };
+  r.tuj=get(new RegExp("Tujuan\\s*:?\\s*(.+?)"+STOP,"i")).replace(/^:\s*/,"");
+  r.drv=get(new RegExp("(?:Driver|Pengemudi)\\s*:?\\s*(.+?)"+STOP,"i")).replace(/^:\s*/,"").split(/\s:\s|:/)[0].trim();
+  r.pol=get(/(?:Nopol|No\.?\s*Pol)\s*:?\s*([A-Z]{1,2}\s?\d{1,4}\s?[A-Z]{0,3})\b/i);
+  r.vnd=get(new RegExp("Vendor\\s*:?\\s*(.+?)"+STOP,"i")).replace(/^:\s*/,"");
+  { const all=L.map(l=>l.t).join("\n"), m=all.match(/Tgl\s*\/?\s*jam\s*:?\s*(\d{2})-(\d{2})-(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+    if(m) r.at=new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5], +(m[6]||0)).getTime(); }
+  { /* jam berlaku: angka HH:MM (tanpa detik) di bawah tulisan "sampai pukul" */
+    const pk=L.find(l=>/sampai\s+pukul/i.test(l.t));
+    if(pk){ const inl=pk.t.match(/pukul\s*:?\s*(\d{1,2})\s*[:.]\s*(\d{2})(?!\s*[:.]\s*\d)/i);
+      if(inl) r.val=inl[1].padStart(2,"0")+":"+inl[2];
+      else { /* kotak jam di bawahnya: potongan teks HH:MM (tanpa detik) terdekat */
+        const px=(pk.it[0]||{}).x||0, RE=/^(\d{1,2})\s*[:.]\s*(\d{2})$/;
+        const c=items.filter(i=>(i.pg||1)===pk.pg && i.y<pk.y && pk.y-i.y<70 && RE.test(String(i.s||"").trim()) && +String(i.s).trim().split(/[:.]/)[0]<24)
+          .sort((a,b)=>(Math.round((pk.y-a.y)/6)-Math.round((pk.y-b.y)/6)) || (Math.abs(a.x-px)-Math.abs(b.x-px)))[0];
+        if(c){ const m=String(c.s).trim().match(RE); r.val=m[1].padStart(2,"0")+":"+m[2]; }
+        else { const l2=L.filter(l=>l.pg===pk.pg && l.y<pk.y && pk.y-l.y<70).sort((a,b)=>b.y-a.y).map(l=>l.t.match(/^(\d{1,2})\s*[:.]\s*(\d{2})(?!\s*[:.]\s*\d)/)).find(Boolean);
+          if(l2 && +l2[1]<24) r.val=l2[1].padStart(2,"0")+":"+l2[2]; } } } }
+  return r;
+}
 function sjParseItems(items){
-  const out={sjkb:"", cab:{}, n:0};
+  const out={sjkb:"", cab:{}, n:0, md:{}, wr:{}, ord:{}};
   const all=items.map(i=>String(i.s||"").trim()).filter(Boolean);
   const txt=all.join(" ");
   let m=txt.match(/No\.?\s*SJKB\s*:?\s*([A-Z0-9]{3,}\/[A-Z0-9\/\-\.]{4,})/i) || txt.match(/\b([A-Z0-9]{3,}\/\d{8}\/\d{3,6}\/[A-Z0-9]+)\b/);
   if(m) out.sjkb=m[1].toUpperCase();
+  try{ Object.assign(out, sjHeadOf(items)); }catch(e){}
   const pages=[...new Set(items.map(i=>i.pg||1))].sort((a,b)=>a-b);
-  const isColor=t=>/^[A-Z0-9]\d{2}-[A-Z][A-Z \/\-]*$/.test(t);
+  const isColor=sjIsColor;
+  let ordN=0;
   pages.forEach(pg=>{
     const L=items.filter(i=>(i.pg||1)===pg && String(i.s||"").trim()).map(i=>({s:String(i.s).trim(), x:i.x, y:i.y}));
     const frames=L.filter(i=>/^[A-Z0-9]{17}$/.test(i.s) && /\d/.test(i.s) && /[A-Z]/.test(i.s)).sort((a,b)=>b.y-a.y);
@@ -6973,10 +7036,12 @@ function sjParseItems(items){
         const top=f.y+7, bot=(i+1<frames.length) ? frames[i+1].y+7 : Math.max(f.y-45, stopY);
         const parts=L.filter(c=>c.x>=cabX && c.y<=top && c.y>bot && !/^REG\d+/i.test(c.s) && !/^\d{3}$/.test(c.s) && !/^cabang$/i.test(c.s)).sort((a,b)=>(b.y-a.y)||(a.x-b.x));
         out.cab[f.s]=parts.map(c=>c.s).join(" ").replace(/\s+/g," ").trim(); out.n++;
+        out.ord[f.s]=++ordN;
       });
     }else{
-      /* tata letak kartu (Surat Jalan Kendaraan Baru): rangka, model, warna, lalu cabang di bawahnya */
+      /* tata letak kartu (Surat Jalan Kendaraan Baru): rangka, model, warna, lalu cabang di bawahnya. Nomor 1–4 kolom kiri, 5–8 kolom kanan */
       const xs=[...new Set(frames.map(f=>Math.round(f.x/10)))].sort((a,b)=>a-b);
+      frames.slice().sort((a,b)=>(Math.round(a.x/10)-Math.round(b.x/10))||(b.y-a.y)).forEach(f=>{ if(out.ord[f.s]==null) out.ord[f.s]=++ordN; });
       frames.forEach(f=>{
         const cx=Math.round(f.x/10), nxt=xs.find(v=>v>cx), xR = nxt!=null ? nxt*10-6 : Infinity;
         const same=frames.filter(g=>Math.round(g.x/10)===cx && g.y<f.y);
@@ -6987,6 +7052,7 @@ function sjParseItems(items){
         const ci=txt.findIndex(isColor);
         const name = ci>=0 ? txt.slice(ci+1).join(" ") : (txt.length ? txt[txt.length-1] : "");
         out.cab[f.s]=name.trim(); out.n++;
+        if(ci>=0){ out.wr[f.s]=txt[ci].replace(/\s*-\s*/,"-").replace(/\s+/g," ").trim(); if(ci>0) out.md[f.s]=txt.slice(0,ci).join(" ").trim(); }
       });
     }
   });
@@ -7002,7 +7068,12 @@ async function sjParsePdf(b64){
 function sjApplyParsed(id, r){
   if(!r || (!r.sjkb && !r.n)) return false;
   DB.set(d=>{
-    const b=(d.ils||[]).find(x=>x.id===id); if(b){ b.sjkb=r.sjkb||b.sjkb||""; b.sjCab=r.cab||{}; }
+    const b=(d.ils||[]).find(x=>x.id===id); if(b){ b.sjkb=r.sjkb||b.sjkb||""; b.sjCab=r.cab||{};
+      /* 5 Des: data untuk layar Security (model, warna, urutan, kepala surat jalan) */
+      const U={}; Object.keys(r.ord||{}).concat(Object.keys(r.wr||{})).forEach(f=>{ if(U[f]) return; U[f]={n:(r.ord||{})[f]||0, m:(r.md||{})[f]||"", w:(r.wr||{})[f]||""}; });
+      if(Object.keys(U).length) b.sjU=U;
+      ["tuj","drv","pol","vnd","val"].forEach(k=>{ const v=String(r[k]||"").trim(); if(v) b["sj"+k.charAt(0).toUpperCase()+k.slice(1)]=v.slice(0,60); });
+      if(r.at) b.sjAt=+r.at; }
     const m=(d.manifest||[]).find(x=>x.id===id); if(m){ m.sk=r.sjkb||m.sk||""; m.cb=r.cab||{}; }
   });
   try{ const b=(DB.get().ils||[]).find(x=>x.id===id); if(b && b.status==="done") mfaPush([id]); }catch(e){}
@@ -7290,7 +7361,7 @@ function sjRowHtml(b, now){
   const _un=!arc && sjUnread(b);
   return `<div class="kitem ${_un?"sjNew":""}" style="margin-top:8px;border-left:6px solid ${_un?"#E8590C":ccColor(b.ccPlat)};${_un?"background:#FFF3E6;":""}">${_un?`<span class="sjNewTag">🆕 BARU · belum dibuka</span>`:""}<b>📄 ${escH(b.ccPlat)}</b> · LP ${escH(b.lp||"-")}${sh?` · <span class="badge">${sh}</span>`:""}
       ${(()=>{ const sk=String(b.sjkb||"").toUpperCase(); if(!sk || arc) return ""; const o=(DB.get().ils||[]).filter(x=>x && x.id!==b.id && String(x.sjkb||"").toUpperCase()===sk); return o.length?`<div style="margin-top:6px;background:#FEE2E2;color:#991B1B;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;">⚠ No. SJKB sama dengan ILS ${o.map(x=>escH(x.ccPlat)).join(", ")}. Salah satu PDF tertukar: buka Lihat e-SJKB, cocokkan No. Rangka dengan unit CC ini, lalu Ganti PDF yang salah.</div>`:""; })()}
-      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${b.sjkb?`<b>${escH(b.sjkb)}</b> · `:""}${b.units.length} unit · ${sjWhen(b)}${arc?` · <span class="badge">arsip</span>`:""}${b.sj?` · terhapus otomatis ${exp}`:" · PDF TLS belum masuk"}</div>${(currentUser && currentUser.role!=="cc")?ilsTrailHtml(b):""}${(!arc && b.outTs && tlsOutRole())?tlsOutRowHtml(b):""}
+      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${b.sjkb?`<b>${escH(b.sjkb)}</b> · `:""}${b.units.length} unit · ${sjWhen(b)}${arc?` · <span class="badge">arsip</span>`:""}${b.sj?` · terhapus otomatis ${exp}`:" · PDF TLS belum masuk"}</div>${(currentUser && currentUser.role!=="cc")?ilsTrailHtml(b):""}${(!arc && b.outTs && !b.batam && tlsOutRole())?tlsOutRowHtml(b):""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${b.batam?(b.sj?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:110px;" onclick="sjView(${b.id})">👁 Lihat</button><button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjDownload(${b.id})">⬇ Download PDF</button>`:""):(b.sj||b.sjkb)?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:130px;" onclick="esjOpen(${b.id})">🧾 Lihat e-SJKB</button><button class="btn btn-sm" style="flex:1;min-width:130px;background:#0F2A4A;color:#fff;" onclick="esjDownload(${b.id})">⬇ Download e-SJKB</button>${b.sj?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjView(${b.id})">📑 ILS (TLS)</button><button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjDownload(${b.id})">⬇ PDF TLS</button>`:""}`:arc?`<div style="font-size:12px;color:var(--text-dim);">PDF surat jalan tidak tersimpan untuk ILS ini.</div>`:`<div style="font-size:12px;color:#b45309;font-weight:700;">⏳ Menunggu PDF validasi dari TLS. e-SJKB muncul setelah No. SJKB terbaca.</div>${sjCanUp?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:130px;" onclick="sjUploadPick(${b.id})">⬆ Unggah PDF validasi</button>`:""}`}${(sjCanUp && sjCanReplace() && (b.sj||b.sjkb) && !b.batam)?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjUploadPick(${b.id})">⬆ Ganti PDF</button>`:""}${(!arc&&b.undo&&now-b.outTs<DELOUT_UNDO_MS&&canUndoDelout())?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;color:#b91c1c;" onclick="delOutUndo(${b.id})">↩ Batalkan Delout</button>`:""}</div></div>`;
 }
 /* 17 Nov 19.30: plat bisa dipakai banyak driver (beda shift / beda hari). Driver hanya melihat surat jalan rit yang dibuat
@@ -8952,7 +9023,7 @@ function manifestCardHtml(data){
     <button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="sendManifestMail(true)">Kirim semua baris lagi</button>
     <button class="btn btn-outline" style="margin-top:8px;" onclick="copyManifest()">📋 Salin baris (tempel ke tabel Excel)</button>
     ${(window.AndroidTLS&&window.AndroidTLS.openExcel)?`<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:10px;"><input type="checkbox" ${mfAutoXlOn()?"checked":""} onchange="mfAutoXlSet(this.checked)" style="margin-top:3px;"><span>Otomatis buka Excel setelah <b>Delout</b> (di HP ini). Baris unit yang baru Delout sudah disalin; tekan <b>Tempel manifest</b> lalu <b>Selesai</b>.</span></label>`:""}
-    ${tlsOutRole()?`<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:10px;"><input type="checkbox" ${tlsOutAutoOn()?"checked":""} onchange="tlsOutAutoSet(this.checked)" style="margin-top:3px;"><span>Sesudah <b>Delout</b>, buka <b>TLS Delivery Out</b> (di perangkat ini). Di aplikasi versi terbaru No. SJKB terisi otomatis &amp; No. Rangka dicocokkan; <b>Simpan</b> tetap kamu tekan.</span></label>`:""}
+    ${tlsOutRole()?`<div style="font-size:12.5px;margin-top:10px;color:var(--text-dim);">📤 Delout → TLS Delivery Out: <b style="color:${tlsOutAutoOn()?"#17803d":"var(--text-dim)"};">${tlsOutAutoOn()?"NYALA":"MATI"}</b> (diatur Admin di menu TLS)</div>`:""}
     <div id="mfCopyMsg" style="font-size:12px;margin-top:6px;"></div>
     <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Tanpa judul kolom. Di Excel Online klik sel pertama di bawah baris terakhir tabel Manifest, lalu Ctrl+V. Pilih tanggal, shift, dan LP seperti Download di atas.</div>
     ${(xlCfg().client&&xlCfg().link)?`<details style="margin-top:12px;"${xlLS(XL_WR)&&XL.state==="relogin"?" open":""}><summary style="cursor:pointer;font-size:13px;font-weight:600;">💻 Perangkat penulis Excel</summary><div style="margin-top:8px;">${xlDeviceHtml()}</div></details>`:""}</div>`;
@@ -15727,7 +15798,7 @@ function renderAdmin(){
           <input type="color" value="${xlEsc(c)}" title="Warna model di peta stall" data-m="${m}" onchange="modelSetColor(this)" style="width:42px;height:34px;padding:2px;border-radius:8px;flex:none;">
           <span style="background:${c};color:${slotFg(c)};border-radius:8px;padding:6px 12px;font-weight:900;min-width:86px;text-align:center;">${m}</span>
           <span style="font-size:12px;color:var(--text-dim);">${cnt[mdl]||0} unit di stall</span>
-          <button class="btn-danger btn btn-sm" style="width:auto;margin-left:auto;" onclick="deleteModel('${m}')">Hapus</button>
+          ${typeof mdlFotoBtn==="function"?mdlFotoBtn(mdl):""}<button class="btn-danger btn btn-sm" style="width:auto;margin-left:auto;" onclick="deleteModel('${m}')">Hapus</button>
         </div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;"><span style="font-size:12px;min-width:62px;">Kode VIN</span>
           <input type="text" class="mono" value="${xlEsc((cfg.vin_codes||[]).join(", "))}" data-m="${m}" style="flex:1;min-width:0;text-transform:uppercase;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--panel2);font-size:14px;" onkeydown="if(event.key==='Enter')modelSaveCodes(this)">
@@ -21280,6 +21351,20 @@ function rciSharedRole(force){
   }catch(e){}
 }
 setTimeout(()=>rciSharedRole(), 9500); setInterval(()=>rciSharedRole(), 30000);
+/* 5 Des 2026: akun bersama "user" juga punya menu Security (dicatat sebagai akun sungguhan, tampil di Admin › Users; sekali saja) */
+function secSharedRole(force){
+  try{
+    if(!force && !(typeof FBS!=="undefined" && FBS.enabled && FBS.ready && FBS.authed)) return;
+    if(DB.get().secShared==="v1" || isViewer()) return;
+    DB.set(d=>{
+      if(d.secShared==="v1") return;
+      const sh=(d.users||[]).filter(x=>x && String(x.username).toLowerCase()===PW_SHARED_USER);
+      if(sh.length && !sh.some(x=>x.role==="security")){ const src=sh.find(x=>x.role==="admin")||sh[0]; d.users.push({username:src.username, name:"Security Gate", password:src.password, role:"security"}); }
+      d.secShared="v1";
+    });
+  }catch(e){}
+}
+setTimeout(()=>secSharedRole(), 10000); setInterval(()=>secSharedRole(), 30000);
 
 /* ===== PDI ARDUINO — pintu sticker lewat Web Serial (Chrome / Edge di PC) =====
    Tampilan & isi "⚙ Pengaturan Arduino" disamakan dengan Toyota PDI v51.
@@ -22227,6 +22312,832 @@ function pdiTlsbSetupOpen(){
       <div style="font-size:12px;">Status sekarang: ${pdiTlsbReady()?`<b style="color:var(--green,#16a34a);">● tersambung</b>`:pdiTlsbOn()?`<b style="color:#b45309;">tersambung, tapi PDI Completion belum terbuka</b>`:`<b style="color:var(--red,#dc2626);">belum tersambung</b>`}</div></div>`);
 }
 /* ===== END PDI ===== */
+
+</script>
+<script>
+/* =====================================================================================================
+   SECURITY GATE KELUAR (5 Des 2026, permintaan Khairul)
+   • Role "security" (1 akun dipakai bergantian): setelah login WAJIB isi nama petugas jaga; bisa ganti petugas / keluar kapan saja.
+     Saat pergantian shift (07.00 / 20.01) nama ditanyakan lagi.
+   • Scan QR surat jalan (No. SJKB) → plat, driver, LP, tujuan, berlaku s/d + gambar CC dengan foto unit berwarna sesuai surat jalan.
+     Urutan: no. 1 rak atas paling depan, no. 4 tepat di bawahnya (di atas roda kepala). Klik unit → no. rangka, model, kode warna, warna → OK / NG.
+   • Unit tanpa warna di surat jalan (Batam: surat jalan kertas) → warna dipilih petugas (tercatat "diisi petugas").
+   • Hasil tersimpan di /radar/gateLog (±2 hari). Delivery melihat Lolos / NG, menandai "sudah diperbaiki" → cek ulang.
+   • Rekap akhir shift: tabel per model (baris 0 disembunyikan) → gambar PNG & Excel.
+   Foto unit: folder unit/ di samping index.html (model bawaan) + foto tambahan dari Admin (radar_foto/_models). Pewarnaan dihitung di HP.
+===================================================================================================== */
+const GATE_KEEP_MS=2*86400000;
+const UNIT_DIR="unit/";
+const UNIT_IMG={
+  AGYA:  {f:"agya",   orig:"RED",       roof:1, tone2:1, len:3.76},
+  CALYA: {f:"calya",  orig:"BRONZE",    len:4.11},
+  AVANZA:{f:"avanza", orig:"SILVER",    len:4.395},
+  RAIZE: {f:"raize",  orig:"TURQUOISE", roof:1, tone2:1, len:4.03},
+  RUSH:  {f:"rush",   orig:"WHITE",     len:4.435, boost:1.9}
+};
+/* pilihan warna saat diisi petugas (daftar warna resmi per model) */
+const SEC_COLORS={
+  AGYA:["WHITE","BLACK","SILVER METALLIC","GREY METALLIC","RED","YELLOW","ORANGE METALLIC","BLACK – WHITE","BLACK – RED"],
+  CALYA:["WHITE","BLACK","GREY METALLIC","BRONZE MICA METALLIC","SILVER METALLIC","RED","ORANGE METALLIC"],
+  AVANZA:["WHITE","BLACK METALLIC","SILVER MICA METALLIC","GRAY METALLIC","PURPLISH SILVER"],
+  RAIZE:["WHITE","BLACK","RED","SILVER METALLIC","GREY METALLIC","TURQUOISE MM","YELLOW SE","BLACK – WHITE","BLACK – RED","BLACK – SILVER METALLIC","BLACK – TURQUOISE MM","BLACK – YELLOW SE"],
+  RUSH:["WHITE","BLACK MICA METALLIC","SILVER MICA METALLIC","DARK RED MICA METALLIC","BRONZE MICA METALLIC"]
+};
+const SEC_RCP={WHITE:{n:[0.90,0.45,1.0]}, BLACK:{n:[0.10,1.6,0.35]}, SILVER:{n:[0.70,0.75,1.0]}, PSILVER:{n:[0.64,0.8,1.0],tint:[1,0.965,1.035]}, GRAY:{n:[0.40,0.95,0.9]},
+  RED:{c:[150,18,30,1.0]}, DRED:{c:[112,16,26,1.0]}, YELLOW:{c:[236,186,18,0.9]}, ORANGE:{c:[226,100,22,0.95]}, TURQUOISE:{c:[1,89,121,1.0]},
+  BLUE:{c:[30,70,150,1.0]}, GREEN:{c:[40,110,70,1.0]}, BRONZE:{c:[112,86,58,0.95]}};
+const SEC_SW={WHITE:"#f4f4f2",BLACK:"#1a1a1a",SILVER:"#c4c7cb",PSILVER:"#c7c1d0",GRAY:"#7a7d81",RED:"#a01020",DRED:"#70101a",YELLOW:"#e8b912",ORANGE:"#e06a1a",TURQUOISE:"#0b6f8c",BLUE:"#1f4e9c",GREEN:"#2d6e46",BRONZE:"#6b5440"};
+const SEC_NG_WHY=["Unit tidak ada","Warna beda","No. rangka beda","Model beda","Unit rusak / lecet","Lainnya"];
+const SEC_MN={AGYA:"Agya",CALYA:"Calya",AVANZA:"Avanza",RAIZE:"Raize",RUSH:"Rush",VELOZ:"Veloz"};
+
+/* ---------- warna: teks surat jalan → kunci warna ---------- */
+function secColorKey(t){
+  t=String(t||"").toUpperCase().replace(/^[A-Z0-9]{3}\s*-\s*/,"").replace(/\bM\.\s*M\.?/g,"MICA METALLIC").replace(/\s+/g," ").trim();
+  const two=/TWO\s*TONE|\bROOF\b/.test(t) || /BLACK\s*[–\-\/]\s*[A-Z]/.test(t) || /[A-Z]\s*[–\-\/]\s*BLACK\b/.test(t);
+  let body=t; if(two) body=t.replace(/BLACK\s*[–\-\/]\s*/,"").replace(/\s*[–\-\/]\s*BLACK\b/,"").replace(/TWO\s*TONE|\bROOF\b/g,"");
+  const K=[["PURPLISH","PSILVER"],["DARK RED","DRED"],["MAROON","DRED"],["TURQUOISE","TURQUOISE"],["TOSCA","TURQUOISE"],["BRONZE","BRONZE"],["BROWN","BRONZE"],["COKLAT","BRONZE"],
+    ["SILVER","SILVER"],["PERAK","SILVER"],["GRAY","GRAY"],["GREY","GRAY"],["ABU","GRAY"],["WHITE","WHITE"],["PUTIH","WHITE"],["BLACK","BLACK"],["HITAM","BLACK"],
+    ["RED","RED"],["MERAH","RED"],["YELLOW","YELLOW"],["KUNING","YELLOW"],["ORANGE","ORANGE"],["ORANYE","ORANGE"],["BLUE","BLUE"],["BIRU","BLUE"],["GREEN","GREEN"],["HIJAU","GREEN"]];
+  const k=(K.find(x=>body.indexOf(x[0])>=0)||[])[1]||"";
+  return {k, two:!!(two && k && k!=="BLACK")};
+}
+function secSplitWr(w){ w=String(w||"").trim(); const m=w.match(/^([A-Z0-9]{3})\s*-\s*(.+)$/i); return m?{kc:m[1].toUpperCase(), nm:m[2].trim()}:{kc:"", nm:w}; }
+
+/* ---------- foto unit & pewarnaan ---------- */
+let _secCustom=null, _secCustomTs=0;
+function secCustomLoad(force){
+  try{
+    if(!force && _secCustom && Date.now()-_secCustomTs<6*3600000) return;
+    if(!_secCustom){ try{ const c=JSON.parse(localStorage.getItem("radar_secmodels")||"null"); if(c && c.m) _secCustom=c.m; }catch(e){} }
+    if(!(FBS && FBS.db && FBS.authed)) return;
+    _secCustomTs=Date.now();
+    FBS.db.ref("radar_foto/_models").once("value").then(s=>{ const v=s.val()||{}; _secCustom=v;
+      try{ localStorage.setItem("radar_secmodels", JSON.stringify({ts:Date.now(), m:v})); }catch(e){}
+      Object.keys(_uimg).forEach(k=>{ if(v[k.split("|")[0]]) delete _uimg[k]; }); }).catch(()=>{});
+  }catch(e){}
+}
+function secUnitMeta(mk){
+  const c=_secCustom && _secCustom[mk];
+  if(c && c.img && c.mask) return {src:c.img, mask:c.mask, roofSrc:c.roof||"", orig:c.orig||"", len:+c.len||4.2, roof:!!c.roof, tone2:!!c.tone2, boost:+c.boost||1};
+  const u=UNIT_IMG[mk]; if(!u) return null;
+  return {src:UNIT_DIR+u.f+".webp", mask:UNIT_DIR+u.f+"_m.png", roofSrc:u.roof?UNIT_DIR+u.f+"_r.png":"", orig:u.orig, len:u.len, roof:!!u.roof, tone2:!!u.tone2, boost:u.boost||1};
+}
+const _uimg={}, _uimgP={};
+function secImgLoad(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error("gagal muat "+String(src).slice(0,40))); im.src=src; }); }
+function secMedian(V, M, n){ const h=new Uint32Array(256); let c=0; for(let i=0;i<n;i++){ if(M[i*4]>128){ h[Math.min(255,(V[i]*255)|0)]++; c++; } } if(!c) return 0.5; let a=0; for(let b=0;b<256;b++){ a+=h[b]; if(a>=c/2) return Math.max(0.03,(b+0.5)/255); } return 0.5; }
+function secShade(r, V, med){
+  let sh=V/med; if(sh>1) sh=1+Math.log(sh);
+  if(r.n){ const L0=r.n[0], ct=r.n[1], hi=r.n[2]; const L=Math.min(1,Math.max(0,L0*(1+(sh-1)*ct))), sp=Math.min(1,Math.max(0,(sh-1.25)*hi)), o=L*(1-sp)+sp, t=r.tint||[1,1,1];
+    return [Math.min(1,o*t[0]), Math.min(1,o*t[1]), Math.min(1,o*t[2])]; }
+  const ct=r.c[3], f=Math.min(1.8,Math.max(0,1+(sh-1)*ct)), sp=Math.min(0.8,Math.max(0,(sh-1.3)*1.2));
+  return [r.c[0]/255, r.c[1]/255, r.c[2]/255].map(t=>Math.min(1, t*f*(1-sp)+sp));
+}
+function secPicKey(mk, wr){ const ck=secColorKey(wr); return mk+"|"+ck.k+"|"+(ck.two?1:0); }
+function secPicCached(mk, wr){ const k=secPicKey(mk,wr); return _uimg[k]; }
+function secUnitPic(mk, wr){
+  const meta=secUnitMeta(mk); if(!meta) return Promise.resolve("");
+  const ck=secColorKey(wr), key=secPicKey(mk, wr);
+  if(_uimg[key]!==undefined) return Promise.resolve(_uimg[key]);
+  if(_uimgP[key]) return _uimgP[key];
+  _uimgP[key]=(async()=>{
+    try{
+      if(!ck.k){ _uimg[key]=""; return ""; }
+      const orig=ck.k===meta.orig;
+      if(orig && (ck.two ? meta.tone2 : !meta.tone2)){ _uimg[key]=meta.src; return meta.src; }   /* warna foto aslinya: dipakai apa adanya */
+      const ims=await Promise.all([secImgLoad(meta.src), secImgLoad(meta.mask), meta.roofSrc?secImgLoad(meta.roofSrc).catch(()=>null):Promise.resolve(null)]);
+      const im=ims[0], W=im.naturalWidth, H=im.naturalHeight, n=W*H;
+      const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const cx=cv.getContext("2d",{willReadFrequently:true});
+      const rd=img=>{ cx.clearRect(0,0,W,H); cx.drawImage(img,0,0,W,H); return cx.getImageData(0,0,W,H).data; };
+      const M=rd(ims[1]), R=ims[2]?rd(ims[2]):null;
+      cx.clearRect(0,0,W,H); cx.drawImage(im,0,0,W,H); const id=cx.getImageData(0,0,W,H), P=id.data;
+      const V=new Float32Array(n); for(let i=0;i<n;i++){ const o=i*4; V[i]=Math.max(P[o],P[o+1],P[o+2])/255; }
+      const med=secMedian(V,M,n), boost=meta.boost||1, rcp=SEC_RCP[ck.k];
+      if(!orig){
+        for(let i=0;i<n;i++){ const a=M[i*4]/255; if(a<0.02) continue; const o=i*4;
+          let v=V[i]; if(boost!==1) v=Math.min(1,Math.max(0,med+(v-med)*boost));
+          const c=secShade(rcp, v, med);
+          P[o]=Math.round(P[o]*(1-a)+c[0]*255*a); P[o+1]=Math.round(P[o+1]*(1-a)+c[1]*255*a); P[o+2]=Math.round(P[o+2]*(1-a)+c[2]*255*a); }
+      }
+      if(meta.roof && R && !ck.two){   /* satu warna: atap ikut warna bodi */
+        let rr=rcp;
+        if(orig){ let s=[0,0,0], k=0; for(let i=0;i<n;i++){ if(M[i*4]>200 && Math.abs(V[i]-med)<0.03){ const o=i*4; s[0]+=P[o]; s[1]+=P[o+1]; s[2]+=P[o+2]; k++; } }
+          rr={c:k?[s[0]/k, s[1]/k, s[2]/k, 1.0]:[128,128,128,1.0]}; }
+        const mrv=secMedian(V,R,n);
+        for(let i=0;i<n;i++){ const a=R[i*4]/255; if(a<0.02) continue; const o=i*4;
+          const vr=Math.min(1,Math.max(0,med*(1.08+(V[i]-mrv)*1.2))), c=secShade(rr, vr, med);
+          P[o]=Math.round(P[o]*(1-a)+c[0]*255*a); P[o+1]=Math.round(P[o+1]*(1-a)+c[1]*255*a); P[o+2]=Math.round(P[o+2]*(1-a)+c[2]*255*a); }
+      }
+      cx.putImageData(id,0,0);
+      const url=await new Promise(res=>{ try{ cv.toBlob(b=>res(b?URL.createObjectURL(b):cv.toDataURL("image/png")), "image/webp", 0.88); }catch(e){ res(cv.toDataURL("image/png")); } });
+      _uimg[key]=url; return url;
+    }catch(e){ _uimg[key]=""; return ""; }
+    finally{ delete _uimgP[key]; }
+  })();
+  return _uimgP[key];
+}
+let _secPicT=0;
+function secPicWant(mk, wr){   /* dipakai saat menggambar: kalau belum ada, dihitung lalu layar diperbarui */
+  const c=secPicCached(mk, wr); if(c!==undefined) return c;
+  secUnitPic(mk, wr).then(()=>{ clearTimeout(_secPicT); _secPicT=setTimeout(()=>{ try{ if(currentUser && /^sec/.test(activeTab||"")) render(); const ov=document.getElementById("secUnitImg"); if(ov && ov.dataset.k===secPicKey(mk,wr)) secUnitImgSet(ov, mk, wr); }catch(e){} }, 60); });
+  return null;
+}
+function secUnitImgSet(el, mk, wr){
+  const meta=secUnitMeta(mk), c=secPicCached(mk, wr);
+  if(c){ el.src=c; el.classList.remove("pend"); }
+  else if(meta){ el.src=meta.src; el.classList.add("pend"); }
+}
+
+/* ---------- operator (nama petugas jaga) ---------- */
+function secShiftKey(ts){ ts=ts||Date.now(); const pd=prodDayStart(ts); return mfDateStr(pd)+"|"+(ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000 ? "D":"N"); }
+function secShiftLabel(ts){ ts=ts||Date.now(); const pd=prodDayStart(ts); return ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000 ? "Day" : "Night"; }
+function secOp(){ try{ const s=getSession()||{}; return (s.secOp && s.secOpSh===secShiftKey()) ? s.secOp : ""; }catch(e){ return ""; } }
+function secOpSave(n){ try{ const s=getSession(); if(!s) return; s.secOp=n; s.secOpSh=secShiftKey(); localStorage.setItem(SESS_KEY, JSON.stringify(s)); }catch(e){} }
+function secPastNames(){ try{ return JSON.parse(localStorage.getItem("radar_secnames")||"[]"); }catch(e){ return []; } }
+function isSecurity(){ return !!(currentUser && currentUser.role==="security"); }
+function secAfterEnter(){
+  if(!isSecurity()) { secGateClose(); return; }
+  secCss(); secCustomLoad();
+  secHeaderName();
+  if(!secOp()) secGateOpen();
+}
+function secOnLogout(){ secGateClose(); secCamStop(); _secCur=null; }
+function secHeaderName(){ try{ if(!isSecurity()) return; const op=secOp(), el=document.getElementById("curUserName"), r=document.getElementById("curUserRole"); if(el) el.textContent=op?op:(currentUser.name||"Security"); if(r) r.textContent="SECURITY · "+secShiftLabel().toUpperCase(); }catch(e){} }
+function secGateOpen(){
+  secCss(); secGateClose();
+  const past=secPastNames(), sh=secShiftLabel();
+  const el=document.createElement("div"); el.id="secGate"; el.className="sec-gate";
+  el.innerHTML=`<div class="sec-gbox" role="dialog" aria-modal="true" aria-labelledby="secGT">
+    <div class="sec-glogo">🛡️ RADAR · Security</div>
+    <h2 id="secGT">Siapa yang jaga gate sekarang?</h2>
+    <p>Akun security dipakai bersama. Nama ini dicatat di setiap hasil cek unit. Shift <b>${sh}</b>.</p>
+    <label for="secGName">Nama petugas jaga</label>
+    <input id="secGName" list="secGPast" autocomplete="off" placeholder="Nama lengkap" maxlength="40">
+    <datalist id="secGPast">${past.map(n=>`<option value="${escH(n)}">`).join("")}</datalist>
+    <div class="sec-gerr" id="secGErr">Isi nama petugas dulu (minimal 3 huruf).</div>
+    <button type="button" class="btn btn-primary sec-gbtn" onclick="secGateGo()">Mulai jaga</button>
+    <button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="secGateClose();doLogout()">⎋ Keluar (logout)</button>
+  </div>`;
+  document.body.appendChild(el);
+  const inp=document.getElementById("secGName");
+  inp.addEventListener("keydown", e=>{ if(e.key==="Enter") secGateGo(); });
+  inp.addEventListener("input", ()=>{ document.getElementById("secGErr").style.display="none"; });
+  setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 80);
+}
+function secGateClose(){ const g=document.getElementById("secGate"); if(g) g.remove(); }
+function secGateGo(){
+  const inp=document.getElementById("secGName"); if(!inp) return;
+  const v=String(inp.value||"").trim().toUpperCase().replace(/\s+/g," ");
+  if(v.length<3 || !/[A-Z]/.test(v)){ document.getElementById("secGErr").style.display="block"; inp.focus(); return; }
+  secOpSave(v);
+  try{ const p=secPastNames().filter(x=>x!==v); p.unshift(v); localStorage.setItem("radar_secnames", JSON.stringify(p.slice(0,10))); }catch(e){}
+  secGateClose(); secHeaderName(); render();
+}
+function secGanti(){ if(_secCur && _secCur.dirty && !confirm("Pengecekan CC yang sedang dibuka belum selesai. Ganti petugas sekarang?")) return; _secCur=null; secOpSave(""); secGateOpen(); }
+/* pergantian shift: nama ditanya ulang */
+setInterval(()=>{ try{ if(isSecurity() && !secOp() && !document.getElementById("secGate")) secGateOpen(); }catch(e){} }, 20000);
+
+/* ---------- data surat jalan dari ILS ---------- */
+function secNormSk(v){ return String(v||"").toUpperCase().replace(/\s+/g,""); }
+function secIlsList(d){ return (d.ils||[]).filter(b=>b && (b.sjkb || b.sj)); }
+function secFindIls(d, sk){
+  const k=secNormSk(sk); if(!k) return null;
+  const L=secIlsList(d);
+  return L.filter(b=>secNormSk(b.sjkb)===k).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]
+    || (k.length>=6 ? L.filter(b=>b.sjkb && secNormSk(b.sjkb).endsWith(k)).sort((a,b)=>(b.ts||0)-(a.ts||0))[0] : null) || null;
+}
+function secIsBtm(b){ if(!b) return false; if(b.batam || /PATIMBAN/i.test(b.sjTuj||"")) return true; const cb=b.sjCab||{}; return Object.values(cb).some(x=>/\(BATAM\)|\bBATAM\b/i.test(String(x||""))); }
+function secUnitsOf(d, b){
+  const U=(b.units||[]).filter(u=>u && u.frame), sj=b.sjU||{};
+  const arr=U.map((u,i)=>{ const f=String(u.frame).toUpperCase(), x=sj[f]||{}, mk=String(detectModel(f, d.models)||u.model||"").toUpperCase();
+    const sp=secSplitWr(x.w||""); return {f, mk, md:x.m||u.model||mk, kc:sp.kc, wr:x.w?sp.nm:"", n:+x.n||0, i}; });
+  arr.sort((a,b)=>((a.n||99)-(b.n||99))||(a.i-b.i));
+  return arr;
+}
+function secValidInfo(b){
+  if(!b || !b.sjVal) return null;
+  const m=String(b.sjVal).match(/^(\d{1,2}):(\d{2})$/); if(!m) return null;
+  const base=new Date(b.sjAt || b.tlsTs || b.ts || Date.now()); const v=new Date(base); v.setHours(+m[1], +m[2], 0, 0);
+  if(b.sjAt && v.getTime() < b.sjAt-60000) v.setDate(v.getDate()+1);
+  return {ts:v.getTime(), txt:m[1].padStart(2,"0")+"."+m[2], lewat:Date.now()>v.getTime()};
+}
+function gateLogOf(d){ return Array.isArray(d.gateLog)?d.gateLog.filter(Boolean):[]; }
+function gateLastBySk(d){ const o={}; gateLogOf(d).forEach(e=>{ const k=secNormSk(e.sk)||("ILS"+e.il); if(!o[k] || (e.ts||0)>(o[k].ts||0)) o[k]=e; }); return o; }
+function gateStatusOfIls(d, b, last){ last=last||gateLastBySk(d); const k=secNormSk(b.sjkb)||("ILS"+b.id); return last[k]||null; }
+
+/* ---------- state pengecekan ---------- */
+let _secCur=null;   /* {sk, il, plat, drv, lp, vnd, tuj, bt, val, units:[...], res:{}, sob, dirty, saved, recheckOf} */
+let _secMsg="";
+function secOpen(sk, silent){
+  const d=DB.get(), b=secFindIls(d, sk);
+  if(!b){ _secMsg=`Surat jalan <b>${escH(sk)}</b> tidak ditemukan di RADAR. Pastikan Delivery sudah menyimpan PDF surat jalan (reguler) atau sudah muat Batam di RADAR, lalu scan lagi.`; if(!silent){ try{ RSnd.err(); }catch(e){} } _secCur=null; activeTab="secscan"; render(); return; }
+  _secMsg="";
+  const last=gateStatusOfIls(d, b);
+  _secCur={sk:b.sjkb||"", il:b.id, plat:b.ccPlat||b.sjPol||"", drv:(b.drvName||b.sjDrv||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:b.sjVnd||"", tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b),
+    val:secValidInfo(b), units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:b.sjAt||0, out:b.outTs||0};
+  try{ navigator.vibrate && navigator.vibrate(100); }catch(e){}
+  try{ RSnd.ok && RSnd.ok(); }catch(e){}
+  activeTab="secscan"; document.querySelectorAll(".tabbtn").forEach(x=>x.classList.toggle("active", x.dataset.tab==="secscan"));
+  render(); setTimeout(()=>{ try{ const e=document.getElementById("secCheck"); if(e) e.scrollIntoView({behavior:"smooth", block:"start"}); }catch(_){} }, 60);
+}
+function secOpenId(id){ const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b) return; if(b.sjkb){ secOpen(b.sjkb); return; }
+  const d=DB.get(); _secMsg=""; const last=gateStatusOfIls(d,b);
+  _secCur={sk:"", il:b.id, plat:b.ccPlat||"", drv:(b.drvName||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:"", tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b), val:null, units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:0, out:b.outTs||0};
+  activeTab="secscan"; render(); }
+function secClose(){ if(_secCur && _secCur.dirty && !_secCur.saved && !confirm("Pengecekan belum selesai. Tutup dan buang hasil cek ini?")) return; _secCur=null; render(); }
+function secManual(){ const v=(document.getElementById("secSkIn")||{}).value||""; if(String(v).trim().length<4){ _secMsg="Ketik No. SJKB (minimal 4 karakter terakhir)."; render(); return; } secOpen(v.trim()); }
+
+/* ---------- kamera scan QR surat jalan ---------- */
+let _secCam=null, _secCamBusy=false, _secCamDet=null, _secCamOn=false, _secCamCb=null, _secCamCan=null;
+const SEC_SK_RE=/^[A-Z0-9]{3,}\/\d{8}\/\d{3,6}\/[A-Z0-9]+$/, SEC_SK_FIND=/[A-Z0-9]{3,}\/\d{8}\/\d{3,6}\/[A-Z0-9]+/;
+async function secCamStart(onCode, boxId){
+  secCamStop(); _secCamCb=onCode; _secCamOn=true;
+  const box=document.getElementById(boxId||"secCamBox"); if(!box) return;
+  box.innerHTML=`<div class="sec-cam"><video id="secCamV" playsinline muted></video><span class="sec-camline"></span><div class="sec-camst" id="secCamSt">Arahkan kamera ke QR surat jalan…</div></div><button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="secCamStop();render()">✕ Tutup kamera</button>`;
+  try{ if("BarcodeDetector" in window && !_secCamDet) _secCamDet=new BarcodeDetector({formats:["qr_code"]}); }catch(e){ _secCamDet=null; }
+  try{ ensureJsQR(); }catch(e){}
+  try{
+    _secCam=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment", width:{ideal:1280}, height:{ideal:720}}, audio:false});
+    const v=document.getElementById("secCamV"); if(!v){ secCamStop(); return; }
+    v.srcObject=_secCam; await v.play().catch(()=>{});
+    requestAnimationFrame(secCamLoop);
+  }catch(e){ const st=document.getElementById("secCamSt"); if(st) st.textContent="Kamera tidak bisa dibuka ("+(e.message||e)+"). Ketik No. SJKB di kotak bawah."; _secCamOn=false; }
+}
+function secCamStop(){ _secCamOn=false; try{ if(_secCam) _secCam.getTracks().forEach(t=>t.stop()); }catch(e){} _secCam=null; }
+async function secCamDecode(v){
+  const out=[];
+  if(_secCamDet){ try{ const r=await _secCamDet.detect(v); (r||[]).forEach(x=>{ if(x && x.rawValue) out.push(String(x.rawValue).trim()); }); }catch(e){} }
+  if(!out.length && typeof jsQR==="function"){
+    const w=v.videoWidth, h=v.videoHeight; if(w && h){ const sc=Math.min(1, 960/Math.max(w,h)); _secCamCan=_secCamCan||document.createElement("canvas");
+      _secCamCan.width=Math.round(w*sc); _secCamCan.height=Math.round(h*sc); const x=_secCamCan.getContext("2d",{willReadFrequently:true}); x.drawImage(v,0,0,_secCamCan.width,_secCamCan.height);
+      const im=x.getImageData(0,0,_secCamCan.width,_secCamCan.height); const c=jsQR(im.data, im.width, im.height, {inversionAttempts:"attemptBoth"}); if(c && c.data) out.push(String(c.data).trim()); } }
+  return out;
+}
+async function secCamLoop(){
+  if(!_secCamOn) return;
+  const v=document.getElementById("secCamV"); if(!v){ secCamStop(); return; }
+  if(!_secCamBusy && v.readyState>=2){ _secCamBusy=true;
+    try{ const codes=await secCamDecode(v); for(const c of codes){ if(_secCamCb && _secCamCb(c)===true) break; } }catch(e){}
+    _secCamBusy=false; }
+  if(_secCamOn) setTimeout(()=>requestAnimationFrame(secCamLoop), 120);
+}
+function secScanStart(){
+  secCamStart(code=>{ const t=String(code||"").toUpperCase().replace(/\s+/g,""), mk=t.match(SEC_SK_FIND);
+    if(mk){ secCamStop(); secOpen(mk[0]); return true; }
+    const st=document.getElementById("secCamSt"); if(st) st.textContent=/^[A-Z0-9]{17}$/.test(t)?"Itu QR no. rangka. Arahkan ke QR BESAR No. SJKB.":"Bukan QR surat jalan.";
+    return false; }, "secCamBox");
+}
+
+/* ---------- popup unit ---------- */
+function secUnitWr(i){ const c=_secCur, u=c&&c.units[i]; if(!u) return ""; const r=c.res[i]||{}; return u.wr || r.wr || ""; }
+function secOpenUnit(i){
+  const c=_secCur; if(!c || !c.units[i]) return; const u=c.units[i], r=c.res[i]||{}, wr=secUnitWr(i), need=!u.wr;
+  const pos=secPosName(i, c.units.length), ck=secColorKey(wr), pk=secPicKey(u.mk, wr);
+  const opts=SEC_COLORS[u.mk]||Object.keys(SEC_RCP).map(k=>k==="PSILVER"?"PURPLISH SILVER":k==="DRED"?"DARK RED":k==="GRAY"?"GREY":k);
+  const fr=escH(u.f.slice(0,-6))+`<b style="color:var(--red);">${escH(u.f.slice(-6))}</b>`;
+  showModal(`<div class="sec-pop">
+    <h3 style="margin:0 28px 6px 0;">Unit ${i+1} · ${escH(pos)}</h3>
+    <div class="sec-photo"><img id="secUnitImg" data-k="${escH(pk)}" alt="Foto unit ${escH(SEC_MN[u.mk]||u.mk)}"></div>
+    <table class="sec-kv">
+      <tr><td>No. rangka</td><td class="mono">${fr}</td></tr>
+      <tr><td>Model</td><td>${escH(u.md||u.mk||"-")}</td></tr>
+      <tr><td>Kode warna</td><td class="mono">${escH(u.kc||"—")}</td></tr>
+      <tr><td>Warna</td><td>${wr?`<span class="sec-sw" style="background:${SEC_SW[ck.k]||"#999"}"></span>${escH(wr)}${need?` <small style="color:var(--text-dim);font-weight:600;">(diisi petugas)</small>`:""}`:`<span style="color:var(--red);">belum diisi</span>`}</td></tr>
+    </table>
+    ${need?`<div class="sec-pw"><b>Warna unit ${c.bt?"Batam":""} · isi sesuai tulisan di surat jalan</b>
+      <div class="sec-chips">${opts.map((o,k)=>`<button type="button" class="sec-chip ${r.wr===o?"on":""}" onclick="secPickWr(${i},${k})"><span class="sec-sw" style="background:${SEC_SW[secColorKey(o).k]||"#999"}"></span>${escH(o)}</button>`).join("")}</div>
+      <div style="display:flex;gap:6px;margin-top:6px;"><input id="secWrOther" class="sec-in" placeholder="Warna lain (ketik)" style="flex:1;" value="${r.wr && opts.indexOf(r.wr)<0?escH(r.wr):""}"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="secPickWrOther(${i})">Pakai</button></div>
+      <div class="sec-err" id="secWrErr">Pilih warna dulu sesuai surat jalan kertas.</div></div>`:""}
+    <div class="sec-acts" id="secActs"><button type="button" class="btn sec-ng" onclick="secNgStart(${i})">✕ NG</button><button type="button" class="btn sec-ok" onclick="secSetOk(${i})">✓ OK</button></div>
+    <div id="secWhy" style="display:none;margin-top:10px;"><b>Alasan NG</b><div class="sec-chips">${SEC_NG_WHY.map((w,k)=>`<button type="button" class="sec-chip" data-w="${k}" onclick="secNgPick(${k})">${escH(w)}</button>`).join("")}</div>
+      <input id="secWhyTx" class="sec-in" placeholder="Keterangan (boleh kosong)" style="margin-top:6px;">
+      <div class="sec-err" id="secWhyErr">Pilih alasan dulu.</div>
+      <button type="button" class="btn sec-ngfill" onclick="secNgSave(${i})">Simpan NG</button></div>
+  </div>`);
+  const img=document.getElementById("secUnitImg"); if(img){ secUnitImgSet(img, u.mk, wr); if(secPicCached(u.mk, wr)===undefined) secPicWant(u.mk, wr); if(!ck.k) img.classList.add("pend"); }
+}
+let _secNgPick=-1;
+function secPickWr(i,k){ const c=_secCur, u=c&&c.units[i]; if(!u) return; const opts=SEC_COLORS[u.mk]||[]; const v=opts[k]; if(!v) return; c.res[i]=Object.assign({}, c.res[i]||{}, {wr:v}); c.dirty=true; secOpenUnit(i); }
+function secPickWrOther(i){ const c=_secCur; const v=String((document.getElementById("secWrOther")||{}).value||"").trim().toUpperCase(); if(v.length<3){ alert("Ketik nama warnanya."); return; } c.res[i]=Object.assign({}, c.res[i]||{}, {wr:v}); c.dirty=true; secOpenUnit(i); }
+function secSetOk(i){
+  const c=_secCur, u=c&&c.units[i]; if(!u) return;
+  if(!u.wr && !(c.res[i]||{}).wr){ const e=document.getElementById("secWrErr"); if(e) e.style.display="block"; return; }
+  c.res[i]=Object.assign({}, c.res[i]||{}, {r:"ok"}); delete c.res[i].why; c.dirty=true; closeModal(); secMaybeSave(); render();
+}
+function secNgStart(){ _secNgPick=-1; const a=document.getElementById("secActs"), w=document.getElementById("secWhy"); if(a) a.style.display="none"; if(w) w.style.display="block"; }
+function secNgPick(k){ _secNgPick=k; document.querySelectorAll("#secWhy .sec-chip").forEach(b=>b.classList.toggle("on", +b.dataset.w===k)); const e=document.getElementById("secWhyErr"); if(e) e.style.display="none"; }
+function secNgSave(i){
+  const c=_secCur; if(!c) return; if(_secNgPick<0){ const e=document.getElementById("secWhyErr"); if(e) e.style.display="block"; return; }
+  const tx=String((document.getElementById("secWhyTx")||{}).value||"").trim();
+  c.res[i]=Object.assign({}, c.res[i]||{}, {r:"ng", why:SEC_NG_WHY[_secNgPick]+(tx?" · "+tx.slice(0,80):"")}); c.dirty=true; closeModal(); secMaybeSave(); render();
+}
+function secMaybeSave(){
+  const c=_secCur; if(!c || c.saved) return;
+  if(!c.units.length || c.units.some((u,i)=>!(c.res[i]||{}).r)) return;
+  const op=secOp(); if(!op){ secGateOpen(); return; }
+  const now=Date.now(), ng=c.units.filter((u,i)=>c.res[i].r==="ng").length;
+  const e={id:now+"-"+Math.random().toString(36).slice(2,6), ts:now, sk:c.sk, il:c.il, pl:c.plat, dr:c.drv, lp:c.lp, vd:c.vnd, tj:c.tuj, bt:!!c.bt, op, u:(currentUser&&currentUser.username)||"", dv:devCode(),
+    res:ng?"ng":"ok", sob:c.bt?!!c.sob:undefined, sh:secShiftKey(now), prev:c.prev?c.prev.id:undefined,
+    units:c.units.map((u,i)=>{ const r=c.res[i]; const o={f:u.f, m:u.mk, md:String(u.md||"").slice(0,40), kc:u.kc||"", w:u.wr||r.wr||"", src:u.wr?"sj":"op", n:i+1, r:r.r}; if(r.why) o.why=r.why; return o; })};
+  Object.keys(e).forEach(k=>{ if(e[k]===undefined) delete e[k]; });
+  DB.set(d=>{
+    let L=Array.isArray(d.gateLog)?d.gateLog.filter(Boolean):[];
+    const cut=Date.now()-GATE_KEEP_MS; if(L.some(x=>(x.ts||0)<cut-6*3600000)) L=L.filter(x=>(x.ts||0)>=cut);   /* dipangkas sekaligus tiap ±6 jam */
+    L.push(e); d.gateLog=L;
+  });
+  c.saved=e; c.dirty=false;
+  try{ navigator.vibrate && navigator.vibrate(ng?[200,100,200]:150); }catch(x){}
+  try{ (ng?RSnd.err:RSnd.ok)&&(ng?RSnd.err():RSnd.ok()); }catch(x){}
+}
+function secSob(v){ if(_secCur){ _secCur.sob=!!v; _secCur.dirty=true; if(_secCur.saved){ const id=_secCur.saved.id; DB.set(d=>{ const x=gateLogOf(d).find(y=>y.id===id); if(x) x.sob=!!v; }); } } }
+
+/* ---------- gambar CC ---------- */
+function secPos(n){
+  if(n<=6) return [[775,148],[505,148],[232,148],[775,244],[505,259],[232,259]].slice(0,n).map(p=>({x:p[0], y:p[1], s:1}));
+  const top=Math.ceil(n/2), bot=n-top, P=[];
+  for(let i=0;i<top;i++) P.push({x:820-i*(640/Math.max(1,top-1)), y:148, s:0.78});
+  for(let i=0;i<bot;i++) P.push({x:i===0?790:(560-(i-1)*(380/Math.max(1,bot-2||1))), y:i===0?244:259, s:0.78});
+  return P;
+}
+function secPosName(i, n){
+  const top=n<=6?Math.min(3,n):Math.ceil(n/2), atas=i<top, k=atas?i:i-top, cnt=atas?top:n-top;
+  const where=k===0?"paling depan":(k===cnt-1?"paling belakang":"tengah");
+  return (atas?"rak atas":"rak bawah")+" · "+where+(!atas && k===0?" (di atas roda kepala)":"");
+}
+function secCcHtml(c){
+  const n=c.units.length, P=secPos(n);
+  const cars=c.units.map((u,i)=>{ const meta=secUnitMeta(u.mk), r=c.res[i]||{}, wr=secUnitWr(i), p=P[i]; if(!p) return "";
+    const len=(meta&&meta.len)||4.2, w=222*len/4.435*p.s, ar=2.3, h=w/ar;
+    const pic=secPicWant(u.mk, wr), unk=!secColorKey(wr).k;
+    const src=pic || (meta?meta.src:""), pend=!pic;
+    return `<button type="button" class="sec-car ${r.r||""}" onclick="secOpenUnit(${i})" style="left:${((p.x-w/2-110)/8.9).toFixed(2)}%;top:${((p.y-h+4)/3.3).toFixed(2)}%;width:${(w/8.9).toFixed(2)}%" aria-label="Unit ${i+1} ${escH(u.mk)} ${escH(wr||"warna belum diisi")}${r.r?" "+r.r.toUpperCase():""}">
+      ${src?`<img src="${escH(src)}" alt="" class="${pend?"pend":""}">`:`<span class="sec-noimg">${escH(SEC_MN[u.mk]||u.mk||"?")}</span>`}<span class="nb">${i+1}</span>${unk?`<span class="q">warna ?</span>`:""}</button>`; }).join("");
+  return `<div class="sec-ccwrap"><div class="sec-ccv">
+    <svg viewBox="110 0 890 330" preserveAspectRatio="none" aria-hidden="true"><g stroke="#8B9099" stroke-linecap="round">
+      <line x1="120" y1="152" x2="120" y2="262" stroke-width="7"/><line x1="365" y1="152" x2="365" y2="262" stroke-width="4"/><line x1="648" y1="152" x2="648" y2="262" stroke-width="7"/>
+      <line x1="116" y1="150" x2="892" y2="150" stroke-width="9"/><line x1="116" y1="263" x2="648" y2="263" stroke-width="11"/><line x1="648" y1="263" x2="668" y2="247" stroke-width="11"/><line x1="668" y1="247" x2="884" y2="247" stroke-width="9"/></g>
+      <g fill="#2B2F36" stroke="#5B616B" stroke-width="5"><circle cx="198" cy="290" r="29"/><circle cx="266" cy="290" r="29"/></g><g fill="#9AA0A8"><circle cx="198" cy="290" r="9"/><circle cx="266" cy="290" r="9"/></g></svg>
+    <img class="sec-head" src="${UNIT_DIR}head.webp" alt="" onerror="this.style.display='none'">
+    ${cars}</div>
+    <div class="sec-lst">${c.units.map((u,i)=>{ const r=c.res[i]||{}, wr=secUnitWr(i);
+      return `<button type="button" class="sec-li ${r.r||""}" onclick="secOpenUnit(${i})"><span class="nb">${i+1}</span><span class="tx"><b>${escH(SEC_MN[u.mk]||u.mk||"?")}${u.kc?" · "+escH(u.kc):""}</b><small>${wr?escH(wr.replace(" METALLIC"," MET.")):"warna: isi sesuai SJ"}</small></span>${r.r?`<b class="st">${r.r==="ok"?"✓ OK":"✕ NG"}</b>`:""}</button>`; }).join("")}</div>
+    <div class="sec-hint">No. 1 rak atas paling depan · no. ${c.units.length<=6?4:Math.ceil(c.units.length/2)+1} tepat di bawahnya · klik unit untuk cek</div></div>`;
+}
+
+/* ---------- halaman ---------- */
+function secPageHtml(tab){
+  secCss();
+  if(!isSecurity() && !(currentUser && currentUser.role==="admin")) return `<div class="card">Menu khusus Security.</div>`;
+  const op=secOp();
+  const top=`<div class="sec-opbar"><span>🛡️ Petugas: <b>${escH(op||"belum diisi")}</b> · Shift ${secShiftLabel()}</span><button type="button" class="btn btn-outline btn-sm" onclick="secGanti()">👤 Ganti petugas</button></div>`;
+  if(tab==="secout") return top+secOutHtml();
+  if(tab==="secng") return top+secNgHtml();
+  if(tab==="sechist") return top+secHistHtml();
+  return top+secScanHtml();
+}
+function secScanHtml(){
+  const c=_secCur;
+  const scan=`<div class="card sec-scan">
+    <button type="button" class="btn btn-primary sec-big" onclick="secScanStart()">📷 Scan QR surat jalan</button>
+    <div id="secCamBox"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;"><input id="secSkIn" class="mono sec-in" placeholder="atau ketik No. SJKB" autocomplete="off" style="flex:1;" onkeydown="if(event.key==='Enter')secManual()"><button type="button" class="btn btn-outline" style="width:auto;" onclick="secManual()">Cari</button></div>
+    ${_secMsg?`<div class="msg err" style="margin-top:8px;">${_secMsg}</div>`:""}
+  </div>`;
+  if(!c) return scan;
+  return scan+secCheckHtml(c);
+}
+function secCheckHtml(c){
+  const n=c.units.length, ok=c.units.filter((u,i)=>(c.res[i]||{}).r==="ok").length, ng=c.units.filter((u,i)=>(c.res[i]||{}).r==="ng").length, done=ok+ng;
+  const val=c.val, vb=c.bt&&!val?`<span class="sec-badge btm">Batam · surat jalan kertas</span>`:val?`<span class="sec-badge ${val.lewat?"bad":"good"}">${val.lewat?"⚠ Lewat jam berlaku "+val.txt:"Berlaku s/d "+val.txt}</span>`:"";
+  const prev=c.prev && !c.saved ? `<div class="msg ${c.prev.res==="ng"?"err":"info"}" style="margin:10px 12px 0;">${c.prev.res==="ng"?"Cek ulang: sebelumnya NG jam "+holdHm(c.prev.ts)+(c.prev.fix?" · ditandai diperbaiki "+escH(c.prev.fix.by||"Delivery")+" "+holdHm(c.prev.fix.ts):""):"CC ini sudah lolos gate jam "+holdHm(c.prev.ts)+" oleh "+escH(c.prev.op||"-")+". Kalau dicek lagi, hasil baru juga tercatat."}</div>`:"";
+  let stat;
+  if(c.saved){ stat=c.saved.res==="ng"?`<div class="sec-stat ng">${ng} unit NG · CC ditahan<small>Delivery &amp; Admin diberi tahu jam ${holdHm(c.saved.ts)} (dicek ${escH(c.saved.op)}): ${c.saved.units.filter(u=>u.r==="ng").map(u=>"unit "+u.n+" ("+escH(u.why||"NG")+")").join(", ")}</small></div>`
+      :`<div class="sec-stat ok">Semua ${n} unit OK<small>Tercatat jam ${holdHm(c.saved.ts)} oleh ${escH(c.saved.op)}${c.saved.units.some(u=>u.src==="op")?" · warna diisi petugas":""}. CC boleh keluar.</small></div>`; }
+  else stat=`<div class="sec-stat ${ng?"ng":""}">${ng?ng+" unit NG":"Klik tiap unit, cocokkan dengan fisiknya, lalu tekan OK atau NG."}${ng?"<small>Lanjutkan cek unit lainnya.</small>":""}</div>`;
+  return `<div class="card sec-card" id="secCheck">
+    <div class="sec-hd"><span class="mono sec-sk">${escH(c.sk||"(tanpa No. SJKB)")}</span>${vb}<button type="button" class="sec-x" onclick="secClose()" aria-label="Tutup">✕</button></div>
+    <div class="sec-info">
+      <div><small>Plat no.</small><span class="big">${escH(c.plat||"-")}</span></div>
+      <div><small>Driver</small><span class="v">${escH(c.drv||"-")}</span></div>
+      <div class="s2"><small>LP / vendor</small><span class="v">${escH(c.lp||"-")}${c.vnd?" · "+escH(c.vnd):""}</span></div>
+      <div class="s2"><small>Tujuan${c.at?" · jam SJ":""}</small><span class="v">${escH(c.tuj||"-")}${c.at?" · "+escH(new Date(c.at).toLocaleString("id-ID",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})):""}</span></div>
+      ${c.bt?`<label class="s2 sec-sob"><input type="checkbox" ${c.sob?"checked":""} onchange="secSob(this.checked)"> Lembar biru surat jalan (sobekan) sudah diterima</label>`:""}
+    </div>
+    ${prev}
+    ${n?secCcHtml(c):`<div class="msg err" style="margin:10px;">Daftar unit surat jalan ini kosong di RADAR.</div>`}
+    <div class="sec-prog"><div class="sec-pt"><span>Pengecekan unit</span><span>${done} / ${n}</span></div><div class="sec-bar"><i style="width:${n?done/n*100:0}%;background:${ng?"var(--red)":"#0E7A4F"}"></i></div>${stat}
+      ${c.saved?`<button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="_secCur=null;render();window.scrollTo({top:0,behavior:'smooth'})">Selesai · scan surat jalan berikutnya</button>`:""}</div>
+  </div>`;
+}
+function secOutHtml(){
+  const d=DB.get(), last=gateLastBySk(d), now=Date.now();
+  const L=secIlsList(d).filter(b=>{ if(gateStatusOfIls(d,b,last)) return false; if(b.status==="done") return now-(b.outTs||b.doneTs||b.ts||0)<14*3600000; return b.status==="open" && b.sj; })
+    .sort((a,b)=>(b.outTs||b.ts||0)-(a.outTs||a.ts||0));
+  return `<div class="card"><h3 style="margin:0 0 4px;">🚚 Akan keluar · belum dicek di gate</h3><div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">CC yang surat jalannya sudah ada di RADAR tapi belum dicek security. Ketuk untuk cek tanpa scan.</div>
+    ${L.length?L.map(b=>{ const bt=secIsBtm(b), out=b.status==="done";
+      return `<button type="button" class="sec-row" onclick="secOpenId(${+b.id})"><span class="pl">${escH(b.ccPlat||"-")}</span>${bt?`<span class="sec-badge btm">BTM</span>`:""}<span class="mt">${escH(b.lp||"-")} · ${(b.units||[]).length} unit<br><small>${out?"Delout "+holdHm(b.outTs||b.doneTs||b.ts):"belum Delout (masih di stall)"}${b.sjkb?" · …"+escH(String(b.sjkb).slice(-10)):" · No. SJKB belum terbaca"}</small></span><span class="go">Cek ›</span></button>`; }).join("")
+      :`<div class="emptystate">Semua CC dengan surat jalan sudah dicek.</div>`}</div>`;
+}
+function secNgHtml(){
+  const d=DB.get(), last=gateLastBySk(d), now=Date.now();
+  const L=Object.values(last).filter(e=>e.res==="ng" && now-(e.ts||0)<GATE_KEEP_MS).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  return `<div class="card"><h3 style="margin:0 0 4px;">⛔ Tertahan (NG)</h3><div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">CC yang hasil cek terakhirnya NG. Setelah Delivery menandai "sudah diperbaiki", cek ulang dari sini.</div>
+    ${L.length?L.map(e=>`<div class="sec-ngc"><div class="t"><span class="pl">${escH(e.pl||"-")}</span>${e.bt?`<span class="sec-badge btm">BTM</span>`:""}<span style="margin-left:auto;font-size:12px;color:var(--text-dim);">${holdHm(e.ts)} · ${escH(e.op||"-")}</span></div>
+      <div style="font-size:13px;margin:4px 0;">${(e.units||[]).filter(u=>u.r==="ng").map(u=>`Unit ${u.n} · ${escH(SEC_MN[u.m]||u.m||"")} · <b>${escH(u.why||"NG")}</b>`).join("<br>")}</div>
+      <div class="sec-stat ${e.fix?"":"ng"}" style="margin:6px 0;">${e.fix?"🔧 Sudah diperbaiki "+escH(e.fix.by||"Delivery")+" "+holdHm(e.fix.ts)+" · siap cek ulang":"Menunggu perbaikan Delivery"}</div>
+      <button type="button" class="btn ${e.fix?"btn-primary":"btn-outline"}" onclick="secOpen('${escH(e.sk||"")}')">↻ Cek ulang</button></div>`).join("")
+      :`<div class="emptystate">Tidak ada CC yang tertahan.</div>`}</div>`;
+}
+
+/* ---------- riwayat, rekap gambar & Excel ---------- */
+let secHistKey="";
+function secHistKeys(){ const now=Date.now(), a=[]; for(let i=0;i<4;i++){ const t=now-i*12*3600000, k=secShiftKey(t); if(a.indexOf(k)<0) a.push(k); } return a; }
+function secKeyLabel(k){ const p=String(k||"").split("|"); const dt=new Date(p[0]+"T12:00:00"); return (p[1]==="D"?"Day":"Night")+" · "+dt.toLocaleDateString("id-ID",{day:"numeric",month:"short"}); }
+function secHistEntries(d, k){ return gateLogOf(d).filter(e=>(e.sh||secShiftKey(e.ts))===k).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
+function secRekap(d, k){
+  /* per surat jalan dipakai hasil cek TERAKHIR; dihitung unit yang OK */
+  const by={}; secHistEntries(d,k).forEach(e=>{ const kk=secNormSk(e.sk)||("ILS"+e.il); if(!by[kk] || e.ts>by[kk].ts) by[kk]=e; });
+  const REG=["CALYA","AGYA","RAIZE","AVANZA","RUSH"], BTM=["RAIZE","AVANZA","RUSH","AGYA"], reg={}, btm={};
+  Object.values(by).forEach(e=>(e.units||[]).forEach(u=>{ if(u.r!=="ok") return; const m=String(u.m||"LAIN").toUpperCase(); const o=e.bt?btm:reg; o[m]=(o[m]||0)+1; }));
+  const rr=REG.concat(Object.keys(reg).filter(x=>REG.indexOf(x)<0)).map(m=>[m, reg[m]||0]);
+  const bb=BTM.concat(Object.keys(btm).filter(x=>BTM.indexOf(x)<0)).map(m=>["BTM - "+(m==="AGYA"?"AGYA GR":m), btm[m]||0]);
+  return {reg:rr.filter(x=>x[1]>0), btm:bb.filter(x=>x[1]>0), n:Object.keys(by).length};
+}
+function secRekapDraw(cv, d, k){
+  const R=secRekap(d,k), night=String(k).split("|")[1]==="N", dt=new Date(String(k).split("|")[0]+"T12:00:00");
+  const date=dt.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+  const W=1130, x1=480, x2=800, top=86, hh=74, rh=98, bh=96, H=top+hh+Math.max(R.reg.length,R.btm.length?0:1)*rh+R.btm.length*bh+70;
+  cv.width=W; cv.height=H; const c=cv.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,W,H);
+  const SANS='Inter,Arial,sans-serif', SERIF='Cambria,Georgia,"Times New Roman",serif';
+  c.textBaseline="middle"; c.fillStyle="#000"; c.font="800 31px "+SANS; c.textAlign="left"; c.fillText("TAM EKY - KAP CARRIER DELIVERY OUT",10,44);
+  const box=(x,y,w,h,f)=>{ c.fillStyle=f; c.fillRect(x,y,w,h); c.strokeStyle="#000"; c.lineWidth=2.5; c.strokeRect(x,y,w,h); };
+  const txt=(t,x,y,f,col,al)=>{ c.fillStyle=col; c.font=f; c.textAlign=al||"center"; c.fillText(t,x,y); };
+  const MC={CALYA:"#FFF7C7",AGYA:"#BFE0EC",RAIZE:"#DDE7CB",AVANZA:"#F7C8A3",RUSH:"#DCCDEB"};
+  const hb=night?"#000":"#fff", ht=night?"#fff":"#000";
+  box(0,top,x1,hh,hb); box(x1,top,x2-x1,hh,hb); box(x2,top,W-x2,hh,hb);
+  txt(": "+date,14,top+hh/2,"500 30px "+SANS,ht,"left"); txt(night?"NIGHT":"DAY",(x1+x2)/2,top+hh/2,"500 32px "+SANS,ht); txt("TOTAL",(x2+W)/2,top+hh/2,"800 30px "+SANS,ht);
+  let y=top+hh, tot=0; const y0=y;
+  if(!R.reg.length && !R.btm.length){ box(0,y,W,rh,"#F4F4F4"); txt("Belum ada unit lolos cek gate di shift ini",W/2,y+rh/2,"600 28px "+SANS,"#555"); y+=rh; }
+  R.reg.forEach(([m,n])=>{ const f=MC[m]||"#EEEEEE"; box(0,y,x1,rh,f); box(x1,y,x2-x1,rh,f); txt(m,x1/2,y+rh/2,"800 27px "+SANS,"#000"); txt(String(n),(x1+x2)/2,y+rh/2+3,"700 64px "+SERIF,"#000"); tot+=n; y+=rh; });
+  if(R.reg.length){ box(x2,y0,W-x2,y-y0,night?"#CFC59A":"#FFF35A"); txt(String(tot),(x2+W)/2,(y0+y)/2+4,"700 112px "+SERIF,"#000"); }
+  if(R.btm.length){ const b0=y; let bt=0;
+    R.btm.forEach(([m,n])=>{ box(0,y,x1,bh,"#FFF200"); box(x1,y,x2-x1,bh,"#FFF200"); txt(m,x1/2,y+bh/2,"800 27px "+SANS,"#000"); txt(String(n),(x1+x2)/2,y+bh/2+3,"700 64px "+SERIF,"#000"); bt+=n; y+=bh; });
+    box(x2,b0,W-x2,y-b0,"#000"); txt(String(bt),(x2+W)/2,(b0+y)/2+4,"700 104px "+SANS,"#fff"); }
+  const ops=[...new Set(secHistEntries(d,k).map(e=>e.op).filter(Boolean))].join(", ");
+  txt("Lolos cek gate"+(ops?" · petugas "+ops:"")+" · RADAR EKY",10,y+36,"500 20px "+SANS,"#555","left");
+}
+function secHistHtml(){
+  const d=DB.get(), keys=secHistKeys(); if(!secHistKey || keys.indexOf(secHistKey)<0) secHistKey=keys[0];
+  const L=secHistEntries(d, secHistKey), R=secRekap(d, secHistKey);
+  return `<div class="card"><h3 style="margin:0 0 8px;">📋 Riwayat cek gate</h3>
+    <div class="sec-chips" style="margin-bottom:10px;">${keys.map(k=>`<button type="button" class="sec-chip ${k===secHistKey?"on":""}" onclick="secHistKey='${k}';render()">${escH(secKeyLabel(k))}</button>`).join("")}</div>
+    ${L.length?L.map(e=>`<div class="sec-hrow"><span class="t">${holdHm(e.ts)}</span><span class="m"><b>${escH(e.pl||"-")}</b>${e.bt?` <span class="sec-badge btm">BTM</span>`:""} · ${(e.units||[]).length} unit<br><small>${escH(e.lp||"-")} · ${escH(e.dr||"-")} · ${escH(e.op||"-")}</small></span><span class="sec-badge ${e.res==="ng"?"bad":"good"}">${e.res==="ng"?(e.units||[]).filter(u=>u.r==="ng").length+" NG":"OK"}</span></div>`).join("")
+      :`<div class="emptystate">Belum ada CC yang dicek di shift ini.</div>`}
+  </div>
+  <div class="card"><h3 style="margin:0 0 8px;">🧾 Rekap akhir shift</h3>
+    <canvas id="secRkCv" style="display:none"></canvas><img id="secRkImg" alt="Tabel rekap delivery out per model" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;"><button type="button" class="btn btn-primary" onclick="secRekapPng()">⬇ Download gambar</button><button type="button" class="btn btn-outline" onclick="secXls()">⬇ Download Excel</button></div>
+    <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">${R.n} surat jalan dicek. Baris yang isinya 0 tidak ditampilkan. Data tersimpan ±2 hari, download tiap akhir shift.</div>
+  </div>`;
+}
+function secAfterRender(){
+  try{ if(activeTab==="sechist"){ const cv=document.getElementById("secRkCv"), im=document.getElementById("secRkImg"); if(cv && im){ secRekapDraw(cv, DB.get(), secHistKey); im.src=cv.toDataURL("image/png"); } } }catch(e){}
+}
+function secFileTag(){ const p=String(secHistKey).split("|"); return p[0]+"_"+(p[1]==="D"?"Day":"Night"); }
+function secRekapPng(){
+  const cv=document.getElementById("secRkCv"); if(!cv) return; secRekapDraw(cv, DB.get(), secHistKey);
+  cv.toBlob(b=>{ if(!b) return; b.arrayBuffer().then(ab=>mfSave("Rekap_Gate_Out_"+secFileTag()+".png","image/png",new Uint8Array(ab))); },"image/png");
+}
+function secXls(){
+  const d=DB.get(), L=secHistEntries(d, secHistKey).slice().reverse();
+  const tm=t=>t?new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+  const s1=[["No","Tanggal & jam cek","Shift","Petugas","No. SJKB","Plat","Driver","LP","Vendor","Tujuan","Batam","Jumlah unit","Hasil","Unit NG","Lembar biru diterima","Diperbaiki Delivery"]];
+  const s2=[["No","Tanggal & jam cek","Petugas","No. SJKB","Plat","LP","Driver","Posisi","No. Rangka","Model","Kode warna","Warna","Sumber warna","Hasil","Alasan NG"]];
+  L.forEach((e,i)=>{ const ng=(e.units||[]).filter(u=>u.r==="ng");
+    s1.push([i+1, tm(e.ts), secKeyLabel(e.sh||secShiftKey(e.ts)), e.op||"", e.sk||"", e.pl||"", e.dr||"", e.lp||"", e.vd||"", e.tj||"", e.bt?"Ya":"", (e.units||[]).length, e.res==="ng"?"NG":"OK", ng.map(u=>"Unit "+u.n+": "+(u.why||"NG")).join("; "), e.bt?(e.sob?"Ya":"Belum"):"", e.fix?((e.fix.by||"")+" "+tm(e.fix.ts)):""]);
+    (e.units||[]).forEach(u=>s2.push([s2.length, tm(e.ts), e.op||"", e.sk||"", e.pl||"", e.lp||"", e.dr||"", u.n, u.f, u.md||u.m||"", u.kc||"", u.w||"", u.src==="op"?"Diisi petugas":"Surat jalan", u.r==="ng"?"NG":"OK", u.why||""])); });
+  const R=secRekap(d, secHistKey), s3=[["Model","Jumlah unit lolos gate"]]; R.reg.forEach(r=>s3.push(r)); if(R.reg.length) s3.push(["TOTAL REGULER", R.reg.reduce((a,b)=>a+b[1],0)]); R.btm.forEach(r=>s3.push(r)); if(R.btm.length) s3.push(["TOTAL BATAM", R.btm.reduce((a,b)=>a+b[1],0)]);
+  const bytes=mfXlsx([{name:"Ringkasan", rows:s1},{name:"Detail unit", rows:s2},{name:"Rekap", rows:s3}]);
+  mfSave("Gate_Out_"+secFileTag()+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",bytes);
+}
+
+/* =====================================================================================================
+   DELIVERY: status gate & notifikasi NG
+===================================================================================================== */
+function gateNgList(d){ const last=gateLastBySk(d), now=Date.now(); return Object.values(last).filter(e=>e.res==="ng" && !e.fix && now-(e.ts||0)<24*3600000).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
+function gateNgBannerSafe(){ try{ const h=gateNgBanner(); if(h) secCss(); return h; }catch(e){ return ""; } }
+function gateDlvCardSafe(){ try{ const h=gateDlvCard(); if(h) secCss(); return h; }catch(e){ return ""; } }
+function gateNgBanner(){
+  if(!currentUser || !["delivery","admin"].includes(currentUser.role)) return "";
+  const L=gateNgList(DB.get()); if(!L.length) return "";
+  return L.map(e=>`<div class="gate-ngb">⚠<div><b>NG di gate · ${escH(e.pl||"-")}${e.bt?" · BTM":""}</b><small>${(e.units||[]).filter(u=>u.r==="ng").map(u=>"Unit "+u.n+" ("+escH(SEC_MN[u.m]||u.m||"")+") · "+escH(u.why||"NG")).join(" · ")} · dicek ${escH(e.op||"-")} ${holdHm(e.ts)}</small>
+    ${isViewer()?"":`<button type="button" class="btn btn-sm" onclick="gateFix('${escH(e.id)}')">🔧 Tandai sudah diperbaiki</button>`}</div></div>`).join("");
+}
+function gateFix(id){
+  if(isViewer()) return;
+  const e=gateLogOf(DB.get()).find(x=>x.id===id); if(!e) return;
+  if(!confirm("Tandai NG "+(e.pl||"")+" sudah diperbaiki?\n\nSecurity akan cek ulang CC ini.")) return;
+  DB.set(d=>{ const x=gateLogOf(d).find(y=>y.id===id); if(x && !x.fix) x.fix={ts:Date.now(), by:(currentUser&&currentUser.name)||""}; });
+  render();
+}
+function gateDlvCard(){
+  if(!currentUser || !["delivery","admin"].includes(currentUser.role)) return "";
+  const d=DB.get(), last=gateLastBySk(d), now=Date.now();
+  const L=(d.ils||[]).filter(b=>b && b.status==="done" && now-(b.outTs||b.doneTs||b.ts||0)<12*3600000).sort((a,b)=>(b.outTs||b.doneTs||0)-(a.outTs||a.doneTs||0)).slice(0,30);
+  if(!L.length) return "";
+  const rows=L.map(b=>{ const e=gateStatusOfIls(d,b,last);
+    const st=!e?`<span class="gate-st wait">⏳ Belum lewat gate</span>`:e.res==="ok"?`<span class="gate-st ok">✔ Lolos gate ${holdHm(e.ts)} · ${escH(e.op||"")}</span>`:e.fix?`<span class="gate-st wait">↻ Menunggu cek ulang</span>`:`<span class="gate-st ng">✕ NG ${holdHm(e.ts)}</span>`;
+    return `<div class="gate-row"><b>${escH(b.ccPlat||"-")}</b>${secIsBtm(b)?` <span class="sec-badge btm">BTM</span>`:""}<span class="gate-mt">${escH(b.lp||"-")} · ${(b.units||[]).length} unit · Delout ${holdHm(b.outTs||b.doneTs||b.ts)}</span>${st}</div>`; }).join("");
+  const nOk=L.filter(b=>{ const e=gateStatusOfIls(d,b,last); return e && e.res==="ok"; }).length;
+  return `<details class="card gate-card" ${dlGateOpen?"open":""} ontoggle="dlGateOpen=this.open"><summary><b>🛡️ Status gate keluar</b> <span style="font-size:12px;color:var(--text-dim);">${nOk}/${L.length} lolos · 12 jam terakhir</span></summary>${rows}</details>`;
+}
+let dlGateOpen=false;
+/* notifikasi NG baru (HP Delivery / Admin) */
+let _gateSeen=null;
+setInterval(()=>{ try{
+  if(!currentUser || !["delivery","admin"].includes(currentUser.role) || isViewer()) return;
+  const L=gateNgList(DB.get()); if(_gateSeen===null){ _gateSeen=new Set(L.map(e=>e.id)); return; }
+  const nw=L.filter(e=>!_gateSeen.has(e.id)); L.forEach(e=>_gateSeen.add(e.id)); if(!nw.length) return;
+  try{ RSnd.err && RSnd.err(); }catch(e){} try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){}
+  try{ if('Notification' in window && Notification.permission==='granted') new Notification("⛔ NG di gate keluar", {body:nw.map(e=>(e.pl||"")+" · "+(e.units||[]).filter(u=>u.r==="ng").length+" unit NG").join(", ")}); }catch(e){}
+  if(activeTab==="delivery") render();
+}catch(e){} }, 5000);
+
+/* =====================================================================================================
+   DELIVERY: MUAT UNIT BATAM (scan surat jalan kertas → pilih CC T-BTM dari DCCP → masuk manifest)
+===================================================================================================== */
+let _btm=null;   /* {sk, fr:Set, step, pick:-1, drv:"", plat:""} */
+function btmUnits(d){ return Object.entries(d.units||{}).filter(([k,u])=>u && u.frame && u.batam && !u.ilsId); }
+function btmCcList(d){
+  const rows=(d.dccpSchedule||[]).filter(r=>r && r.police);
+  let L=rows.filter(r=>/BTM|BATAM|PTB|PATIMBAN/i.test(String(r.dest||"")));
+  const fb=!L.length; if(fb) L=rows.filter(r=>/^(ACT|ANG)/i.test(String(r.lp||"")));
+  const seen=new Set(); L=L.filter(r=>{ const k=normPlat(r.police); if(seen.has(k)) return false; seen.add(k); return true; });
+  return {L, fb};
+}
+function btmOpen(){
+  if(!canKeluarkanCC() || isViewer()){ alert("Hanya Delivery / Admin."); return; }
+  _btm={sk:"", fr:new Set(), step:1, pick:-1, drv:"", plat:""}; btmShow();
+}
+function btmClose(){ secCamStop(); _btm=null; closeModal(); render(); }
+function btmShow(){
+  secCss(); const d=DB.get(), B=_btm; if(!B) return;
+  const U=btmUnits(d);
+  let body="";
+  if(B.step===1){
+    U.sort((a,b)=>(B.fr.has(String(b[1].frame).toUpperCase())?1:0)-(B.fr.has(String(a[1].frame).toUpperCase())?1:0));
+    const rows=U.map(([k,u])=>{ const f=String(u.frame).toUpperCase(), on=B.fr.has(f);
+      return `<label class="btm-u ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="btmTick('${escH(f)}',this.checked)"><span><b class="mono">${escH(f)}</b><small>${escH(u.model||"")} · ${escH(isOffKey(k)?"Luar stall":"Stall "+k)}</small></span>${on?`<i>✓</i>`:""}</label>`; }).join("");
+    const extra=[...B.fr].filter(f=>!U.some(([k,u])=>String(u.frame).toUpperCase()===f));
+    body=`<div class="btm-step">Langkah 1 dari 2 · scan surat jalan kertas</div>
+      <div id="btmCam"></div>
+      <button type="button" class="btn btn-primary" onclick="btmScan()">📷 Scan QR surat jalan</button>
+      <div style="display:flex;gap:6px;margin-top:8px;"><input id="btmSk" class="mono sec-in" placeholder="No. SJKB (atau scan)" value="${escH(B.sk)}" style="flex:1;" oninput="_btm.sk=this.value.trim().toUpperCase()"></div>
+      <div style="font-size:12px;color:var(--text-dim);margin:8px 0 4px;">Unit Batam di stall (${U.length}). Tercentang otomatis saat QR no. rangka di surat jalan ter-scan, atau centang manual.</div>
+      <div class="btm-list">${rows||`<div class="emptystate">Tidak ada unit Batam di stall.</div>`}</div>
+      ${extra.length?`<div class="msg err" style="margin-top:6px;">No. rangka di surat jalan tapi tidak ada di stall RADAR: ${extra.map(escH).join(", ")}</div>`:""}
+      <div class="sec-err" id="btmErr1"></div>
+      <button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="btmNext()">Lanjut · pilih CC (${[...B.fr].filter(f=>U.some(([k,u])=>String(u.frame).toUpperCase()===f)).length} unit)</button>`;
+  }else{
+    const C=btmCcList(d);
+    body=`<div class="btm-step">Langkah 2 dari 2 · pilih CC Batam</div>
+      <div class="mono" style="font-size:13px;margin-bottom:6px;">${escH(B.sk)} · ${B.fr.size} unit</div>
+      ${C.fb?`<div class="msg err" style="margin-bottom:8px;">Tidak ada rit <b>T-BTM</b> di DCCP shift ini. Ditampilkan CC ACT &amp; ANG — pastikan CC-nya benar.</div>`:`<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">CC dengan rit T-BTM di DCCP shift ini.</div>`}
+      ${C.L.map((r,i)=>`<button type="button" class="btm-cc ${B.pick===i?"on":""}" onclick="btmPick(${i})"><b>${escH(platFmt(r.police))}</b><small>${escH(r.lp||"-")} · ${escH(r.driver||"-")}${(r.trips||[]).length?" · rit "+escH((r.trips||[]).join(" · ")):""}</small></button>`).join("")||`<div class="emptystate">DCCP shift ini belum ada / tidak ada CC ACT / ANG.</div>`}
+      <div class="field" style="margin-top:8px;"><label>Plat CC</label><input id="btmPlat" value="${escH(B.plat)}" placeholder="B 1234 XX" oninput="_btm.plat=this.value"></div>
+      <div class="field"><label>Driver (otomatis dari DCCP, ganti kalau ada pengganti)</label><input id="btmDrv" value="${escH(B.drv)}" oninput="_btm.drv=this.value"></div>
+      <div class="sec-err" id="btmErr2"></div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><button type="button" class="btn btn-outline" onclick="_btm.step=1;btmShow()">← Kembali</button><button type="button" class="btn btn-primary" style="background:#0E7A4F;border-color:#0E7A4F;" onclick="btmSave()">💾 Simpan · masuk manifest</button></div>`;
+  }
+  showModal(`<h3 style="margin:0 28px 6px 0;">🚢 Muat ke CC Batam</h3>${body}`);
+  const bg=document.querySelector("#modalRoot .modal-bg"); if(bg) bg.onclick=null;   /* tidak tertutup karena salah ketuk */
+}
+function btmTick(f,on){ if(!_btm) return; if(on) _btm.fr.add(f); else _btm.fr.delete(f); btmShow(); }
+function btmScan(){
+  if(!_btm) return;
+  secCamStart(code=>{ const t=String(code||"").toUpperCase().replace(/\s+/g,""), mk=t.match(SEC_SK_FIND); let ch=false;
+    if(mk && _btm.sk!==mk[0]){ _btm.sk=mk[0]; ch=true; }
+    else if(/^[A-HJ-NPR-Z0-9]{17}$/.test(t) && !_btm.fr.has(t)){ _btm.fr.add(t); ch=true; }
+    if(ch){ try{ navigator.vibrate && navigator.vibrate(60); }catch(e){} const st=document.getElementById("secCamSt"); if(st) st.textContent="Terbaca: SJKB "+(_btm.sk?"✓":"–")+" · "+_btm.fr.size+" no. rangka. Gerakkan pelan ke QR lain, lalu Tutup kamera.";
+      const sk=document.getElementById("btmSk"); if(sk) sk.value=_btm.sk;
+      document.querySelectorAll(".btm-u input").forEach(inp=>{ const f=(inp.getAttribute("onchange")||"").match(/'([A-Z0-9]{17})'/); if(f && _btm.fr.has(f[1]) && !inp.checked){ inp.checked=true; inp.closest(".btm-u").classList.add("on"); } }); }
+    return false; }, "btmCam");
+}
+function btmNext(){
+  const B=_btm; if(!B) return; const e=document.getElementById("btmErr1");
+  const d=DB.get(), U=btmUnits(d), have=[...B.fr].filter(f=>U.some(([k,u])=>String(u.frame).toUpperCase()===f));
+  if(!SEC_SK_RE.test(B.sk)){ if(e){ e.textContent="No. SJKB belum ada / formatnya salah. Scan QR besar surat jalan atau ketik lengkap."; e.style.display="block"; } return; }
+  if(!have.length){ if(e){ e.textContent="Belum ada unit yang dipilih."; e.style.display="block"; } return; }
+  if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))){ if(e){ e.textContent="No. SJKB "+B.sk+" sudah dipakai ILS lain di RADAR."; e.style.display="block"; } return; }
+  secCamStop(); B.step=2; btmShow();
+}
+function btmPick(i){ const B=_btm; if(!B) return; const r=btmCcList(DB.get()).L[i]; if(!r) return; B.pick=i; B.plat=platFmt(r.police); B.drv=String(r.driver||"").trim(); btmShow(); }
+function btmSave(){
+  const B=_btm; if(!B) return; const e=document.getElementById("btmErr2"); const err=t=>{ if(e){ e.textContent=t; e.style.display="block"; } };
+  const plat=platFmt(B.plat); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)) return err("Pilih CC atau ketik plat yang benar.");
+  const drv=String(B.drv||"").trim().toUpperCase(); if(drv.length<3) return err("Isi nama driver.");
+  const d0=DB.get(), row=(d0.dccpSchedule||[]).find(r=>r && normPlat(r.police)===normPlat(plat)), lp=(row&&row.lp)||"";
+  const frs=new Set([...B.fr]);
+  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+"\n• "+[...frs].filter(f=>btmUnits(d0).some(([k,u])=>String(u.frame).toUpperCase()===f)).length+" unit keluar dari stall\n• Masuk manifest (BTM), siap dicek security")) return;
+  let made=0;
+  DB.set(d=>{
+    if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))) return;
+    const units=[];
+    Object.keys(d.units||{}).forEach(k=>{ const u=d.units[k]; if(!u || !u.frame || u.ilsId || !frs.has(String(u.frame).toUpperCase())) return;
+      units.push({slot:k, frame:u.frame, model:u.model||"", batam:true});
+      try{ unitOutLogAdd(d,k,u,"delout",{from:isOffKey(k)?"luar":"stall", btm:1, sjkb:B.sk}); }catch(x){}
+      if(isOffKey(k)) delete d.units[k]; else d.units[k]=null; });
+    if(!units.length) return;
+    const now=Date.now(), id=now;
+    const x={id, ccNum:0, ccPlat:plat, lp, drvName:drv, units, batam:true, mp:(currentUser&&currentUser.name)||"", ts:now, status:"done", doneTs:now, outTs:now, outBy:(currentUser&&currentUser.name)||"", sjkb:B.sk, sjTuj:"PATIMBAN PORT", btmManual:true};
+    d.ils=d.ils||[]; d.ils.push(x);
+    d.manifest=d.manifest||[]; if(!d.manifest.some(m=>m.id===id)) d.manifest.push(mfRecord(d,x));
+    made=units.length;
+  });
+  if(!made){ alert("Tidak tersimpan: No. SJKB sudah dipakai atau unitnya sudah tidak ada di stall."); return; }
+  try{ mfaPush([DB.get().ils.slice(-1)[0].id]); }catch(x){}
+  secCamStop(); _btm=null; closeModal();
+  alert("✅ Surat jalan Batam tersimpan: "+made+" unit · "+plat+".\nSudah masuk manifest dan bisa di-scan security di gate.");
+  render();
+}
+
+/* =====================================================================================================
+   ADMIN: foto unit untuk model baru (disimpan di radar_foto/_models, bukan di /radar)
+===================================================================================================== */
+let _mfoto=null;
+function mdlFotoBtn(mdl){
+  if(!(currentUser && currentUser.role==="admin")) return "";
+  try{ secCustomLoad(); }catch(e){}
+  const k=String(mdl||"").toUpperCase(), cu=_secCustom && _secCustom[k], bi=UNIT_IMG[k];
+  const t=cu?"📷 Foto ✓":bi?"📷 Foto bawaan":"📷 Tambah foto";
+  return `<button type="button" class="btn btn-outline btn-sm" style="width:auto;" title="Foto unit untuk gambar CC di menu Security" onclick="mdlFotoOpen('${escH(k).replace(/'/g,"")}')">${t}</button>`;
+}
+function mdlFotoOpen(mk){
+  if(!(currentUser && currentUser.role==="admin") || isViewer()) return;
+  _mfoto={mk:String(mk||"").toUpperCase(), img:null, flip:false, orig:"", len:4.2};
+  secCss();
+  showModal(`<h3 style="margin:0 28px 6px 0;">📷 Foto unit ${escH(_mfoto.mk)}</h3>
+    <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Foto tampak samping, seluruh mobil, latar polos atau PNG tanpa latar. Paling bagus foto <b>berwarna</b> (merah/biru): bodinya dipisahkan otomatis berdasarkan warna.</div>
+    <input type="file" accept="image/*" onchange="mdlFotoFile(this.files&&this.files[0])">
+    <div class="field" style="margin-top:8px;"><label>Warna asli foto ini (mis. RED)</label><input id="mfOrig" placeholder="RED" oninput="_mfoto.orig=this.value.trim().toUpperCase()"></div>
+    <div class="field"><label>Panjang mobil (meter)</label><input id="mfLen" type="number" step="0.01" value="4.2" oninput="_mfoto.len=+this.value||4.2"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0;"><input type="checkbox" onchange="_mfoto.flip=this.checked;mdlFotoProc()"> Balik arah (mobil harus menghadap ke KANAN)</label>
+    <div id="mfPrev"></div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px;"><button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button><button type="button" class="btn btn-primary" onclick="mdlFotoSave()">💾 Simpan foto</button></div>`);
+}
+function mdlFotoFile(f){ if(!f || !_mfoto) return; const r=new FileReader(); r.onload=()=>{ secImgLoad(r.result).then(im=>{ _mfoto.img=im; mdlFotoProc(); }).catch(()=>alert("Foto tidak bisa dibuka.")); }; r.readAsDataURL(f); }
+function mdlFotoProc(){
+  const M=_mfoto, box=document.getElementById("mfPrev"); if(!M || !M.img || !box) return;
+  const im=M.img, sc=Math.min(1, 900/Math.max(im.naturalWidth, im.naturalHeight)), W=Math.round(im.naturalWidth*sc), H=Math.round(im.naturalHeight*sc);
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const cx=cv.getContext("2d",{willReadFrequently:true});
+  if(M.flip){ cx.translate(W,0); cx.scale(-1,1); } cx.drawImage(im,0,0,W,H); cx.setTransform(1,0,0,1,0,0);
+  const id=cx.getImageData(0,0,W,H), P=id.data, n=W*H;
+  /* latar: kalau foto tidak transparan, warna terang-polos yang tersambung ke tepi dibuang */
+  let transp=0; for(let i=0;i<n;i+=97) if(P[i*4+3]<200) transp++;
+  if(transp<3){
+    const bg=new Uint8Array(n), st=[]; const near=i=>{ const o=i*4; return Math.min(P[o],P[o+1],P[o+2])>214 && Math.max(P[o],P[o+1],P[o+2])-Math.min(P[o],P[o+1],P[o+2])<22; };
+    for(let x=0;x<W;x++){ st.push(x, (H-1)*W+x); } for(let y=0;y<H;y++){ st.push(y*W, y*W+W-1); }
+    while(st.length){ const i=st.pop(); if(i<0||i>=n||bg[i]||!near(i)) continue; bg[i]=1; const x=i%W; if(x>0) st.push(i-1); if(x<W-1) st.push(i+1); st.push(i-W, i+W); }
+    for(let i=0;i<n;i++) if(bg[i]) P[i*4+3]=0;
+  }
+  /* bodi: warna (hue) paling dominan di antara piksel yang cukup jenuh */
+  const hist=new Float32Array(36), HU=new Float32Array(n), SA=new Float32Array(n), VA=new Float32Array(n);
+  for(let i=0;i<n;i++){ const o=i*4; if(P[o+3]<128) continue; const r=P[o]/255,g=P[o+1]/255,b=P[o+2]/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), dl=mx-mn;
+    let h=0; if(dl>0){ if(mx===r) h=((g-b)/dl)%6; else if(mx===g) h=(b-r)/dl+2; else h=(r-g)/dl+4; h*=60; if(h<0) h+=360; }
+    HU[i]=h; SA[i]=mx?dl/mx:0; VA[i]=mx; if(SA[i]>0.3 && mx>0.15) hist[Math.floor(h/10)%36]++; }
+  let best=0; for(let b=1;b<36;b++) if(hist[b]+hist[(b+35)%36]+hist[(b+1)%36] > hist[best]+hist[(best+35)%36]+hist[(best+1)%36]) best=b;
+  const hc=best*10+5, tot=hist.reduce((a,b)=>a+b,0);
+  let opaque=0; for(let i=0;i<n;i++) if(P[i*4+3]>=128) opaque++;
+  const mask=document.createElement("canvas"); mask.width=W; mask.height=H; const mx2=mask.getContext("2d"), md=mx2.createImageData(W,H);
+  let bodyN=0;
+  for(let i=0;i<n;i++){ const o=i*4; if(P[o+3]<128) continue; let dh=Math.abs(HU[i]-hc); dh=Math.min(dh,360-dh);
+    if(dh<28 && SA[i]>0.2 && VA[i]>0.08){ md.data[o]=md.data[o+1]=md.data[o+2]=255; md.data[o+3]=255; bodyN++; } else { md.data[o+3]=255; } }
+  mx2.putImageData(md,0,0);
+  cx.putImageData(id,0,0);
+  /* potong ke batas mobil */
+  let x0=W,y0=H,x1=0,y1=0; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ if(P[(y*W+x)*4+3]>=128){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+  if(x1<=x0){ box.innerHTML=`<div class="msg err">Mobil tidak terdeteksi di foto.</div>`; return; }
+  const cw=x1-x0+1, ch=y1-y0+1, ow=480, oh=Math.round(ch*ow/cw);
+  const out=document.createElement("canvas"); out.width=ow; out.height=oh; out.getContext("2d").drawImage(cv,x0,y0,cw,ch,0,0,ow,oh);
+  const om=document.createElement("canvas"); om.width=ow; om.height=oh; const omx=om.getContext("2d"); omx.filter="blur(1px)"; omx.drawImage(mask,x0,y0,cw,ch,0,0,ow,oh);
+  M.out=out.toDataURL("image/webp",0.85); M.mask=om.toDataURL("image/png");
+  const ok=tot>opaque*0.08 && bodyN>opaque*0.15;
+  M.ok=ok;
+  box.innerHTML=`<img src="${M.out}" style="width:100%;background:#fff;border-radius:8px;border:1px solid var(--border);"><img src="${M.mask}" style="width:100%;margin-top:6px;border-radius:8px;border:1px solid var(--border);" alt="Masker bodi">
+    <div style="font-size:12px;margin-top:6px;${ok?"color:#0E7A4F;":"color:var(--red);"}">${ok?"Bodi terdeteksi (putih = bagian yang diwarnai).":"Bodi tidak terdeteksi dengan baik. Pakai foto mobil berwarna (bukan putih/silver/hitam) dengan latar polos."}</div><div id="mfTest" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;"></div>`;
+  if(ok){ const tmp={img:M.out, mask:M.mask, orig:M.orig||"", len:M.len}; _secCustom=Object.assign({}, _secCustom||{}, {["__TEST__"]:tmp}); Object.keys(_uimg).forEach(k=>{ if(k.indexOf("__TEST__|")===0) delete _uimg[k]; });
+    ["WHITE","BLACK","GREY METALLIC","RED"].forEach(c=>secUnitPic("__TEST__", c).then(u=>{ const t=document.getElementById("mfTest"); if(t && u) t.insertAdjacentHTML("beforeend", `<div style="text-align:center;font-size:11px;"><img src="${u}" style="width:100%;"><br>${c}</div>`); })); }
+}
+function mdlFotoSave(){
+  const M=_mfoto; if(!M || !M.out){ alert("Pilih foto dulu."); return; }
+  if(!M.ok && !confirm("Bodi tidak terdeteksi dengan baik. Tetap simpan?")) return;
+  if(!(FBS && FBS.db && FBS.authed)){ alert("Belum tersambung ke server."); return; }
+  const rec={img:M.out, mask:M.mask, orig:secColorKey(M.orig||"").k||"", len:+M.len||4.2, ts:Date.now(), by:(currentUser&&currentUser.name)||""};
+  FBS.db.ref("radar_foto/_models/"+M.mk).set(rec).then(()=>{ alert("✅ Foto unit "+M.mk+" tersimpan. HP Security memakai foto ini setelah dibuka ulang."); closeModal(); }).catch(e=>alert("Gagal simpan: "+(e.message||e)));
+}
+
+
+/* Hapus unit Batam dari stall → arahkan ke scan surat jalan (permintaan Khairul). Admin tetap bisa paksa dengan alasan. */
+function btmClearGuard(g, keys){
+  const d=DB.get(), bk=keys.filter(k=>d.units[k] && d.units[k].batam), rk=keys.filter(k=>bk.indexOf(k)<0);
+  if(!bk.length) return Promise.resolve(keys);
+  secCss();
+  return new Promise(res=>{
+    window._btmGuardRes=v=>{ window._btmGuardRes=null; closeModal(); res(v); };
+    const adm=currentUser && currentUser.role==="admin";
+    showModal(`<h3 style="margin:0 28px 6px 0;">🚢 Ada ${bk.length} unit Batam</h3>
+      <div style="font-size:14px;margin-bottom:10px;">Unit Batam yang sudah dimuat ke CC dikeluarkan lewat <b>scan surat jalan kertas</b>, supaya tercatat di manifest &amp; bisa dicek security di gate.</div>
+      <button type="button" class="btn btn-primary" style="margin-bottom:8px;" onclick="_btmGuardRes(false);btmOpen()">📷 Scan surat jalan Batam</button>
+      ${rk.length?`<button type="button" class="btn btn-outline" style="margin-bottom:8px;" onclick="_btmGuardRes('R')">Kosongkan ${rk.length} unit reguler saja</button>`:""}
+      ${adm?`<button type="button" class="btn btn-outline" style="margin-bottom:8px;color:var(--red);border-color:var(--red);" onclick="_btmGuardRes('A')">Admin: kosongkan semua (tanpa surat jalan)</button>`:""}
+      <button type="button" class="btn btn-sm" style="width:100%;" onclick="_btmGuardRes(false)">Batal</button>`);
+  }).then(v=>{
+    if(v==="R") return rk;
+    if(v==="A"){ const why=prompt("Alasan mengosongkan "+bk.length+" unit Batam TANPA scan surat jalan (tercatat):",""); if(why===null || String(why).trim().length<3){ if(why!==null) alert("Alasan wajib diisi."); return false; }
+      window._btmForceWhy=String(why).trim(); return keys; }
+    return false;
+  });
+}
+function btmUnitBtn(key, v){
+  if(!v || !v.batam || v.ilsId || !canKeluarkanCC()) return "";
+  return `<button type="button" class="btn btn-primary" style="width:100%;margin-bottom:10px;text-align:left;" onclick="closeModal();btmOpen()"><b>🚢 Sudah dimuat ke CC Batam</b><br><span style="font-size:11px;font-weight:500;">Scan surat jalan kertas → pilih CC → masuk manifest &amp; bisa dicek security.</span></button>`;
+}
+/* ---------- gaya ---------- */
+function secCss(){
+  if(document.getElementById("secCss")) return;
+  const st=document.createElement("style"); st.id="secCss";
+  st.textContent=`
+.sec-gate{position:fixed;inset:0;z-index:100000;background:var(--bg,#eef1f5);display:flex;align-items:center;justify-content:center;padding:20px;}
+.sec-gbox{width:100%;max-width:400px;background:var(--panel,#fff);border:1px solid var(--border);border-radius:20px;padding:22px 20px;box-shadow:0 10px 30px rgba(0,0,0,.12);}
+.sec-glogo{font-weight:900;font-size:16px;}.sec-gbox h2{font-size:22px;margin:12px 0 4px;line-height:1.2;}.sec-gbox p{margin:0 0 14px;color:var(--text-dim);font-size:14px;}
+.sec-gbox label{font-weight:800;font-size:14px;display:block;margin-bottom:6px;}.sec-gbox input{width:100%;font-size:18px;font-weight:700;text-transform:uppercase;min-height:52px;}
+.sec-gbtn{margin-top:12px;min-height:52px;font-size:17px;}.sec-gerr,.sec-err{display:none;color:var(--red,#c0392b);font-size:13px;margin-top:6px;font-weight:600;}
+.sec-opbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:13px;}
+.sec-opbar .btn{width:auto;}.sec-opbar>span{min-width:0;}
+.sec-big{min-height:58px;font-size:18px;}
+.sec-in{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--panel2);color:inherit;font-size:16px;min-height:46px;}
+.sec-cam{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;}
+.sec-cam video{width:100%;height:100%;object-fit:cover;display:block;}
+.sec-camline{position:absolute;left:8%;right:8%;height:3px;background:#3BE08A;box-shadow:0 0 12px #3BE08A;top:20%;animation:secsl 1.6s ease-in-out infinite alternate;}
+@keyframes secsl{to{top:78%}}
+.sec-camst{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:600;padding:8px 10px;}
+.sec-card{padding:0!important;overflow:hidden;}
+.sec-hd{position:relative;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 54px 12px 14px;border-bottom:1px dashed var(--border);min-height:58px;}
+.sec-sk{font-size:13px;font-weight:800;}.sec-x{position:absolute;right:10px;top:11px;border:0;background:var(--panel2);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;color:inherit;}
+.sec-badge{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;}
+.sec-badge.good{background:#E3F4EC;color:#0E7A4F;}.sec-badge.bad{background:#FBE7E7;color:#C42020;}.sec-badge.btm{background:#FFF3B0;color:#7A5A00;}
+.sec-info{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);}
+.sec-info>div,.sec-info>label{background:var(--panel);padding:10px 14px;}.sec-info small{display:block;color:var(--text-dim);font-size:12px;}
+.sec-info .big{font-size:24px;font-weight:900;line-height:1.15;}.sec-info .v{font-weight:800;font-size:15px;line-height:1.3;}.sec-info .s2{grid-column:span 2;}
+.sec-sob{display:flex!important;gap:10px;align-items:center;font-weight:800;font-size:14px;cursor:pointer;}.sec-sob input{width:22px;height:22px;}
+.sec-ccwrap{background:var(--panel2);padding:8px 2px 6px;}
+.sec-ccv{position:relative;width:100%;aspect-ratio:890/330;}.sec-ccv>svg{position:absolute;inset:0;width:100%;height:100%;}
+.sec-head{position:absolute;left:62.92%;width:37.08%;top:52.5%;pointer-events:none;}
+.sec-car{position:absolute;border:0;background:none;padding:0;cursor:pointer;}
+.sec-car img{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 1px rgba(0,0,0,.18));}
+.sec-car img.pend{filter:grayscale(1) opacity(.45);}
+.sec-car .nb,.sec-li .nb{display:grid;place-items:center;border-radius:50%;background:#15171B;color:#fff;font-weight:900;}
+.sec-car .nb{position:absolute;left:0;top:-10%;width:20px;height:20px;font-size:11px;border:2px solid #fff;}
+.sec-car.ok .nb,.sec-li.ok .nb{background:#0E7A4F;}.sec-car.ng .nb,.sec-li.ng .nb{background:#C42020;}
+.sec-car .q{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-weight:800;font-size:11px;background:var(--panel);border:1.5px dashed var(--text-dim);border-radius:99px;padding:1px 7px;white-space:nowrap;}
+.sec-noimg{display:block;background:var(--panel);border:1.5px dashed var(--border);border-radius:8px;padding:12px 4px;font-size:11px;font-weight:800;text-align:center;}
+.sec-lst{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 8px 2px;}
+.sec-li{display:flex;gap:8px;align-items:center;text-align:left;border:1.5px solid var(--border);background:var(--panel);border-radius:12px;padding:7px 8px;min-height:50px;cursor:pointer;color:inherit;}
+.sec-li .nb{flex:none;width:24px;height:24px;font-size:12px;}.sec-li .tx{flex:1;min-width:0;}.sec-li b{display:block;font-size:12px;}.sec-li small{display:block;font-size:11px;color:var(--text-dim);font-weight:600;}
+.sec-li .st{flex:none;font-size:12px;}.sec-li.ok{border-color:#0E7A4F;background:#E3F4EC;color:#0b3d2a;}.sec-li.ng{border-color:#C42020;background:#FBE7E7;color:#5a1010;}
+.sec-hint{font-size:12px;color:var(--text-dim);text-align:center;padding:4px 6px 0;}
+.sec-prog{padding:12px 14px 14px;}.sec-pt{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px;}
+.sec-bar{height:8px;border-radius:99px;background:var(--border);overflow:hidden;}.sec-bar i{display:block;height:100%;}
+.sec-stat{margin-top:10px;border-radius:12px;padding:11px 13px;font-weight:800;background:var(--panel2);color:var(--text-dim);}
+.sec-stat small{display:block;font-weight:500;font-size:13px;margin-top:2px;}.sec-stat.ok{background:#E3F4EC;color:#0E7A4F;}.sec-stat.ng{background:#FBE7E7;color:#C42020;}
+.sec-pop .sec-photo{background:var(--panel2);border-radius:12px;margin:8px 0;padding:12px 6px 4px;}.sec-pop .sec-photo img{display:block;width:100%;height:auto;}.sec-pop .sec-photo img.pend{filter:grayscale(1) opacity(.45);}
+.sec-kv{width:100%;border-collapse:collapse;font-size:14px;}.sec-kv td{padding:8px 0;border-top:1px solid var(--border);}.sec-kv td:first-child{color:var(--text-dim);width:36%;}.sec-kv td:last-child{text-align:right;font-weight:800;}
+.sec-sw{display:inline-block;width:13px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25);}
+.sec-pw{margin-top:10px;font-size:14px;}
+.sec-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.sec-chip{border:1.5px solid var(--border);background:var(--panel2);border-radius:999px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;color:inherit;min-height:38px;}
+.sec-chip.on{background:#15171B;color:#fff;border-color:#15171B;}
+.sec-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.sec-ok{background:#0E7A4F!important;color:#fff!important;border-color:#0E7A4F!important;min-height:52px;font-size:17px;font-weight:900;}
+.sec-ng{background:var(--panel)!important;color:#C42020!important;border:2px solid #C42020!important;min-height:52px;font-size:17px;font-weight:900;}
+.sec-ngfill{background:#C42020!important;color:#fff!important;border-color:#C42020!important;margin-top:8px;min-height:48px;font-weight:900;}
+.sec-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--border);background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;color:inherit;}
+.sec-row .pl{font-weight:900;font-size:17px;}.sec-row .mt{flex:1;font-size:13px;}.sec-row small{color:var(--text-dim);}.sec-row .go{font-weight:900;color:var(--accent,#2563eb);}
+.sec-ngc{border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;}.sec-ngc .t{display:flex;gap:8px;align-items:center;}.sec-ngc .pl{font-weight:900;font-size:17px;}
+.sec-hrow{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--border);font-size:14px;}.sec-hrow .t{font-weight:800;width:46px;flex:none;}.sec-hrow .m{flex:1;min-width:0;}.sec-hrow small{color:var(--text-dim);}
+.gate-ngb{display:flex;gap:10px;align-items:flex-start;background:#C42020;color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px;}
+.gate-ngb small{display:block;font-weight:500;opacity:.95;margin:2px 0 8px;}.gate-ngb .btn{width:auto;background:#fff;color:#C42020;border:0;font-weight:900;}
+.gate-card summary{cursor:pointer;}.gate-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:13px;}
+.gate-mt{color:var(--text-dim);flex:1;min-width:140px;}.gate-st{font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px;}
+.gate-st.ok{background:#E3F4EC;color:#0E7A4F;}.gate-st.wait{background:var(--panel2);color:var(--text-dim);}.gate-st.ng{background:#FBE7E7;color:#C42020;}
+.btm-step{font-size:12px;font-weight:800;color:var(--text-dim);margin-bottom:8px;}
+.btm-list{max-height:42vh;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:4px;}
+.btm-u{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;cursor:pointer;}.btm-u.on{background:#E3F4EC;}.btm-u input{width:22px;height:22px;flex:none;}
+.btm-u span{flex:1;min-width:0;}.btm-u b{display:block;font-size:13px;}.btm-u small{display:block;color:var(--text-dim);font-size:12px;}.btm-u i{font-style:normal;color:#0E7A4F;font-weight:900;}
+.btm-cc{display:block;width:100%;text-align:left;border:2px solid var(--border);background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer;color:inherit;}
+.btm-cc b{font-size:17px;}.btm-cc small{display:block;color:var(--text-dim);font-size:12px;}.btm-cc.on{border-color:#2563eb;background:#EEF4FF;}
+`;
+  document.head.appendChild(st);
+}
 
 </script>
 </body>
