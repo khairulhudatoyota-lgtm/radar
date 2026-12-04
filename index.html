@@ -1877,7 +1877,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="04 Des 2026 13.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="04 Des 2026 15.20";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -4871,7 +4871,7 @@ function placeCC(d, item){   // taruh ke stall kosong atau waiting list (urut ja
       else if(dec && !d.cc[dec]) assigned=dec;
       else if(dec===0 || (dec && d.cc[dec])) assigned=null; } }
   if(assigned){ d.cc[assigned]={plat:item.plat, lp:item.lp, drvCode:item.drvCode||"", ts:Date.now(), absenTs:item.ts||Date.now(), absenDistKm:item.absenDistKm, auto:!!item.auto, manual:!!item.manual}; return {stall:assigned}; }
-  d.queue.push({plat:item.plat, lp:item.lp, drvCode:item.drvCode||"", ts:item.ts||Date.now(), qin:(item.back && item.ts) ? +item.ts : Date.now(), absenDistKm:item.absenDistKm, auto:!!item.auto, manual:!!item.manual});   /* qin: dipulihkan (hilang) = jam absen awal, supaya kembali ke tempatnya */
+  d.queue.push(Object.assign({plat:item.plat, lp:item.lp, drvCode:item.drvCode||"", ts:item.ts||Date.now(), qin:(item.back && item.ts) ? +item.ts : Date.now(), absenDistKm:item.absenDistKm, auto:!!item.auto, manual:!!item.manual}, item.lepas?{lepas:+item.lepas}:{}));   /* qin: dipulihkan (hilang) = jam absen awal, supaya kembali ke tempatnya */
   ccQueueSort(d);
   const pos=d.queue.findIndex(q=>normPlat(q.plat)===normPlat(item.plat));
   return {queue:pos+1};
@@ -4935,7 +4935,8 @@ function ccLostRepair(){
       const item={plat:platFmt(la.plat), lp:la.lp||"", drvCode:la.drvCode||"", ts:+la.ts, absenDistKm:la.dist!=null?la.dist:null, auto:!!la.auto, manual:!!la.manual, back:Date.now()};
       const hd=ccHoldDue(d, item.plat);
       let r;
-      if(hd!=null && !item.manual){ d.hold=(d.hold||[]).concat([item]); r={hold:true}; } else { r=placeCC(d, item); if(r && r.stall) pushCcCall(d, item, r.stall); }
+      const fz=(d.holdRel||[]).some(h=>h && h.why==="force" && normPlat(h.plat)===k && (+h.ts||0)>=(+item.ts||0));   /* 4 Des: sudah dinaikkan paksa dari Parkir Luar → kembali ke waiting list, bukan ke Parkir Luar */
+      if(hd!=null && !item.manual && !fz){ d.hold=(d.hold||[]).concat([item]); r={hold:true}; } else { r=placeCC(d, fz?Object.assign({}, item, {lepas:Date.now()}):item); if(r && r.stall) pushCcCall(d, item, r.stall); }
       d.queueMoveLog=capLog((d.queueMoveLog||[]).concat([{ts:Date.now(), plat:item.plat, restore:true, to:r&&r.stall?"stall "+r.stall:r&&r.hold?"Parkir Luar":"waiting list", absenTs:item.ts, by:"Sistem"}]),60); }); });
     lost.forEach(k=>{ delete _lostSeen[k]; delete _wlSeen[k]; });
   }catch(e){}
@@ -4947,23 +4948,40 @@ function holdRelease(force){   // dipanggil berkala; force = daftar plat yang di
   const fb0=!(d0.queue||[]).length && ccFreeStalls(d0)>0 && dccpCurrentOk(d0) && h0.some(x=>x && !ccFarNow(d0,x.plat) && ccFirstBatch(d0,x.plat));
   if(!fb0 && !h0.some(x=>f.includes(normPlat(x.plat)) || (!ccHoldDue(d0,x.plat) && !ccFarNow(d0,x.plat)))) return;
   DB.set(d=>{
+    /* 4 Des 2026 (kasus Khairul: "Naikkan ke waiting list" B 9980 KEH → CC hilang dari Parkir Luar DAN waiting list).
+       Penyebab: Parkir Luar & waiting list dikirim per bagian dan dihitung ulang di server. Bagian Parkir Luar (plat sudah dibuang) sudah
+       diterapkan di HP saat bagian waiting list dihitung ulang → plat tidak ditemukan lagi di Parkir Luar → tidak dimasukkan ke waiting list.
+       Sekarang: plat yang dilepas dicatat sekali (RM) dan tetap ditempatkan di setiap hitung ulang walau sudah tidak ada di Parkir Luar. */
+    const M=_mutMemo, RM=M ? (M.rel||(M.rel={})) : {};
+    const inYard=k=>Object.values(d.cc||{}).some(c=>c && normPlat(c.plat)===k) || (d.queue||[]).some(q=>q && normPlat(q.plat)===k);
     const all=d.hold||[], keep=[], rel=[];
-    all.forEach(x=>{ if(!f.includes(normPlat(x.plat)) && (ccHoldDue(d,x.plat) || ccFarNow(d,x.plat))) keep.push(x); else rel.push(x); });   /* 25 Nov 16.30: tanpa cek "catatan lama" — sudah absen = dilepas sesuai jadwal */
+    all.forEach(x=>{ const k=normPlat(x.plat); if(!RM[k] && !f.includes(k) && (ccHoldDue(d,x.plat) || ccFarNow(d,x.plat))) keep.push(x); else rel.push(x); });   /* 25 Nov 16.30: tanpa cek "catatan lama" — sudah absen = dilepas sesuai jadwal */
+    Object.keys(RM).forEach(k=>{ if(!rel.some(x=>normPlat(x.plat)===k) && !inYard(k)) rel.push(cloneJ(RM[k].x)); });
     const relLog=()=>{ d.holdRel=(Array.isArray(d.holdRel)?d.holdRel:[]).slice(-19); return d.holdRel; };
+    /* tempatkan satu CC; plat yang tertahan ILS aktif (belum Delout) dikembalikan ke Parkir Luar — dulu dibuang, CC hilang dari semua daftar */
+    const put=(x, why)=>{ const k=normPlat(x.plat);
+      if(!RM[k]) RM[k]={x:cloneJ(x), why};
+      const r=placeCC(d, why==="force" ? Object.assign({}, x, {lepas:Date.now()}) : x);
+      if(r.dup){ if(!inYard(k) && !(d.hold||[]).some(h=>h && normPlat(h.plat)===k)) d.hold=(d.hold||[]).concat([x]); return null; }
+      if(r.stall) pushCcCall(d, x, r.stall);
+      return r; };
     if(rel.length){
       d.hold=keep;
       rel.sort((a,b)=>(ccEffTs(d,a.plat,a.ts)-ccEffTs(d,b.plat,b.ts)) || ((a.ts||0)-(b.ts||0)));
-      rel.forEach(x=>{ const r=placeCC(d,x); if(r.stall) pushCcCall(d, x, r.stall); const k=normPlat(x.plat), fo=f.includes(k), eo=(d.earlyOk||{})[k], ea=d.earlyAll, pd=prodDayStart(Date.now());
-        const why=fo?"force":(ccEarlyPermit(d,x.plat)?"early":"jadwal"), by=fo?((currentUser&&currentUser.name)||""):why==="early"?((eo&&eo.ts>=pd?eo.by:(ea&&ea.by))||""):"";
+      rel.forEach(x=>{ const k=normPlat(x.plat), m=RM[k];
+        if(m && m.why==="batch1"){ const r=put(x, "batch1"); if(r) relLog().push({id:String(Date.now())+"-"+k, plat:x.plat, lp:x.lp||"", ts:Date.now(), stall:r.stall||0, queue:r.queue||0, why:"batch1", by:""}); return; }
+        const fo=m ? m.why==="force" : f.includes(k), eo=(d.earlyOk||{})[k], ea=d.earlyAll, pd=prodDayStart(Date.now());
+        const why=m ? m.why : fo?"force":(ccEarlyPermit(d,x.plat)?"early":"jadwal"), by=fo?((currentUser&&currentUser.name)||""):why==="early"?((eo&&eo.ts>=pd?eo.by:(ea&&ea.by))||""):"";
+        const r=put(x, why); if(!r) return;
         relLog().push({id:String(Date.now())+"-"+k, plat:x.plat, lp:x.lp||"", ts:Date.now(), stall:r.stall||0, queue:r.queue||0, why, by}); });
     }
     /* batch pertama: stall kosong & waiting list kosong -> naik langsung ke stall (urut jadwal), sebanyak stall yang kosong */
     if(dccpCurrentOk(d)){
-      const fb=(d.hold||[]).filter(x=>x && !ccFarNow(d,x.plat) && ccFirstBatch(d,x.plat)).sort((a,b)=>(ccEffTs(d,a.plat,a.ts)-ccEffTs(d,b.plat,b.ts)) || ((a.ts||0)-(b.ts||0)));
+      const fb=(d.hold||[]).filter(x=>x && !ccFarNow(d,x.plat) && ccFirstBatch(d,x.plat) && !RM[normPlat(x.plat)]).sort((a,b)=>(ccEffTs(d,a.plat,a.ts)-ccEffTs(d,b.plat,b.ts)) || ((a.ts||0)-(b.ts||0)));
       for(const x of fb){
         if((d.queue||[]).length || ccFreeStalls(d)<1) break;
         d.hold=(d.hold||[]).filter(h=>h!==x);
-        const r=placeCC(d,x); if(r.stall) pushCcCall(d, x, r.stall);
+        const r=put(x, "batch1"); if(!r) continue;
         relLog().push({id:String(Date.now())+"-"+normPlat(x.plat), plat:x.plat, lp:x.lp||"", ts:Date.now(), stall:r.stall||0, queue:r.queue||0, why:"batch1", by:""});
       }
     }
@@ -4973,7 +4991,7 @@ function holdRelease(force){   // dipanggil berkala; force = daftar plat yang di
 function holdResync(d){
   if(!Array.isArray(d.queue)||!d.queue.length) return;
   const back=[], keep=[];
-  d.queue.forEach(q=>{ if(!q.manual && ccHoldDue(d,q.plat)!=null) back.push(q); else keep.push(q); });
+  d.queue.forEach(q=>{ if(!q.manual && !q.lepas && ccHoldDue(d,q.plat)!=null) back.push(q); else keep.push(q); });   /* 4 Des: dinaikkan paksa Delivery/Admin (lepas) tetap di waiting list */
   if(!back.length) return;
   d.queue=keep; d.hold=(d.hold||[]).concat(back.map(q=>({plat:q.plat, lp:q.lp, drvCode:q.drvCode||"", ts:q.ts||Date.now(), absenDistKm:q.absenDistKm, auto:!!q.auto, manual:!!q.manual})));
 }
@@ -5102,6 +5120,12 @@ function holdLepas(plat){
   if(!canKeluarkanCC()) return;
   if(!confirm("Naikkan "+plat+" dari Parkir Luar ke waiting list sekarang walau belum waktu jadwalnya?")) return;
   holdRelease([plat]); render();
+  /* 4 Des: kalau tidak bisa naik, beri tahu alasannya (dulu diam / CC hilang) */
+  try{ const d=DB.get(), k=normPlat(plat);
+    if((d.hold||[]).some(x=>x && normPlat(x.plat)===k)){
+      const b=(d.ils||[]).find(x=>x && x.status==="open" && !x.outTs && normPlat(x.ccPlat)===k);
+      alert(plat+" belum bisa naik ke waiting list.\n\n"+(b ? "Masih ada ILS aktif atas plat ini yang belum Delout (ILS "+(b.lp||"")+(b.ccNum?" · Stall "+ccLbl(+b.ccNum):"")+", dibuat "+holdHm(b.ts||Date.now())+").\nDelout atau batalkan ILS itu dulu, lalu naikkan lagi." : "Coba lagi sebentar. Kalau tetap tertahan, kirim screenshot ke Admin."));
+    } }catch(e){}
 }
 function holdHm(ts){ const t=new Date(ts); return String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0"); }
 /* Kartu "Urutan kamu" untuk Driver CC: posisi nyata di stall / waiting list / Parkir Luar */
