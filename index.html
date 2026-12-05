@@ -1879,7 +1879,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="05 Des 2026 06.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="05 Des 2026 08.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -7056,13 +7056,42 @@ function sjParseItems(items){
       });
     }
   });
+  try{ sjColorFallback(items, out); }catch(e){}
   return out;
+}
+/* 5 Des 07.55: warna tidak terbaca di PDF asli → cari baris "KODE - WARNA" terdekat dari tiap No. Rangka, apa pun tata letaknya
+   (di bawah rangka pada kolom yang sama, atau di kanan pada baris yang sama). Teks yang terpecah jadi beberapa potongan disambung dulu. */
+function sjColorFallback(items, out){
+  const pages=[...new Set(items.map(i=>i.pg||1))];
+  pages.forEach(pg=>{
+    const L=items.filter(i=>(i.pg||1)===pg && String(i.s||"").trim()).map(i=>({s:String(i.s).trim(), x:+i.x||0, y:+i.y||0, w:+i.w||0}));
+    const frames=L.filter(i=>/^[A-Z0-9]{17}$/.test(i.s) && /\d/.test(i.s) && /[A-Z]/.test(i.s));
+    const need=frames.filter(f=>!out.wr[f.s]); if(!need.length) return;
+    /* baris → potongan (dipisah kalau jarak antar teks lebar) */
+    const rows=[]; L.slice().sort((a,b)=>(b.y-a.y)||(a.x-b.x)).forEach(c=>{ const r=rows.find(q=>Math.abs(q.y-c.y)<2.5); if(r) r.it.push(c); else rows.push({y:c.y, it:[c]}); });
+    const segs=[];
+    rows.forEach(r=>{ r.it.sort((a,b)=>a.x-b.x); let cur=null;
+      r.it.forEach(c=>{ const gap=cur ? c.x-(cur.x2) : 0, lim=cur && cur.hasW ? 14 : 70;
+        if(!cur || gap>lim){ cur={x:c.x, y:r.y, x2:c.x+(c.w||c.s.length*4.5), hasW:!!c.w, t:[c.s]}; segs.push(cur); }
+        else { cur.t.push(c.s); cur.x2=c.x+(c.w||c.s.length*4.5); } }); });
+    const col=segs.map(g=>({x:g.x, y:g.y, t:g.t.join(" ").replace(/\s+/g," ").trim()})).map(g=>{
+      /* potongan bisa berisi teks lain di depan warna: ambil bagian "KODE - WARNA" di ujungnya */
+      if(sjIsColor(g.t)) return g; const m=g.t.match(/([A-Z0-9]{3}\s*-\s*[A-Z][A-Z0-9 .\/\-\u2013]*)$/); return (m && sjIsColor(m[1])) ? {x:g.x, y:g.y, t:m[1]} : null; }).filter(Boolean);
+    if(!col.length) return;
+    const score=(f,g)=>{ const dy=f.y-g.y, dx=g.x-f.x;
+      if(Math.abs(dy)<4 && dx>20) return dx*0.15;                       /* sebaris, di kanan (tabel) */
+      if(dy>2 && dy<90 && Math.abs(dx)<140) return dy+Math.abs(dx)*0.3;  /* di bawah, kolom sama (kartu) */
+      return Infinity; };
+    const best=new Map();   /* tiap potongan warna hanya untuk rangka terdekatnya */
+    col.forEach(g=>{ let bf=null, bs=Infinity; frames.forEach(f=>{ const sc=score(f,g); if(sc<bs){ bs=sc; bf=f; } }); if(bf && bs<Infinity){ const o=best.get(bf.s); if(!o || bs<o.sc) best.set(bf.s, {g, sc:bs}); } });
+    need.forEach(f=>{ const o=best.get(f.s); if(o) out.wr[f.s]=o.g.t.replace(/\s*-\s*/,"-").replace(/\s+/g," ").trim(); });
+  });
 }
 async function sjParsePdf(b64){
   const lib=await pdfjsLoad();
   const bin=atob(b64), arr=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
   const pdf=await lib.getDocument({data:arr}).promise, items=[];
-  for(let p=1;p<=pdf.numPages;p++){ const pg=await pdf.getPage(p), tc=await pg.getTextContent(); tc.items.forEach(it=>{ if(it.str&&it.str.trim()) items.push({s:it.str, x:it.transform[4], y:it.transform[5], pg:p}); }); }
+  for(let p=1;p<=pdf.numPages;p++){ const pg=await pdf.getPage(p), tc=await pg.getTextContent(); tc.items.forEach(it=>{ if(it.str&&it.str.trim()) items.push({s:it.str, x:it.transform[4], y:it.transform[5], w:+it.width||0, pg:p}); }); }
   return sjParseItems(items);
 }
 function sjApplyParsed(id, r){
@@ -22327,7 +22356,21 @@ function pdiTlsbSetupOpen(){
    Foto unit: folder unit/ di samping index.html (model bawaan) + foto tambahan dari Admin (radar_foto/_models). Pewarnaan dihitung di HP.
 ===================================================================================================== */
 const GATE_KEEP_MS=2*86400000;
-const UNIT_DIR="unit/";
+let UNIT_DIR="unit/";
+/* 5 Des 07.55: foto unit bisa di folder unit/ atau langsung di samping index.html (upload GitHub lewat web sering jadi rata) — dicek sekali, dua-duanya jalan */
+let _unitDirP=null;
+function secUnitDirProbe(){
+  if(_unitDirP) return _unitDirP;
+  let saved=""; try{ saved=localStorage.getItem("radar_unitdir")||""; }catch(e){}
+  if(saved==="root") UNIT_DIR="";
+  const t=src=>new Promise(res=>{ const im=new Image(); im.onload=()=>res(true); im.onerror=()=>res(false); im.src=src+"?v=1"; });
+  _unitDirP=Promise.all([t("unit/head.webp"), t("head.webp")]).then(([a,b])=>{
+    const nd = a ? "unit/" : (b ? "" : UNIT_DIR);
+    try{ localStorage.setItem("radar_unitdir", nd===""?"root":"unit"); }catch(e){}
+    if(nd!==UNIT_DIR){ UNIT_DIR=nd; Object.keys(_uimg).forEach(k=>delete _uimg[k]); try{ if(currentUser && /^sec/.test(activeTab||"")) render(); }catch(e){} }
+    return UNIT_DIR; });
+  return _unitDirP;
+}
 const UNIT_IMG={
   AGYA:  {f:"agya",   orig:"RED",       roof:1, tone2:1, len:3.76},
   CALYA: {f:"calya",  orig:"BRONZE",    len:4.11},
@@ -22456,7 +22499,7 @@ function secPastNames(){ try{ return JSON.parse(localStorage.getItem("radar_secn
 function isSecurity(){ return !!(currentUser && currentUser.role==="security"); }
 function secAfterEnter(){
   if(!isSecurity()) { secGateClose(); return; }
-  secCss(); secCustomLoad();
+  secCss(); secCustomLoad(); secUnitDirProbe();
   secHeaderName();
   if(!secOp()) secGateOpen();
 }
@@ -22534,6 +22577,7 @@ function secOpen(sk, silent){
   const last=gateStatusOfIls(d, b);
   _secCur={sk:b.sjkb||"", il:b.id, plat:b.ccPlat||b.sjPol||"", drv:(b.drvName||b.sjDrv||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:b.sjVnd||"", tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b),
     val:secValidInfo(b), units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:b.sjAt||0, out:b.outTs||0};
+  if(b.sj && (_secCur.units.some(u=>!u.wr) || !_secCur.val)) secPdfColors(b.id, !_secCur.units.some(u=>!u.wr));
   try{ navigator.vibrate && navigator.vibrate(100); }catch(e){}
   try{ RSnd.ok && RSnd.ok(); }catch(e){}
   activeTab="secscan"; document.querySelectorAll(".tabbtn").forEach(x=>x.classList.toggle("active", x.dataset.tab==="secscan"));
@@ -22543,6 +22587,31 @@ function secOpenId(id){ const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!
   const d=DB.get(); _secMsg=""; const last=gateStatusOfIls(d,b);
   _secCur={sk:"", il:b.id, plat:b.ccPlat||"", drv:(b.drvName||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:"", tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b), val:null, units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:0, out:b.outTs||0};
   activeTab="secscan"; render(); }
+/* warna / jam berlaku kosong → PDF surat jalan dibaca ulang di HP ini (pembaca terbaru), hasilnya hanya dipakai di layar ini */
+const _secPdfMemo={};
+function secPdfApply(cur, r){
+  let n=0; const fresh=!Object.keys(cur.res).length;
+  cur.units.forEach(u=>{ const w=(r.wr||{})[u.f]; if(w && !u.wr){ const sp=secSplitWr(w); u.kc=sp.kc; u.wr=sp.nm; n++; }
+    const m=(r.md||{})[u.f]; if(m && (!u.md || u.md===u.mk)) u.md=m; const o=(r.ord||{})[u.f]; if(o && !u.n) u.n=o; });
+  if(fresh && cur.units.every(u=>u.n)) cur.units.sort((a,b)=>a.n-b.n);
+  if(!cur.val && r.val) cur.val=secValidInfo({sjVal:r.val, sjAt:r.at||cur.at});
+  if(!cur.vnd && r.vnd) cur.vnd=r.vnd; if(!cur.tuj && r.tuj) cur.tuj=r.tuj;
+  return n;
+}
+function secPdfColors(il, quiet){
+  const cur=_secCur; if(!cur || cur.il!==il) return;
+  if(_secPdfMemo[il]){ if(_secPdfMemo[il].r) secPdfApply(cur, _secPdfMemo[il].r); return; }
+  _secPdfMemo[il]={busy:true}; if(!quiet){ cur.pdfBusy=true; }
+  (async()=>{ let r=null, err="";
+    try{ const v=await sjFetch(il); r=await sjParsePdf(v.b64); }catch(e){ err=String(e.message||e); }
+    _secPdfMemo[il]={r};
+    const c=_secCur; if(!c || c.il!==il) return;
+    c.pdfBusy=false;
+    if(r){ const n=secPdfApply(c, r); c.pdfMsg = (!quiet && c.units.some(u=>!u.wr)) ? "Sebagian warna tidak terbaca dari PDF surat jalan — isi sesuai kertas." : ""; }
+    else if(!quiet) c.pdfMsg="PDF surat jalan tidak bisa dibuka di HP ini"+(err?" ("+escH(err.slice(0,60))+")":"")+" — isi warna sesuai kertas.";
+    try{ render(); }catch(e){}
+  })();
+}
 function secClose(){ if(_secCur && _secCur.dirty && !_secCur.saved && !confirm("Pengecekan belum selesai. Tutup dan buang hasil cek ini?")) return; _secCur=null; render(); }
 function secManual(){ const v=(document.getElementById("secSkIn")||{}).value||""; if(String(v).trim().length<4){ _secMsg="Ketik No. SJKB (minimal 4 karakter terakhir)."; render(); return; } secOpen(v.trim()); }
 
@@ -22685,7 +22754,7 @@ function secCcHtml(c){
 
 /* ---------- halaman ---------- */
 function secPageHtml(tab){
-  secCss();
+  secCss(); secUnitDirProbe();
   if(!isSecurity() && !(currentUser && currentUser.role==="admin")) return `<div class="card">Menu khusus Security.</div>`;
   const op=secOp();
   const top=`<div class="sec-opbar"><span>🛡️ Petugas: <b>${escH(op||"belum diisi")}</b> · Shift ${secShiftLabel()}</span><button type="button" class="btn btn-outline btn-sm" onclick="secGanti()">👤 Ganti petugas</button></div>`;
@@ -22723,6 +22792,7 @@ function secCheckHtml(c){
       ${c.bt?`<label class="s2 sec-sob"><input type="checkbox" ${c.sob?"checked":""} onchange="secSob(this.checked)"> Lembar biru surat jalan (sobekan) sudah diterima</label>`:""}
     </div>
     ${prev}
+    ${c.pdfBusy?`<div class="msg info" style="margin:10px 12px 0;">⏳ Membaca warna dari PDF surat jalan…</div>`:c.pdfMsg?`<div class="msg info" style="margin:10px 12px 0;">${c.pdfMsg}</div>`:""}
     ${n?secCcHtml(c):`<div class="msg err" style="margin:10px;">Daftar unit surat jalan ini kosong di RADAR.</div>`}
     <div class="sec-prog"><div class="sec-pt"><span>Pengecekan unit</span><span>${done} / ${n}</span></div><div class="sec-bar"><i style="width:${n?done/n*100:0}%;background:${ng?"var(--red)":"#0E7A4F"}"></i></div>${stat}
       ${c.saved?`<button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="_secCur=null;render();window.scrollTo({top:0,behavior:'smooth'})">Selesai · scan surat jalan berikutnya</button>`:""}</div>
