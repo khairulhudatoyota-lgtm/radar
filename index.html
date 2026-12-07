@@ -1879,7 +1879,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 08.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 09.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2985,7 +2985,9 @@ function enterApp(forceTab){
   try{ if(window.AndroidTLS && AndroidTLS.keepAlive && currentUser && currentUser.role!=="display") AndroidTLS.keepAlive(); }catch(e){}
   /* 19 Nov 18.50: aturan sesi TLS di APK (v69+). Delivery = login TLS sekali per shift (logout hanya 07.00 / 20.00);
      Koordinator & role lain = aturan lama (logout 00/06/12/18/20 + 6 jam tidak dipakai). APK lama tidak punya fungsi ini → diabaikan. */
-  try{ if(window.AndroidTLS && AndroidTLS.tlsMode) AndroidTLS.tlsMode((currentUser && currentUser.role==="delivery" && !isViewer()) ? "shift" : ""); }catch(e){}
+  /* 7 Des (Khairul): semua role memakai sesi TLS per shift — login TLS cukup di awal shift, logout otomatis di pergantian shift (07.00 & 20.00).
+     Dulu hanya Delivery; role lain kena logout terjadwal 00/06/12/18/20 + 6 jam tidak dipakai. */
+  try{ if(window.AndroidTLS && AndroidTLS.tlsMode) AndroidTLS.tlsMode((currentUser && !isViewer()) ? "shift" : ""); }catch(e){}
   requestNotifPermission();
   document.getElementById("roleSelectScreen").classList.add("hidden");
   document.getElementById("credScreen").classList.add("hidden");
@@ -6429,12 +6431,13 @@ function tlsDeloutGo(id, auto){
 }
 function tlsOutOpen(){
   /* 5 Des: di aplikasi (APK) TLS dibuka DI DALAM aplikasi, bukan Chrome — kecuali Admin mematikan "Buka TLS di aplikasi" */
-  try{ if(window.AndroidTLS && window.AndroidTLS.openTls && tlsInAppOk()){ closeModal(); window.AndroidTLS.openTls(); return; } }catch(e){}
+  try{ if(window.AndroidTLS && window.AndroidTLS.openTls && tlsInAppOk()){ window.AndroidTLS.openTls(); return; } }catch(e){}   /* 7 Des: jendela petunjuk tetap ada saat kembali dari TLS */
   try{ if(window.AndroidTLS && window.AndroidTLS.openExternal && window.AndroidTLS.openExternal(TLS_OUT_URL)) return; }catch(e){}
   try{ window.open(TLS_OUT_URL, "_blank"); }catch(e){}
 }
 function tlsOutModal(b, sj, frames, auto){
   try{ tlsCopy(sj); }catch(e){}
+  window._tlsOutHold=true;   /* Excel manifest otomatis menunggu jendela ini ditutup (supaya tidak menutupi TLS) */
   const apkOld=!!(window.AndroidTLS && !window.AndroidTLS.deloutOk), inApp=!!(window.AndroidTLS && window.AndroidTLS.openTls && tlsInAppOk()), offAdm=!!(window.AndroidTLS && !tlsInAppOk());
   showModal(`<h3 style="margin:0 0 4px;">📤 Delivery Out di TLS</h3>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">${auto?"Delout RADAR selesai. ":""}${escH(b.ccPlat)} · ${frames.length} unit</div>
@@ -6450,8 +6453,11 @@ function tlsOutModal(b, sj, frames, auto){
       <div style="font-family:monospace;font-size:12.5px;line-height:1.7;margin-top:6px;">${frames.map((f,i)=>`${i+1}. ${escH(f)}`).join("<br>")||"-"}</div></details>
     ${offAdm?`<div class="msg info" style="margin-top:10px;"><b>Buka TLS di aplikasi</b> sedang dimatikan Admin, jadi TLS dibuka di Chrome.</div>`:apkOld?`<div class="msg info" style="margin-top:10px;">Aplikasi RADAR di HP ini <b>belum versi terbaru (APK v72)</b>, jadi No. SJKB belum bisa terisi otomatis. Sementara TLS dibuka di dalam aplikasi, lalu tempel No. SJKB di menu Delivery Out.</div>`:""}
 
-    <button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="closeModal()">Tutup</button>`);
+    <button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="tlsOutClose()">${auto?"✔ Selesai":"Tutup"}</button>`);
+  const xb=document.querySelector("#modalRoot .close-x"); if(xb) xb.onclick=tlsOutClose;
+  const bg=document.querySelector("#modalRoot .modal-bg"); if(bg) bg.onclick=null;
 }
+function tlsOutClose(){ window._tlsOutHold=false; closeModal(); const f=window._xlPend; window._xlPend=null; if(f){ try{ f(); }catch(e){} } }
 function tlsOutRowHtml(b){
   const o=b.tlsOut;
   /* 5 Des (Khairul): belum Delivery Out di TLS → tombol 📤; sudah → status saja (+ "buka lagi" kalau TLS gagal / ter-logout) */
@@ -6903,6 +6909,8 @@ function loadingSelesaiCommit(id, lay){
 }
 function delout(id){
   const b=sjILS(id); if(!b||b.status!=="open") return;
+  /* 7 Des (Khairul): kalau susunan unit belum dikonfirmasi (Loading selesai dilewati), gambar CC muncul dulu di tombol Delout. Batam tidak. */
+  if(b.sj && !b.batam && !(b.lay && Object.keys(b.lay).length) && typeof ldOpen==="function"){ try{ ldOpen(id,"delout"); return; }catch(e){} }
   /* 17 Nov 19.45 (permintaan Khairul): Delout hanya kalau PDF surat jalan sudah tersimpan. Admin bisa darurat dengan alasan (tercatat). */
   let _noSj=null;
   if(!b.sj){
@@ -6948,7 +6956,9 @@ function mfAfterDelout(id){
   const rows=mfRecRows(data, m, mfTujuanNama(), 0); if(!rows.length) return;
   const tsv=rows.map(r=>r.map(mfCell).join("\t")).join("\n"), now=Date.now();
   DB.set(d=>{ const o=d.mfSent||{}; rows.forEach(x=>{ o[String(x[1])]=now; }); Object.keys(o).forEach(k=>{ if(now-o[k]>14*86400000) delete o[k]; }); d.mfSent=o; });
-  setTimeout(()=>{ try{ AndroidTLS.openExcel(link, tsv); }catch(e){} }, 600);
+  const go=()=>{ try{ AndroidTLS.openExcel(link, tsv); }catch(e){} };
+  if(window._tlsOutHold){ window._xlPend=go; return; }   /* 7 Des: TLS Delivery Out dulu, Excel sesudah jendela TLS ditutup */
+  setTimeout(go, 600);
 }
 function delOutUndo(id){
   const b=sjILS(id);
@@ -23176,7 +23186,7 @@ function ldOpen(id, mode){
   const d=DB.get(), b=(d.ils||[]).find(x=>x && x.id===id); if(!b) return;
   secCss(); secUnitDirProbe();
   const U=secUnitsOf(d,b).map(u=>({f:u.f, mk:u.mk, md:u.md, wr:u.wr, kc:u.kc, p:u.p, rv:!!u.rv}));
-  if(!U.length){ if(mode==="load") loadingSelesaiCommit(id, null); return; }
+  if(!U.length){ if(mode==="load") loadingSelesaiCommit(id, null); else if(mode==="delout"){ DB.set(d=>{ const x=(d.ils||[]).find(y=>y && y.id===id); if(x) x.lay={_:{p:0,r:0}}; }); delout(id); } return; }
   _ld={id, mode:mode||"load", S:ccSlots(U.length), units:U, sel:-1, plat:b.ccPlat||"", lp:b.lp||""};
   ldShow();
 }
@@ -23196,13 +23206,13 @@ function ldShow(){
     :`<div class="ld-tip">Ketuk unit yang posisinya / arah hadapnya beda dengan di CC.</div>`;
   const _sc=(()=>{ const m=document.querySelector("#modalRoot .ld-box"); if(!m) return null; const a=m.closest(".modal"), bg=m.closest(".modal-bg"); return [a?a.scrollTop:0, bg?bg.scrollTop:0]; })();
   showModal(`<div class="ld-box">
-    <h3 style="margin:0 28px 4px 0;">${L.mode==="load"?"🚚 Loading selesai":"📐 Susunan unit"} · ${escH(L.plat)}</h3>
+    <h3 style="margin:0 28px 4px 0;">${L.mode==="load"?"🚚 Loading selesai":L.mode==="delout"?"🚪 Delout · cek susunan unit":"📐 Susunan unit"} · ${escH(L.plat)}</h3>
     <div class="ld-info"><b>Cocokkan gambar dengan isi CC.</b> No. 1 = rak atas paling depan (dekat kepala), no. ${L.S/2+1} = rak bawah di atas roda kepala.
       Kalau ada yang beda: ketuk unitnya → pilih <b>nomor posisi</b> barunya (unit di posisi itu otomatis ditukar) dan <b>arah hadap</b>-nya.
       Kalau sudah sama persis, tekan <b>OK</b>. Susunan ini dipakai <b>Security</b> untuk cek unit di gate keluar.</div>
     <div class="sec-ccwrap" style="border-radius:12px;">${draw}<div class="sec-lst">${lst}</div></div>
     ${panel}
-    <div class="ld-acts"><button type="button" class="btn btn-outline" onclick="ldCancel()">Batal</button><button type="button" class="btn btn-primary ld-ok" onclick="ldSave()">${L.mode==="load"?"✔ OK, sesuai · Loading selesai":"✔ Simpan susunan"}</button></div>
+    <div class="ld-acts"><button type="button" class="btn btn-outline" onclick="ldCancel()">Batal</button><button type="button" class="btn btn-primary ld-ok" onclick="ldSave()">${L.mode==="load"?"✔ OK, sesuai · Loading selesai":L.mode==="delout"?"✔ OK, sesuai · lanjut Delout":"✔ Simpan susunan"}</button></div>
   </div>`);
   const bg=document.querySelector("#modalRoot .modal-bg"); if(bg) bg.onclick=null;
   if(_sc){ const m=document.querySelector("#modalRoot .modal"); if(m) m.scrollTop=_sc[0]; if(bg) bg.scrollTop=_sc[1]; }
@@ -23218,6 +23228,7 @@ function ldSave(){
   const id=L.id, mode=L.mode; _ld=null; closeModal();
   if(mode==="load"){ loadingSelesaiCommit(id, lay); return; }
   DB.set(d=>{ const x=(d.ils||[]).find(y=>y && y.id===id); if(x){ x.lay=lay; x.layBy=(currentUser&&currentUser.name)||""; x.layTs=Date.now(); } });
+  if(mode==="delout"){ setTimeout(()=>delout(id), 50); return; }
   render();
 }
 function ldBtnHtml(b){
