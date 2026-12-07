@@ -273,6 +273,7 @@ td{padding:9px 6px; border-bottom:1px solid var(--border);}
 @media(min-width:700px){.dispgrid{grid-template-columns:repeat(8,1fr);}}
 .shiftauto .sa-now{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px;padding:12px 14px;font-weight:900;font-size:18px;border:2px solid var(--border);}
 .shiftauto .sa-now.red{background:#FDECEC;border-color:#E25555;color:#9B1C1C;}.shiftauto .sa-now.white{background:#fff;border-color:#9AA3AF;color:#111;}
+.shiftauto .sa-lb{font-style:normal;font-size:11px;font-weight:900;background:#F59E0B;color:#111;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px;}
 .shiftauto .sa-now small{font-size:12.5px;font-weight:700;opacity:.8;}.shiftauto .sa-sub{font-size:12px;color:var(--text-dim);margin-top:6px;line-height:1.45;}
 .shiftrow{display:flex;gap:10px;margin:2px 0 14px;}
 .shiftchip{flex:1;padding:13px 8px;border-radius:12px;border:2px solid var(--border,#d5dbe5);background:var(--panel,#fff);font-weight:800;font-size:14px;letter-spacing:.04em;color:var(--text,#16213E);cursor:pointer;}
@@ -1883,7 +1884,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 10.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 11.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2256,19 +2257,24 @@ function togglePassVisibility(){
 ====================================================================== */
 function rsShift(s){ return s==="red"?"RED":(s==="white"?"WHITE":"-"); }
 /* ===== 7 Des 2026 (Khairul): grup Red/White OTOMATIS menurut jadwal bergilir mingguan — tidak perlu memilih saat login (semua role).
-   Patokan: minggu mulai Senin 7 Des 2026 07.00 → Day (07.00–20.00) = WHITE, Night (20.01–06.59) = RED. Minggu berikutnya kebalikannya, dst.
-   Ganti minggu tiap Senin 07.00 (Night Minggu malam masih ikut minggu lama). Admin bisa menukar jadwal di Admin › 👤 User. ===== */
-const SHIFT_ROT_DEF={anchor:new Date(2026,11,7,7,0,0).getTime(), day:"white"};
+   Minggu kerja = Minggu s/d Sabtu (koreksi Khairul 7 Des 10.42): ganti grup tiap MINGGU 07.00. Malam Sabtu (Sabtu 20.01 – Minggu 06.59) masih minggu lama.
+   Patokan: minggu mulai Minggu 6 Des 2026 07.00 → Day (07.00–20.00) = WHITE, Night (20.01–06.59) = RED; minggu mulai 13 Des: Day RED, Night WHITE (WHITE malam mulai Minggu malam).
+   Admin bisa menukar jadwal di Admin › 👤 User. ===== */
+const SHIFT_ROT_DEF={anchor:new Date(2026,11,6,7,0,0).getTime(), day:"white"};
 function shiftRotCfg(){ try{ const c=DB.get().shiftRot; if(c && +c.anchor && (c.day==="red"||c.day==="white")) return {anchor:+c.anchor, day:c.day}; }catch(e){} return SHIFT_ROT_DEF; }
 function shiftIsDay(ts){ const pd=prodDayStart(ts); return ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000; }
 function shiftOther(g){ return g==="red"?"white":"red"; }
-function shiftDayGroupOfWeek(ts){ const c=shiftRotCfg(), wk=Math.floor((prodDayStart(ts)-prodDayStart(c.anchor)+3600000)/(7*86400000)); return (((wk%2)+2)%2===0)?c.day:shiftOther(c.day); }
+function shiftWeekIdx(ts){ const c=shiftRotCfg(); return Math.floor((prodDayStart(ts)-prodDayStart(c.anchor)+3600000)/(7*86400000)); }
+function shiftWeekStart(ts){ const c=shiftRotCfg(); return prodDayStart(c.anchor)+shiftWeekIdx(ts)*7*86400000; }
+function shiftDayGroupOfWeek(ts){ const c=shiftRotCfg(), wk=shiftWeekIdx(ts); return (((wk%2)+2)%2===0)?c.day:shiftOther(c.day); }
 function shiftGroupAt(ts){ ts=ts||Date.now(); const dg=shiftDayGroupOfWeek(ts); return shiftIsDay(ts)?dg:shiftOther(dg); }
 function shiftChip(g){ return g==="red"?"🔴 RED":"⚪ WHITE"; }
+/* kerja reguler 5 hari: siang Senin–Jumat, malam Senin malam–Jumat malam. Hari produksi Sabtu & Minggu (Sabtu siang/malam, Minggu siang/malam) = lembur */
+function shiftIsLembur(ts){ const wd=new Date(prodDayStart(ts||Date.now())).getDay(); return wd===6 || wd===0; }
 function shiftAutoInfo(){
   const el=document.getElementById("shiftAuto"); if(!el) return;
   const now=Date.now(), g=shiftGroupAt(now), day=shiftIsDay(now), dg=shiftDayGroupOfWeek(now), nw=shiftDayGroupOfWeek(now+7*86400000);
-  el.innerHTML=`<div class="sa-now ${g}"><span>${shiftChip(g)}</span><small>${day?"Day · 07.00–20.00":"Night · 20.01–06.59"}</small></div>
+  el.innerHTML=`<div class="sa-now ${g}"><span>${shiftChip(g)}${shiftIsLembur(now)?` <em class="sa-lb">LEMBUR</em>`:""}</span><small>${day?"Day · 07.00–20.00":"Night · 20.01–06.59"}</small></div>
     <div class="sa-sub">Otomatis sesuai jadwal, tidak perlu memilih. Minggu ini: siang ${shiftChip(dg)} · malam ${shiftChip(shiftOther(dg))}. Minggu depan: siang ${shiftChip(nw)} · malam ${shiftChip(shiftOther(nw))}.</div>`;
 }
 function shiftAutoApply(g){   /* pergantian shift saat masih login: grup ikut berganti tanpa login ulang */
@@ -2282,14 +2288,15 @@ function shiftRotSwap(){
   if(!(currentUser && currentUser.role==="admin") || isViewer()) return;
   const now=Date.now(), dg=shiftDayGroupOfWeek(now);
   if(!confirm("Tukar jadwal shift?\n\nMinggu ini jadi: siang "+rsShift(shiftOther(dg))+" · malam "+rsShift(dg)+"\n(minggu-minggu berikutnya ikut bergilir dari sini)")) return;
-  DB.set(d=>{ d.shiftRot={anchor:prodDayStart(now), day:shiftOther(dg), by:(currentUser&&currentUser.name)||"", ts:now}; });
+  const ws=shiftWeekStart(now);   /* patokan tetap di awal minggu (Minggu 07.00), bukan hari ini */
+  DB.set(d=>{ d.shiftRot={anchor:ws, day:shiftOther(dg), by:(currentUser&&currentUser.name)||"", ts:now}; });
   shiftAutoApply(shiftGroupAt(Date.now())); shiftAutoInfo(); closeModal(); render();
 }
 function shiftRotCardHtml(){
   const now=Date.now(), dg=shiftDayGroupOfWeek(now), nw=shiftDayGroupOfWeek(now+7*86400000), c=DB.get().shiftRot;
   return `<div class="card"><h3 style="margin:0 0 6px;">📅 Jadwal shift Red / White (otomatis)</h3>
     <div style="font-size:13px;line-height:1.6;">Sekarang: <b>${shiftChip(shiftGroupAt(now))}</b> (${shiftIsDay(now)?"Day":"Night"})<br>Minggu ini: siang <b>${shiftChip(dg)}</b> · malam <b>${shiftChip(shiftOther(dg))}</b><br>Minggu depan: siang <b>${shiftChip(nw)}</b> · malam <b>${shiftChip(shiftOther(nw))}</b></div>
-    <div style="font-size:12px;color:var(--text-dim);margin:6px 0 8px;">Bergilir tiap Senin 07.00. Semua role login tanpa memilih shift; yang sedang login ikut berganti di 07.00 &amp; 20.01.${c&&c.by?` Terakhir diubah ${escH(c.by)}.`:""}</div>
+    <div style="font-size:12px;color:var(--text-dim);margin:6px 0 8px;">Grup berganti tiap Minggu 07.00 (Minggu malam sudah grup baru). Kerja reguler: siang Senin–Jumat, malam Senin malam–Jumat malam; Sabtu &amp; Minggu = lembur. Semua role login tanpa memilih shift; yang sedang login ikut berganti di 07.00 &amp; 20.01.${c&&c.by?` Terakhir diubah ${escH(c.by)}.`:""}</div>
     ${isViewer()?"":`<button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="shiftRotSwap()">⇄ Tukar jadwal minggu ini</button>`}</div>`;
 }
 setInterval(()=>{ try{ shiftAutoInfo(); if(currentUser && currentUser.role!=="display" && !isViewer()) shiftAutoApply(shiftGroupAt(Date.now())); }catch(e){} }, 60000);
