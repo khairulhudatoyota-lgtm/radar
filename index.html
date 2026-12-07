@@ -1884,7 +1884,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 20.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 20.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -23072,7 +23072,13 @@ function secNgHtml(){
 let secHistKey="";
 function secHistKeys(){ const now=Date.now(), a=[]; for(let i=0;i<4;i++){ const t=now-i*12*3600000, k=secShiftKey(t); if(a.indexOf(k)<0) a.push(k); } return a; }
 function secKeyLabel(k){ const p=String(k||"").split("|"); const dt=new Date(p[0]+"T12:00:00"); return (p[1]==="D"?"Day":"Night")+" · "+dt.toLocaleDateString("id-ID",{day:"numeric",month:"short"}); }
-function secHistEntries(d, k){ return gateLogOf(d).filter(e=>(e.sh||secShiftKey(e.ts))===k).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
+/* 7 Des 20.20 (Khairul): riwayat & rekap Security dikelompokkan menurut shift DELOUT CC-nya (sama dengan Dashboard Leader),
+   bukan jam cek gate. CC yang Delout 19.50 lalu dicek 20.10 tetap masuk rekap Day. Jam cek tetap tercatat & tampil apa adanya.
+   Kalau ILS-nya tidak ketemu (mis. sudah terhapus), dipakai shift jam cek. */
+function gateIlsMap(d){ const M=new Map(); (d.ils||[]).forEach(x=>{ if(x && x.id!=null) M.set(x.id, x); }); return M; }
+function gateShiftOf(e, M){ const b=(e && e.il!=null && M) ? M.get(e.il) : null; const t=b ? (b.outTs || (b.status==="done" ? b.doneTs : 0) || 0) : 0; return t ? secShiftKey(t) : (e.sh||secShiftKey(e.ts)); }
+function gateChkShift(e){ return e.sh||secShiftKey(e.ts); }
+function secHistEntries(d, k){ const M=gateIlsMap(d); return gateLogOf(d).filter(e=>gateShiftOf(e,M)===k).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
 function secRekap(d, k){
   /* per surat jalan dipakai hasil cek TERAKHIR; dihitung unit yang OK */
   const by={}; secHistEntries(d,k).forEach(e=>{ const kk=secNormSk(e.sk)||("ILS"+e.il); if(!by[kk] || e.ts>by[kk].ts) by[kk]=e; });
@@ -23118,7 +23124,7 @@ function secHistHtml(){
   const L=secHistEntries(d, secHistKey), R=secRekap(d, secHistKey);
   return `<div class="card"><h3 style="margin:0 0 8px;">📋 Riwayat cek gate</h3>
     <div class="sec-chips" style="margin-bottom:10px;">${keys.map(k=>`<button type="button" class="sec-chip ${k===secHistKey?"on":""}" onclick="secHistKey='${k}';render()">${escH(secKeyLabel(k))}</button>`).join("")}</div>
-    ${L.length?L.map(e=>`<button type="button" class="sec-hrow" onclick="secReview('${escH(String(e.id))}')" aria-label="Lihat hasil cek ${escH(e.pl||"")} jam ${holdHm(e.ts)}"><span class="t">${holdHm(e.ts)}</span><span class="m"><b>${escH(e.pl||"-")}</b>${gateBt(e)?` <span class="sec-badge btm">BTM</span>`:""} · ${(e.units||[]).length} unit<br><small>${escH(e.lp||"-")} · ${escH(e.dr||"-")} · ${escH(e.op||"-")}</small></span><span class="sec-badge ${e.res==="ng"?"bad":"good"}">${e.res==="ng"?(e.units||[]).filter(u=>u.r==="ng").length+" NG":"OK"}</span><span class="go" aria-hidden="true">›</span></button>`).join("")
+    ${L.length?L.map(e=>`<button type="button" class="sec-hrow" onclick="secReview('${escH(String(e.id))}')" aria-label="Lihat hasil cek ${escH(e.pl||"")} jam ${holdHm(e.ts)}"><span class="t">${holdHm(e.ts)}</span><span class="m"><b>${escH(e.pl||"-")}</b>${gateBt(e)?` <span class="sec-badge btm">BTM</span>`:""} · ${(e.units||[]).length} unit<br><small>${escH(e.lp||"-")} · ${escH(e.dr||"-")} · ${escH(e.op||"-")}${gateChkShift(e)!==secHistKey?` · <span style="color:#B45309;">dicek ${escH(secKeyLabel(gateChkShift(e)))}</span>`:""}</small></span><span class="sec-badge ${e.res==="ng"?"bad":"good"}">${e.res==="ng"?(e.units||[]).filter(u=>u.r==="ng").length+" NG":"OK"}</span><span class="go" aria-hidden="true">›</span></button>`).join("")
       :`<div class="emptystate">Belum ada CC yang dicek di shift ini.</div>`}
   </div>
   <div class="card"><h3 style="margin:0 0 8px;">🧾 Rekap akhir shift</h3>
@@ -23126,6 +23132,42 @@ function secHistHtml(){
     <button type="button" class="btn sec-wa" style="margin-top:10px;" onclick="secWa()">📤 Kirim ke WhatsApp</button>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button type="button" class="btn btn-outline" onclick="secRekapPng()">⬇ Download gambar</button><button type="button" class="btn btn-outline" onclick="secXls()">⬇ Download Excel</button></div>
     <div style="font-size:12px;color:var(--text-dim);margin-top:6px;"><b>${R.n} CC</b> sudah dicek${R.nNg?` (${R.nNg} tertahan)`:""}. Baris yang isinya 0 tidak ditampilkan. Data tersimpan ±2 hari, download tiap akhir shift.</div>
+  </div>
+  ${secReconHtml(d, secHistKey)}`;
+}
+/* 7 Des 20.15 (Khairul): rekap Security 312 unit / 52 CC vs Dashboard Leader 324 unit / 54 CC.
+   Kartu ini mencocokkan CC yang Delout di shift ini dengan hasil cek gate, dan menyebut CC mana yang selisih + sebabnya. */
+function secShiftWin(k){ const p=String(k||"").split("|"), a=new Date(p[0]+"T00:00:00").getTime()+SHIFT_START_H*3600000, mid=a+(SHIFT2_START_H-SHIFT_START_H)*3600000; return p[1]==="N"?[mid, a+86400000]:[a, mid]; }
+function secRecon(d, k){
+  const [a,b]=secShiftWin(k), last=gateLastBySk(d), now=Date.now();
+  const tOut=x=>x.outTs||(x.status==="done"?x.doneTs:0)||0, outs=(d.ils||[]).filter(x=>x && tOut(x)>=a && tOut(x)<b);   /* sama dengan Dashboard Leader (jam terkirim) */
+  const rows=outs.map(x=>{ const e=gateStatusOfIls(d,x,last), n=(x.units||[]).length;
+    let st, why;
+    if(e && e.res==="ok"){ st="ok"; if(gateChkShift(e)!==k) why="dicek "+secKeyLabel(gateChkShift(e))+" jam "+holdHm(e.ts); }
+    else if(e && e.res==="ng"){ st="ng"; why="Tertahan NG di gate"; }
+    else if(e){ st="lain"; why="Dicek di "+secKeyLabel(e.sh||secShiftKey(e.ts))+" jam "+holdHm(e.ts); }
+    else if(!x.sjkb && !x.sj){ st="miss"; why=(x.batam?"Batam · ":"")+"surat jalan belum masuk RADAR, tidak muncul di daftar Security"; }
+    else { st="miss"; why=(secIsBtm(x)?"Batam · ":"")+"belum dicek di gate"; }
+    return {x, n, st, why, e}; });
+  /* cek gate shift ini untuk CC yang Delout di shift lain */
+  const ilsIds=new Set(outs.map(x=>x.id));
+  const M=gateIlsMap(d); const extra=Object.values(last).filter(e=>gateShiftOf(e,M)===k && e.res==="ok" && !ilsIds.has(e.il));
+  const sum=f=>rows.filter(f).reduce((s,r)=>s+r.n,0);
+  return {a, b, rows, extra, nOut:rows.length, uOut:sum(()=>true), nOk:rows.filter(r=>r.st==="ok").length, uOk:sum(r=>r.st==="ok"), live:now<b};
+}
+function secReconHtml(d, k){
+  let R; try{ R=secRecon(d,k); }catch(e){ return ""; }
+  const bad=R.rows.filter(r=>r.st!=="ok"), uEx=R.extra.reduce((s,e)=>s+(e.units||[]).filter(u=>u.r==="ok").length,0);
+  const row=r=>`<button type="button" class="sec-row" ${["security","admin"].includes((currentUser||{}).role) && r.st==="miss" && (r.x.sjkb||r.x.sj)?`onclick="secOpenId(${+r.x.id})"`:`style="cursor:default;"`}><span class="pl">${escH(r.x.ccPlat||"-")}</span>${secIsBtm(r.x)||r.x.batam?`<span class="sec-badge btm">BTM</span>`:""}<span class="mt">${escH(r.x.lp||"-")} · ${r.n} unit · Delout ${holdHm(r.x.outTs||r.x.doneTs)}<br><small style="color:${r.st==="lain"?"var(--text-dim)":"#C42020"};">${escH(r.why)}</small></span></button>`;
+  return `<div class="card"><h3 style="margin:0 0 4px;">🔎 Cocokkan dengan Delout</h3>
+    <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">CC yang Delout di ${escH(secKeyLabel(k))} (${holdHm(R.a)}–${holdHm(R.b)}) dibanding hasil cek gate.${R.live?" Shift masih berjalan.":""} Rekap di atas juga mengikuti jam Delout (sama dengan Dashboard Leader); jam cek gate tetap tercatat apa adanya.</div>
+    <table class="sec-kv" style="margin-bottom:8px;">
+      <tr><td>Delout shift ini</td><td><b>${R.nOut} CC · ${R.uOut} unit</b></td></tr>
+      <tr><td>Lolos cek gate (shift ini)</td><td><b>${R.nOk} CC · ${R.uOk} unit</b></td></tr>
+      ${R.extra.length?`<tr><td>Dicek shift ini, data Delout tidak ada</td><td><b>${R.extra.length} CC · ${uEx} unit</b></td></tr>`:""}
+      <tr><td>Selisih</td><td><b style="color:${bad.length?"#C42020":"#0E7A4F"};">${bad.length?bad.length+" CC · "+bad.reduce((s,r)=>s+r.n,0)+" unit":"tidak ada"}</b></td></tr>
+    </table>
+    ${bad.length?bad.map(row).join(""):`<div class="emptystate">Semua CC yang Delout di shift ini sudah lolos cek gate.</div>`}
   </div>`;
 }
 function secAfterRender(){
@@ -23137,12 +23179,12 @@ function secRekapPng(){
   cv.toBlob(b=>{ if(!b) return; b.arrayBuffer().then(ab=>mfSave("Rekap_Gate_Out_"+secFileTag()+".png","image/png",new Uint8Array(ab))); },"image/png");
 }
 function secXls(){
-  const d=DB.get(), L=secHistEntries(d, secHistKey).slice().reverse();
+  const d=DB.get(), L=secHistEntries(d, secHistKey).slice().reverse(), _M=gateIlsMap(d);
   const tm=t=>t?new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
   const s1=[["No","Tanggal & jam cek","Shift","Petugas","No. SJKB","Plat","Driver","LP","Vendor","Tujuan","Batam","Jumlah unit","Hasil","Unit NG","Lembar biru diterima","Diperbaiki Delivery"]];
   const s2=[["No","Tanggal & jam cek","Petugas","No. SJKB","Plat","LP","Driver","Posisi","No. Rangka","Model","Kode warna","Warna","Sumber warna","Hasil","Alasan NG"]];
   L.forEach((e,i)=>{ const ng=(e.units||[]).filter(u=>u.r==="ng");
-    s1.push([i+1, tm(e.ts), secKeyLabel(e.sh||secShiftKey(e.ts)), e.op||"", e.sk||"", e.pl||"", e.dr||"", e.lp||"", e.vd||"", e.tj||"", gateBt(e)?"Ya":"", (e.units||[]).length, e.res==="ng"?"NG":"OK", ng.map(u=>"Unit "+u.n+": "+(u.why||"NG")).join("; "), gateBt(e)?(e.sob?"Ya":"Belum"):"", e.fix?((e.fix.by||"")+" "+tm(e.fix.ts)):""]);
+    s1.push([i+1, tm(e.ts), secKeyLabel(gateShiftOf(e, _M)), e.op||"", e.sk||"", e.pl||"", e.dr||"", e.lp||"", e.vd||"", e.tj||"", gateBt(e)?"Ya":"", (e.units||[]).length, e.res==="ng"?"NG":"OK", ng.map(u=>"Unit "+u.n+": "+(u.why||"NG")).join("; "), gateBt(e)?(e.sob?"Ya":"Belum"):"", e.fix?((e.fix.by||"")+" "+tm(e.fix.ts)):""]);
     (e.units||[]).forEach(u=>s2.push([s2.length, tm(e.ts), e.op||"", e.sk||"", e.pl||"", e.lp||"", e.dr||"", u.n, u.f, u.md||u.m||"", u.kc||"", u.w||"", u.src==="op"?"Diisi petugas":u.src==="rev"?("Direvisi "+(u.wby||"")).trim():"Surat jalan", u.r==="ng"?"NG":"OK", u.why||""])); });
   const R=secRekap(d, secHistKey), s3=[["Model","Jumlah unit lolos gate"]]; R.reg.forEach(r=>s3.push(r)); if(R.reg.length) s3.push(["TOTAL REGULER", R.reg.reduce((a,b)=>a+b[1],0)]); R.btm.forEach(r=>s3.push(r)); if(R.btm.length) s3.push(["TOTAL BATAM", R.btm.reduce((a,b)=>a+b[1],0)]);
   s3.push(["JUMLAH CC DICEK", R.n]); if(R.nBtm) s3.push(["  CC reguler", R.nReg], ["  CC Batam", R.nBtm]); if(R.nNg) s3.push(["  CC tertahan (NG)", R.nNg]);
@@ -23510,7 +23552,7 @@ function ldRevBtnHtml(b){
 /* ---------- kirim laporan ke WhatsApp ---------- */
 function secRekapText(d, k){
   const R=secRekap(d,k), p=String(k).split("|"), dt=new Date(p[0]+"T12:00:00");
-  const L=secHistEntries(d,k), ng=Object.values(gateLastBySk(d)).filter(e=>(e.sh||secShiftKey(e.ts))===k && e.res==="ng");
+  const L=secHistEntries(d,k), _M=gateIlsMap(d), ng=Object.values(gateLastBySk(d)).filter(e=>gateShiftOf(e,_M)===k && e.res==="ng");
   const t=["*TAM EKY - KAP CARRIER DELIVERY OUT*", dt.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · "+(p[1]==="D"?"DAY":"NIGHT"), ""];
   R.reg.forEach(([m,n])=>t.push(m+" : "+n)); if(R.reg.length) t.push("*TOTAL : "+R.reg.reduce((a,b)=>a+b[1],0)+"*");
   if(R.btm.length){ t.push(""); R.btm.forEach(([m,n])=>t.push(m+" : "+n)); t.push("*TOTAL BATAM : "+R.btm.reduce((a,b)=>a+b[1],0)+"*"); }
