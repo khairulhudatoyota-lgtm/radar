@@ -1879,7 +1879,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 10.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 10.35";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2514,6 +2514,7 @@ function loginEnter(acc, roles){
   selectedRole = acc.role;
   try{ const rb=document.getElementById("loginRemember"); if(rb) localStorage.setItem("radar_remember", rb.checked?"1":"0"); if(SAVE_LOGIN) localStorage.setItem("radar_lastuser", acc.username); savePass((rb&&!rb.checked)?"":document.getElementById("loginPass").value); }catch(e){}
   currentUser = setSession(acc, roles);
+  try{ if(acc.role==="security" && typeof secLoginSave==="function") secLoginSave(acc.username, _bioPw); }catch(e){}   /* 7 Des: HP khusus Security mengingat login */
   spdUnlock();
   try{ RSnd.login(); }catch(e){}
   document.getElementById("loginMsg").innerHTML = "";
@@ -2654,6 +2655,7 @@ window.radarBioEnrolled=function(){ bioRefresh(); setTimeout(()=>alert("✅ Logi
 function bioForgetUi(){ if(!confirm("Hapus login sidik jari di HP ini? Setelah itu login harus mengetik user dan password.")) return; try{ AndroidTLS.bioForget(); }catch(e){} bioRefresh(); }
 function bioOffer(acc, pw){
   if(_bioFlow || !bioApk() || !pw) return;
+  if(acc && acc.role==="security") return;   /* 7 Des: HP Security pakai login tersimpan, tidak ditawari sidik jari */
   if(!AndroidTLS.bioAvail()) return;   // HP tanpa sidik jari / belum ada sidik jari terdaftar: tetap ketik manual
   if(AndroidTLS.bioHas() && AndroidTLS.bioUser()===acc.username) return;
   const k="radar_bio_no_"+acc.username; let n=0; try{ n=parseInt(localStorage.getItem(k)||"0",10)||0; }catch(e){}
@@ -2693,6 +2695,7 @@ async function doLogin(){
   if(ok.length===1){ loginGo(ok[0], loginRolesOf(ok)); return; }
   // satu username terdaftar untuk beberapa peran: pengguna memilih menu tujuan
   const roles = loginRolesOf(ok);
+  try{ const sv=(typeof secLoginGet==="function")?secLoginGet():null; if(sv && String(sv.u).toLowerCase()===String(u).toLowerCase() && roles.includes("security")){ loginPickRole("security"); return; } }catch(e){}   /* HP Security: langsung ke menu Security */
   msgEl.innerHTML = `<div class="rolesectitle" style="margin:6px 0 8px;">Pilih menu tujuan</div><div class="rolegrid">` +
     roles.map(r=>{ const o = ROLES.find(x=>x.key===r) || {label:r, icon:"•", desc:""};
       return `<button class="rolebtn" type="button" onclick="loginPickRole('${r}')"><span class="ic">${o.icon}</span><span class="rtext"><b>${o.label.toUpperCase()}</b><span>${o.desc}</span></span></button>`; }).join("") + `</div><button type="button" class="logoutBtn" style="width:100%;margin-top:12px;padding:12px;font-size:14px;" onclick="loginCancel()">⎋ Keluar</button>`;
@@ -2929,6 +2932,7 @@ function doLogout(){
   document.getElementById("roleSelectScreen").classList.remove("hidden");
   document.getElementById("loginUser").value = lastUser();
   document.getElementById("loginPass").value = rememberOn() ? lastPass() : "";
+  try{ if(typeof secLoginPrefill==="function") secLoginPrefill(); }catch(e){}
 }
 function enterDisplay(){
   currentUser = {username:"public", name:"Display", role:"display"};
@@ -19480,6 +19484,7 @@ function renderDisplay(){
 initRoleGrid();
 try{ const lu=document.getElementById("loginUser"); if(lu && !lu.value) lu.value=lastUser(); const lp=document.getElementById("loginPass"); if(lp && !lp.value && rememberOn()) lp.value=lastPass(); }catch(e){}
 try{ const rb=document.getElementById("loginRemember"); if(rb) rb.checked=rememberOn(); }catch(e){}
+setTimeout(()=>{ try{ if(typeof secLoginPrefill==="function") secLoginPrefill(); }catch(e){} }, 0);   /* fungsi ada di skrip Security (dimuat sesudah ini) */
 try{ const _d = DB.load(); syncUnitLog(_d); DB.save(_d); }catch(e){ console.error("boot data", e); } // pastikan seed ada + migrasi log unit
 const existingSession = getSession();
 if(existingSession){
@@ -22730,6 +22735,17 @@ function secSetOk(i){
   if(!u.wr && !(c.res[i]||{}).wr){ const e=document.getElementById("secWrErr"); if(e) e.style.display="block"; return; }
   c.res[i]=Object.assign({}, c.res[i]||{}, {r:"ok"}); delete c.res[i].why; c.dirty=true; closeModal(); secMaybeSave(); render();
 }
+/* 7 Des (Khairul): "OK semua" — semua unit yang belum dicek langsung OK (unit NG tidak diubah). Unit tanpa warna tetap harus diisi warnanya dulu. */
+function secOkAll(){
+  const c=_secCur; if(!c || c.saved) return;
+  const idx=c.units.map((u,i)=>i).filter(i=>!(c.res[i]||{}).r); if(!idx.length) return;
+  const noWr=idx.filter(i=>!secUnitWr(i));
+  const can=idx.filter(i=>noWr.indexOf(i)<0);
+  if(!can.length){ alert("Unit "+noWr.map(i=>c.units[i].p).join(", ")+" belum ada warnanya.\n\nKetuk unitnya, pilih warna sesuai surat jalan, lalu OK."); return; }
+  if(!confirm("Tandai "+can.length+" unit OK?\n\nPastikan semua unit sudah dicocokkan dengan fisiknya (model, warna, no. rangka)."+(noWr.length?"\n\nUnit "+noWr.map(i=>c.units[i].p).join(", ")+" belum ada warnanya — isi dulu satu per satu.":""))) return;
+  can.forEach(i=>{ c.res[i]=Object.assign({}, c.res[i]||{}, {r:"ok"}); delete c.res[i].why; });
+  c.dirty=true; secMaybeSave(); render();
+}
 function secNgStart(){ _secNgPick=-1; const a=document.getElementById("secActs"), w=document.getElementById("secWhy"); if(a) a.style.display="none"; if(w) w.style.display="block"; }
 function secNgPick(k){ _secNgPick=k; document.querySelectorAll("#secWhy .sec-chip").forEach(b=>b.classList.toggle("on", +b.dataset.w===k)); const e=document.getElementById("secWhyErr"); if(e) e.style.display="none"; }
 function secNgSave(i){
@@ -22875,7 +22891,9 @@ function secCheckHtml(c){
   let stat;
   if(c.saved){ stat=c.saved.res==="ng"?`<div class="sec-stat ng">${ng} unit NG · CC ditahan<small>Delivery &amp; Admin diberi tahu jam ${holdHm(c.saved.ts)} (dicek ${escH(c.saved.op)}): ${c.saved.units.filter(u=>u.r==="ng").map(u=>"unit "+u.n+" ("+escH(u.why||"NG")+")").join(", ")}</small></div>`
       :`<div class="sec-stat ok">Semua ${n} unit OK<small>Tercatat jam ${holdHm(c.saved.ts)} oleh ${escH(c.saved.op)}${c.saved.units.some(u=>u.src==="op")?" · warna diisi petugas":""}. CC boleh keluar.</small></div>`; }
-  else stat=`<div class="sec-stat ${ng?"ng":""}">${ng?ng+" unit NG":"Klik tiap unit, cocokkan dengan fisiknya, lalu tekan OK atau NG."}${ng?"<small>Lanjutkan cek unit lainnya.</small>":""}</div>`;
+  else { const left=n-done;
+    stat=`<div class="sec-stat ${ng?"ng":""}">${ng?ng+" unit NG":"Klik tiap unit, cocokkan dengan fisiknya, lalu tekan OK atau NG."}${ng?"<small>Lanjutkan cek unit lainnya.</small>":""}</div>`
+      +(left?`<button type="button" class="btn sec-okall" onclick="secOkAll()">✓ OK semua${done?" sisanya":""} (${left} unit)</button>`:""); }
   return `<div class="card sec-card" id="secCheck">
     <div class="sec-hd"><span class="mono sec-sk">${escH(c.sk||"(tanpa No. SJKB)")}</span>${vb}<button type="button" class="sec-x" onclick="secClose()" aria-label="Tutup">✕</button></div>
     <div class="sec-info">
@@ -23338,6 +23356,26 @@ async function secWa(){
   try{ if(window.AndroidTLS && window.AndroidTLS.openExternal && window.AndroidTLS.openExternal(url)) return; }catch(e){}
   window.open(url, "_blank");
 }
+
+/* ---------- 7 Des (Khairul): HP khusus Security mengingat username & password (tanpa sidik jari) ----------
+   Disimpan di HP ini saja (localStorage), terisi otomatis di layar login; tinggal tekan Masuk. Bisa dilupakan dari layar login. */
+const SEC_LOGIN_KEY="radar_secLogin";
+function secLoginGet(){ try{ const v=JSON.parse(localStorage.getItem(SEC_LOGIN_KEY)||"null"); if(v && v.u && v.p) return {u:v.u, p:decodeURIComponent(escape(atob(v.p)))}; }catch(e){} return null; }
+function secLoginSave(u, p){ if(!u || !p) return; try{ localStorage.setItem(SEC_LOGIN_KEY, JSON.stringify({u, p:btoa(unescape(encodeURIComponent(p))), at:Date.now()})); }catch(e){} }
+function secLoginForget(){ try{ localStorage.removeItem(SEC_LOGIN_KEY); }catch(e){} const lu=document.getElementById("loginUser"), lp=document.getElementById("loginPass"); if(lu) lu.value=""; if(lp) lp.value=""; secLoginPrefill(); }
+try{ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", ()=>{ try{ secLoginPrefill(); }catch(e){} }, {once:true}); else setTimeout(()=>{ try{ secLoginPrefill(); }catch(e){} }, 0); }catch(e){}
+function secLoginPrefill(){
+  const v=secLoginGet(), lp=document.getElementById("loginPass"); if(!lp) return;
+  let note=document.getElementById("secLoginNote");
+  const shf=(document.getElementById("shiftRed")||{}).closest ? document.getElementById("shiftRed").closest(".field") : null;
+  if(!v){ if(note) note.remove(); if(shf) shf.style.display=""; return; }
+  try{ const acc=(DB.get().users||[]).filter(x=>x && String(x.username).toLowerCase()===String(v.u).toLowerCase());
+    if(shf) shf.style.display=(acc.length && acc.every(x=>x.role==="security")) ? "none" : ""; }catch(e){}   /* akun khusus Security tidak perlu pilih Red/White */
+  const lu=document.getElementById("loginUser"); if(lu) lu.value=v.u; lp.value=v.p;
+  if(!note){ note=document.createElement("div"); note.id="secLoginNote"; const fld=lp.closest(".field"); if(fld) fld.insertAdjacentElement("afterend", note); else lp.insertAdjacentElement("afterend", note); }
+  note.style.cssText="margin:-2px 0 12px;padding:9px 12px;border-radius:12px;background:#E3F4EC;color:#0b3d2a;font-size:13px;line-height:1.4;";
+  note.innerHTML=`🛡️ <b>Login Security tersimpan di HP ini</b> — tinggal tekan <b>Masuk</b>. <a href="#" onclick="event.preventDefault();if(confirm('Hapus username & password Security yang tersimpan di HP ini?'))secLoginForget()" style="color:#0E7A4F;font-weight:700;">Lupakan</a>`;
+}
 /* ---------- gaya ---------- */
 function secCss(){
   if(document.getElementById("secCss")) return;
@@ -23397,6 +23435,7 @@ function secCss(){
 .sec-dp{font-size:30px;font-weight:900;}.sec-dm{font-size:16px;font-weight:600;opacity:.95;margin-top:6px;line-height:1.5;}
 .sec-dbtn{margin-top:22px;width:100%;min-height:56px;border:0;border-radius:14px;background:#fff;font-size:17px;font-weight:900;cursor:pointer;}
 .sec-done.ok .sec-dbtn{color:#0E7A4F;}.sec-done.ng .sec-dbtn{color:#B42318;}
+.sec-okall{margin-top:10px;width:100%;min-height:52px;background:#0E7A4F!important;border-color:#0E7A4F!important;color:#fff!important;font-size:16px;font-weight:900;}
 .sec-wa{background:#1FA855!important;border-color:#1FA855!important;color:#fff!important;font-weight:900;min-height:50px;}
 .sec-car .nb,.sec-li .nb{display:grid;place-items:center;border-radius:50%;background:#15171B;color:#fff;font-weight:900;}
 .sec-car .nb{position:absolute;left:0;top:-10%;width:20px;height:20px;font-size:11px;border:2px solid #fff;}
