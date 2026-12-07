@@ -1884,7 +1884,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 19.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 19.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -7137,6 +7137,13 @@ function sjParseItems(items){
       });
     }
   });
+  /* 7 Des 19.45 (SJ 0051 B 9477 PEJ): PDF TLS berbentuk tabel (Frame No. | Engine No. | Warna | Model | Parkir | Cabang).
+     Sel Warna yang terlipat 2 baris ("3Q3-DARK RED MICA" / "MET") posisinya tidak sebaris dengan No. Rangka, jadi tebakan jarak
+     (sjColorFallback) melewatkannya. Pembaca kolom e-SJKB (esjParseItems) membaca per judul kolom → dipakai dulu untuk warna & model yang kosong. */
+  try{ if(typeof esjParseItems==="function"){ const E=(esjParseItems(items)||{}).u||{};
+    Object.keys(E).forEach(f=>{ const e=E[f]; if(!e) return; const cp=sjColorPart(String(e.c||"").replace(/\s+/g," "));
+      if(cp && !out.wr[f]) out.wr[f]=cp;
+      if(e.v && !out.md[f] && !/^[A-Z0-9]{3}\s*[-–]/.test(String(e.v))) out.md[f]=String(e.v).replace(/\s+/g," ").trim(); }); } }catch(e){}
   try{ sjColorFallback(items, out); }catch(e){}
   return out;
 }
