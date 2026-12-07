@@ -1884,7 +1884,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 19.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 20.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -22711,7 +22711,15 @@ function secFindIls(d, sk){
   return L.filter(b=>secNormSk(b.sjkb)===k).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]
     || (k.length>=6 ? L.filter(b=>b.sjkb && secNormSk(b.sjkb).endsWith(k)).sort((a,b)=>(b.ts||0)-(a.ts||0))[0] : null) || null;
 }
-function secIsBtm(b){ if(!b) return false; if(b.batam || /PATIMBAN/i.test(b.sjTuj||"")) return true; const cb=b.sjCab||{}; return Object.values(cb).some(x=>/\(BATAM\)|\bBATAM\b/i.test(String(x||""))); }
+/* 7 Des 19.45 (B 9579 FEI ke NVDC KARAWANG terbaca BTM): tujuan surat jalan yang jelas (bukan Patimban / Batam) = REGULER,
+   walau nama cabang dealer mengandung "BATAM" atau ILS tertandai Batam. Cabang baru dipakai kalau tujuan kosong. */
+function secTujBtm(tj){ return /PATIMBAN|BATAM/i.test(String(tj||"")); }
+function secIsBtm(b){ if(!b) return false; const tj=String(b.sjTuj||"").trim();
+  if(tj) return secTujBtm(tj);
+  if(b.batam) return true;
+  const cb=b.sjCab||{}; return Object.values(cb).some(x=>/\(BATAM\)|\bBATAM\b/i.test(String(x||""))); }
+/* catatan cek gate lama yang terlanjur tertandai BTM padahal tujuannya reguler */
+function gateBt(e){ return !!(e && e.bt) && !(e.tj && !secTujBtm(e.tj)); }
 function secUnitsOf(d, b){
   const U=(b.units||[]).filter(u=>u && u.frame), sj=b.sjU||{};
   const arr=U.map((u,i)=>{ const f=String(u.frame).toUpperCase(), x=Object.assign({}, sj[f]||{}), mk=String(detectModel(f, d.models)||u.model||"").toUpperCase();
@@ -22912,14 +22920,14 @@ function secReview(id){
   const _sc=(()=>{ const m=document.querySelector("#modalRoot .rv-box"); if(!m) return null; const a=m.closest(".modal"), bg=m.closest(".modal-bg"); return [a?a.scrollTop:0, bg?bg.scrollTop:0]; })();
   window._rvId=id;
   showModal(`<div class="ld-box rv-box">
-    <h3 style="margin:0 28px 2px 0;">📋 Hasil cek · ${escH(e.pl||"-")}${e.bt?` <span class="sec-badge btm">BTM</span>`:""}</h3>
+    <h3 style="margin:0 28px 2px 0;">📋 Hasil cek · ${escH(e.pl||"-")}${gateBt(e)?` <span class="sec-badge btm">BTM</span>`:""}</h3>
     <div class="sec-stat ${ok?"ok":"ng"}" style="margin:6px 0 4px;">${ok?"✓ Status OK · semua "+U.length+" unit OK":"✕ Status NG · "+U.filter(u=>u.r==="ng").length+" unit NG"}<small>Dicek ${escH(new Date(e.ts).toLocaleString("id-ID",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))} oleh <b>${escH(e.op||"-")}</b>${e.fix?" · diperbaiki "+escH(e.fix.by||"Delivery")+" "+holdHm(e.fix.ts):""}</small></div>
     ${newer?`<div class="msg info" style="margin:6px 0;">Ada cek yang lebih baru untuk CC ini: jam ${holdHm(newer.ts)} oleh ${escH(newer.op||"-")} (${newer.res==="ng"?"NG":"OK"}).</div>`:""}
     <div class="rv-kv">
       <div><small>Plat</small><b>${escH(e.pl||"-")}</b></div><div><small>Driver</small><b>${escH(e.dr||"-")}</b></div>
       <div class="s2"><small>LP / vendor</small><b>${escH(e.lp||"-")}${e.vd?" · "+escH(e.vd):""}</b></div>
       <div class="s2"><small>No. SJKB · tujuan</small><b class="mono" style="font-size:12.5px;">${escH(e.sk||"-")}</b>${e.tj?` · <b>${escH(e.tj)}</b>`:""}</div>
-      ${e.bt?`<div class="s2"><small>Lembar biru (sobekan)</small><b>${e.sob?"✓ sudah diterima":"belum dicentang"}</b></div>`:""}
+      ${gateBt(e)?`<div class="s2"><small>Lembar biru (sobekan)</small><b>${e.sob?"✓ sudah diterima":"belum dicentang"}</b></div>`:""}
     </div>
     <div class="sec-ccwrap" style="border-radius:12px;">${draw}</div>
     <div style="margin-top:6px;">${U.map((u,i)=>{ const sp=secSplitWr(u.w||""), wr=sp.nm||u.w||"", ck=secColorKey(wr);
@@ -22939,7 +22947,7 @@ function secDone(){
   el.innerHTML=`<div class="sec-dbox"><div class="sec-dic" aria-hidden="true">${ok?"✓":"✕"}</div>
     <div class="sec-dt">Pengecekan selesai</div>
     <div class="sec-ds">Status ${ok?"OK":"NG"}</div>
-    <div class="sec-dp">${escH(e.pl||"-")}${e.bt?" · BTM":""}</div>
+    <div class="sec-dp">${escH(e.pl||"-")}${gateBt(e)?" · BTM":""}</div>
     <div class="sec-dm">${ok?`${n} unit OK · CC boleh keluar`:`${ng.length} unit NG · CC ditahan`}<br>${holdHm(e.ts)} · ${escH(e.op||"")}</div>
     <button type="button" class="sec-dbtn" onclick="secDoneClose();try{secScanStart()}catch(e){}">📷 Scan surat jalan berikutnya</button></div>`;
   el.addEventListener("click", ev=>{ if(ev.target===el) secDoneClose(); });
@@ -23053,7 +23061,7 @@ function secNgHtml(){
   const d=DB.get(), last=gateLastBySk(d), now=Date.now();
   const L=Object.values(last).filter(e=>e.res==="ng" && now-(e.ts||0)<GATE_KEEP_MS).sort((a,b)=>(b.ts||0)-(a.ts||0));
   return `<div class="card"><h3 style="margin:0 0 4px;">⛔ Tertahan (NG)</h3><div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">CC yang hasil cek terakhirnya NG. Setelah Delivery menandai "sudah diperbaiki", cek ulang dari sini.</div>
-    ${L.length?L.map(e=>`<div class="sec-ngc"><div class="t"><span class="pl">${escH(e.pl||"-")}</span>${e.bt?`<span class="sec-badge btm">BTM</span>`:""}<span style="margin-left:auto;font-size:12px;color:var(--text-dim);">${holdHm(e.ts)} · ${escH(e.op||"-")}</span></div>
+    ${L.length?L.map(e=>`<div class="sec-ngc"><div class="t"><span class="pl">${escH(e.pl||"-")}</span>${gateBt(e)?`<span class="sec-badge btm">BTM</span>`:""}<span style="margin-left:auto;font-size:12px;color:var(--text-dim);">${holdHm(e.ts)} · ${escH(e.op||"-")}</span></div>
       <div style="font-size:13px;margin:4px 0;">${(e.units||[]).filter(u=>u.r==="ng").map(u=>`Unit ${u.n} · ${escH(SEC_MN[u.m]||u.m||"")} · <b>${escH(u.why||"NG")}</b>`).join("<br>")}</div>
       <div class="sec-stat ${e.fix?"":"ng"}" style="margin:6px 0;">${e.fix?"🔧 Sudah diperbaiki "+escH(e.fix.by||"Delivery")+" "+holdHm(e.fix.ts)+" · siap cek ulang":"Menunggu perbaikan Delivery"}</div>
       <button type="button" class="btn ${e.fix?"btn-primary":"btn-outline"}" onclick="secOpen('${escH(e.sk||"")}')">↻ Cek ulang</button></div>`).join("")
@@ -23069,11 +23077,11 @@ function secRekap(d, k){
   /* per surat jalan dipakai hasil cek TERAKHIR; dihitung unit yang OK */
   const by={}; secHistEntries(d,k).forEach(e=>{ const kk=secNormSk(e.sk)||("ILS"+e.il); if(!by[kk] || e.ts>by[kk].ts) by[kk]=e; });
   const REG=["CALYA","AGYA","RAIZE","AVANZA","RUSH"], BTM=["RAIZE","AVANZA","RUSH","AGYA"], reg={}, btm={};
-  Object.values(by).forEach(e=>(e.units||[]).forEach(u=>{ if(u.r!=="ok") return; const m=String(u.m||"LAIN").toUpperCase(); const o=e.bt?btm:reg; o[m]=(o[m]||0)+1; }));
+  Object.values(by).forEach(e=>(e.units||[]).forEach(u=>{ if(u.r!=="ok") return; const m=String(u.m||"LAIN").toUpperCase(); const o=gateBt(e)?btm:reg; o[m]=(o[m]||0)+1; }));
   const rr=REG.concat(Object.keys(reg).filter(x=>REG.indexOf(x)<0)).map(m=>[m, reg[m]||0]);
   const bb=BTM.concat(Object.keys(btm).filter(x=>BTM.indexOf(x)<0)).map(m=>["BTM - "+(m==="AGYA"?"AGYA GR":m), btm[m]||0]);
   const E=Object.values(by);   /* 7 Des: jumlah CC (surat jalan) yang sudah dicek, hasil cek terakhir per CC */
-  return {reg:rr.filter(x=>x[1]>0), btm:bb.filter(x=>x[1]>0), n:E.length, nReg:E.filter(e=>!e.bt).length, nBtm:E.filter(e=>e.bt).length, nNg:E.filter(e=>e.res==="ng").length};
+  return {reg:rr.filter(x=>x[1]>0), btm:bb.filter(x=>x[1]>0), n:E.length, nReg:E.filter(e=>!gateBt(e)).length, nBtm:E.filter(e=>gateBt(e)).length, nNg:E.filter(e=>e.res==="ng").length};
 }
 function secRekapDraw(cv, d, k){
   const R=secRekap(d,k), night=String(k).split("|")[1]==="N", dt=new Date(String(k).split("|")[0]+"T12:00:00");
@@ -23110,7 +23118,7 @@ function secHistHtml(){
   const L=secHistEntries(d, secHistKey), R=secRekap(d, secHistKey);
   return `<div class="card"><h3 style="margin:0 0 8px;">📋 Riwayat cek gate</h3>
     <div class="sec-chips" style="margin-bottom:10px;">${keys.map(k=>`<button type="button" class="sec-chip ${k===secHistKey?"on":""}" onclick="secHistKey='${k}';render()">${escH(secKeyLabel(k))}</button>`).join("")}</div>
-    ${L.length?L.map(e=>`<button type="button" class="sec-hrow" onclick="secReview('${escH(String(e.id))}')" aria-label="Lihat hasil cek ${escH(e.pl||"")} jam ${holdHm(e.ts)}"><span class="t">${holdHm(e.ts)}</span><span class="m"><b>${escH(e.pl||"-")}</b>${e.bt?` <span class="sec-badge btm">BTM</span>`:""} · ${(e.units||[]).length} unit<br><small>${escH(e.lp||"-")} · ${escH(e.dr||"-")} · ${escH(e.op||"-")}</small></span><span class="sec-badge ${e.res==="ng"?"bad":"good"}">${e.res==="ng"?(e.units||[]).filter(u=>u.r==="ng").length+" NG":"OK"}</span><span class="go" aria-hidden="true">›</span></button>`).join("")
+    ${L.length?L.map(e=>`<button type="button" class="sec-hrow" onclick="secReview('${escH(String(e.id))}')" aria-label="Lihat hasil cek ${escH(e.pl||"")} jam ${holdHm(e.ts)}"><span class="t">${holdHm(e.ts)}</span><span class="m"><b>${escH(e.pl||"-")}</b>${gateBt(e)?` <span class="sec-badge btm">BTM</span>`:""} · ${(e.units||[]).length} unit<br><small>${escH(e.lp||"-")} · ${escH(e.dr||"-")} · ${escH(e.op||"-")}</small></span><span class="sec-badge ${e.res==="ng"?"bad":"good"}">${e.res==="ng"?(e.units||[]).filter(u=>u.r==="ng").length+" NG":"OK"}</span><span class="go" aria-hidden="true">›</span></button>`).join("")
       :`<div class="emptystate">Belum ada CC yang dicek di shift ini.</div>`}
   </div>
   <div class="card"><h3 style="margin:0 0 8px;">🧾 Rekap akhir shift</h3>
@@ -23134,7 +23142,7 @@ function secXls(){
   const s1=[["No","Tanggal & jam cek","Shift","Petugas","No. SJKB","Plat","Driver","LP","Vendor","Tujuan","Batam","Jumlah unit","Hasil","Unit NG","Lembar biru diterima","Diperbaiki Delivery"]];
   const s2=[["No","Tanggal & jam cek","Petugas","No. SJKB","Plat","LP","Driver","Posisi","No. Rangka","Model","Kode warna","Warna","Sumber warna","Hasil","Alasan NG"]];
   L.forEach((e,i)=>{ const ng=(e.units||[]).filter(u=>u.r==="ng");
-    s1.push([i+1, tm(e.ts), secKeyLabel(e.sh||secShiftKey(e.ts)), e.op||"", e.sk||"", e.pl||"", e.dr||"", e.lp||"", e.vd||"", e.tj||"", e.bt?"Ya":"", (e.units||[]).length, e.res==="ng"?"NG":"OK", ng.map(u=>"Unit "+u.n+": "+(u.why||"NG")).join("; "), e.bt?(e.sob?"Ya":"Belum"):"", e.fix?((e.fix.by||"")+" "+tm(e.fix.ts)):""]);
+    s1.push([i+1, tm(e.ts), secKeyLabel(e.sh||secShiftKey(e.ts)), e.op||"", e.sk||"", e.pl||"", e.dr||"", e.lp||"", e.vd||"", e.tj||"", gateBt(e)?"Ya":"", (e.units||[]).length, e.res==="ng"?"NG":"OK", ng.map(u=>"Unit "+u.n+": "+(u.why||"NG")).join("; "), gateBt(e)?(e.sob?"Ya":"Belum"):"", e.fix?((e.fix.by||"")+" "+tm(e.fix.ts)):""]);
     (e.units||[]).forEach(u=>s2.push([s2.length, tm(e.ts), e.op||"", e.sk||"", e.pl||"", e.lp||"", e.dr||"", u.n, u.f, u.md||u.m||"", u.kc||"", u.w||"", u.src==="op"?"Diisi petugas":u.src==="rev"?("Direvisi "+(u.wby||"")).trim():"Surat jalan", u.r==="ng"?"NG":"OK", u.why||""])); });
   const R=secRekap(d, secHistKey), s3=[["Model","Jumlah unit lolos gate"]]; R.reg.forEach(r=>s3.push(r)); if(R.reg.length) s3.push(["TOTAL REGULER", R.reg.reduce((a,b)=>a+b[1],0)]); R.btm.forEach(r=>s3.push(r)); if(R.btm.length) s3.push(["TOTAL BATAM", R.btm.reduce((a,b)=>a+b[1],0)]);
   s3.push(["JUMLAH CC DICEK", R.n]); if(R.nBtm) s3.push(["  CC reguler", R.nReg], ["  CC Batam", R.nBtm]); if(R.nNg) s3.push(["  CC tertahan (NG)", R.nNg]);
@@ -23151,7 +23159,7 @@ function gateDlvCardSafe(){ try{ const h=gateDlvCard(); if(h) secCss(); return h
 function gateNgBanner(){
   if(!currentUser || !["delivery","admin"].includes(currentUser.role)) return "";
   const L=gateNgList(DB.get()); if(!L.length) return "";
-  return L.map(e=>`<div class="gate-ngb">⚠<div><b>NG di gate · ${escH(e.pl||"-")}${e.bt?" · BTM":""}</b><small>${(e.units||[]).filter(u=>u.r==="ng").map(u=>"Unit "+u.n+" ("+escH(SEC_MN[u.m]||u.m||"")+") · "+escH(u.why||"NG")).join(" · ")} · dicek ${escH(e.op||"-")} ${holdHm(e.ts)}</small>
+  return L.map(e=>`<div class="gate-ngb">⚠<div><b>NG di gate · ${escH(e.pl||"-")}${gateBt(e)?" · BTM":""}</b><small>${(e.units||[]).filter(u=>u.r==="ng").map(u=>"Unit "+u.n+" ("+escH(SEC_MN[u.m]||u.m||"")+") · "+escH(u.why||"NG")).join(" · ")} · dicek ${escH(e.op||"-")} ${holdHm(e.ts)}</small>
     ${isViewer()?"":`<div style="display:flex;gap:6px;flex-wrap:wrap;">${(()=>{ const b=(DB.get().ils||[]).find(x=>x && x.id===e.il); return ldRevOk(b)?`<button type="button" class="btn btn-sm btn-outline" style="width:auto;background:#fff;" onclick="ldOpen(${b.id},'edit')">🎨 Revisi warna / susunan</button>`:""; })()}<button type="button" class="btn btn-sm" onclick="gateFix('${escH(e.id)}')">🔧 Tandai sudah diperbaiki</button></div>`}</div></div>`).join("");
 }
 function gateFix(id){
