@@ -1884,7 +1884,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 15.55";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 19.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -7181,6 +7181,8 @@ function sjApplyParsed(id, r){
     const b=(d.ils||[]).find(x=>x.id===id); if(b){ b.sjkb=r.sjkb||b.sjkb||""; b.sjCab=r.cab||{};
       /* 5 Des: data untuk layar Security (model, warna, urutan, kepala surat jalan) */
       const U={}; Object.keys(r.ord||{}).concat(Object.keys(r.wr||{})).forEach(f=>{ if(U[f]) return; U[f]={n:(r.ord||{})[f]||0, m:(r.md||{})[f]||"", w:(r.wr||{})[f]||""}; });
+      /* 7 Des 19.25: warna yang direvisi Koordinator / Delivery tetap dipakai kalau PDF baru tidak punya warna untuk unit itu */
+      const O=b.sjU||{}; Object.keys(O).forEach(f=>{ const o=O[f]; if(!o || !o.wBy || !o.w) return; if(!U[f]) U[f]={n:o.n||0, m:o.m||"", w:""}; if(!U[f].w){ U[f].w=o.w; U[f].wBy=o.wBy; U[f].wTs=o.wTs; U[f].w0=o.w0||""; } });
       if(Object.keys(U).length) b.sjU=U;
       ["tuj","drv","pol","vnd","val"].forEach(k=>{ const v=String(r[k]||"").trim(); if(v) b["sj"+k.charAt(0).toUpperCase()+k.slice(1)]=v.slice(0,60); });
       if(r.at) b.sjAt=+r.at; }
@@ -7471,7 +7473,7 @@ function sjRowHtml(b, now){
   const _un=!arc && sjUnread(b);
   return `<div class="kitem ${_un?"sjNew":""}" style="margin-top:8px;border-left:6px solid ${_un?"#E8590C":ccColor(b.ccPlat)};${_un?"background:#FFF3E6;":""}">${_un?`<span class="sjNewTag">🆕 BARU · belum dibuka</span>`:""}<b>📄 ${escH(b.ccPlat)}</b> · LP ${escH(b.lp||"-")}${sh?` · <span class="badge">${sh}</span>`:""}
       ${(()=>{ const sk=String(b.sjkb||"").toUpperCase(); if(!sk || arc) return ""; const o=(DB.get().ils||[]).filter(x=>x && x.id!==b.id && String(x.sjkb||"").toUpperCase()===sk); return o.length?`<div style="margin-top:6px;background:#FEE2E2;color:#991B1B;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;">⚠ No. SJKB sama dengan ILS ${o.map(x=>escH(x.ccPlat)).join(", ")}. Salah satu PDF tertukar: buka Lihat e-SJKB, cocokkan No. Rangka dengan unit CC ini, lalu Ganti PDF yang salah.</div>`:""; })()}
-      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${b.sjkb?`<b>${escH(b.sjkb)}</b> · `:""}${b.units.length} unit · ${sjWhen(b)}${arc?` · <span class="badge">arsip</span>`:""}${b.sj?` · terhapus otomatis ${exp}`:" · PDF TLS belum masuk"}</div>${(currentUser && currentUser.role!=="cc")?ilsTrailHtml(b):""}${(!arc && b.outTs && !b.batam && tlsOutRole())?tlsOutRowHtml(b):""}
+      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${b.sjkb?`<b>${escH(b.sjkb)}</b> · `:""}${b.units.length} unit · ${sjWhen(b)}${arc?` · <span class="badge">arsip</span>`:""}${b.sj?` · terhapus otomatis ${exp}`:" · PDF TLS belum masuk"}</div>${(currentUser && currentUser.role!=="cc")?ilsTrailHtml(b):""}${(!arc && b.outTs && !b.batam && tlsOutRole())?tlsOutRowHtml(b):""}${(!arc && typeof ldRevBtnHtml==="function")?ldRevBtnHtml(b):""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${b.batam?(b.sj?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:110px;" onclick="sjView(${b.id})">👁 Lihat</button><button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjDownload(${b.id})">⬇ Download PDF</button>`:""):(b.sj||b.sjkb)?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:130px;" onclick="esjOpen(${b.id})">🧾 Lihat e-SJKB</button><button class="btn btn-sm" style="flex:1;min-width:130px;background:#0F2A4A;color:#fff;" onclick="esjDownload(${b.id})">⬇ Download e-SJKB</button>${b.sj?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjView(${b.id})">📑 ILS (TLS)</button><button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjDownload(${b.id})">⬇ PDF TLS</button>`:""}`:arc?`<div style="font-size:12px;color:var(--text-dim);">PDF surat jalan tidak tersimpan untuk ILS ini.</div>`:`<div style="font-size:12px;color:#b45309;font-weight:700;">⏳ Menunggu PDF validasi dari TLS. e-SJKB muncul setelah No. SJKB terbaca.</div>${sjCanUp?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:130px;" onclick="sjUploadPick(${b.id})">⬆ Unggah PDF validasi</button>`:""}`}${(sjCanUp && sjCanReplace() && (b.sj||b.sjkb) && !b.batam)?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjUploadPick(${b.id})">⬆ Ganti PDF</button>`:""}${(!arc&&b.undo&&now-b.outTs<DELOUT_UNDO_MS&&canUndoDelout())?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;color:#b91c1c;" onclick="delOutUndo(${b.id})">↩ Batalkan Delout</button>`:""}</div></div>`;
 }
 /* 17 Nov 19.30: plat bisa dipakai banyak driver (beda shift / beda hari). Driver hanya melihat surat jalan rit yang dibuat
@@ -22530,7 +22532,7 @@ const UNIT_IMG={
 /* pilihan warna saat diisi petugas (daftar warna resmi per model) */
 const SEC_COLORS={
   AGYA:["WHITE","BLACK","SILVER METALLIC","GREY METALLIC","RED","YELLOW","ORANGE METALLIC","BLACK – WHITE","BLACK – RED"],
-  CALYA:["WHITE","BLACK","GREY METALLIC","BRONZE MICA METALLIC","SILVER METALLIC","RED","ORANGE METALLIC"],
+  CALYA:["WHITE","BLACK","GREY METALLIC","BRONZE MICA METALLIC","SILVER METALLIC","RED","DARK RED MICA METALLIC","ORANGE METALLIC"],
   AVANZA:["WHITE","BLACK METALLIC","SILVER MICA METALLIC","GRAY METALLIC","PURPLISH SILVER"],
   RAIZE:["WHITE","BLACK","RED","SILVER METALLIC","GREY METALLIC","TURQUOISE MM","YELLOW SE","BLACK – WHITE","BLACK – RED","BLACK – SILVER METALLIC","BLACK – TURQUOISE MM","BLACK – YELLOW SE"],
   RUSH:["WHITE","BLACK MICA METALLIC","SILVER MICA METALLIC","DARK RED MICA METALLIC","BRONZE MICA METALLIC"]
@@ -22706,8 +22708,8 @@ function secIsBtm(b){ if(!b) return false; if(b.batam || /PATIMBAN/i.test(b.sjTu
 function secUnitsOf(d, b){
   const U=(b.units||[]).filter(u=>u && u.frame), sj=b.sjU||{};
   const arr=U.map((u,i)=>{ const f=String(u.frame).toUpperCase(), x=Object.assign({}, sj[f]||{}), mk=String(detectModel(f, d.models)||u.model||"").toUpperCase();
-    if(x.w && typeof sjColorPart==="function") x.w=sjColorPart(x.w);   /* 7 Des: buang No. mesin yang dulu terbaca sebagai warna */
-    const sp=secSplitWr(x.w||""); return {f, mk, md:x.m||u.model||mk, kc:sp.kc, wr:x.w?sp.nm:"", n:+x.n||0, i}; });
+    if(x.w && !x.wBy && typeof sjColorPart==="function") x.w=sjColorPart(x.w);   /* 7 Des: buang No. mesin yang dulu terbaca sebagai warna (warna revisi manual tidak disentuh) */
+    const sp=secSplitWr(x.w||""); return {f, mk, md:x.m||u.model||mk, kc:sp.kc, wr:x.w?sp.nm:"", n:+x.n||0, i, wBy:x.wBy||"", w0:x.w0||""}; });
   arr.sort((a,b)=>((a.n||99)-(b.n||99))||(a.i-b.i));
   secLayApply(arr, b.lay);
   return arr;
@@ -22834,7 +22836,7 @@ function secOpenUnit(i){
       <tr><td>No. rangka</td><td class="mono">${fr}</td></tr>
       <tr><td>Model</td><td>${escH(u.md||u.mk||"-")}</td></tr>
       <tr><td>Kode warna</td><td class="mono">${escH(u.kc||"—")}</td></tr>
-      <tr><td>Warna</td><td>${wr?`<span class="sec-sw" style="background:${SEC_SW[ck.k]||"#999"}"></span>${escH(wr)}${need?` <small style="color:var(--text-dim);font-weight:600;">(diisi petugas)</small>`:""}`:`<span style="color:var(--red);">belum diisi</span>`}</td></tr>
+      <tr><td>Warna</td><td>${wr?`<span class="sec-sw" style="background:${SEC_SW[ck.k]||"#999"}"></span>${escH(wr)}${need?` <small style="color:var(--text-dim);font-weight:600;">(diisi petugas)</small>`:u.wBy?` <small style="color:#B45309;font-weight:700;">(direvisi ${escH(u.wBy)})</small>`:""}`:`<span style="color:var(--red);">belum diisi</span>`}</td></tr>
     </table>
     ${need?`<div class="sec-pw"><b>Warna unit ${c.bt?"Batam":""} · isi sesuai tulisan di surat jalan</b>
       <div class="sec-chips">${opts.map((o,k)=>`<button type="button" class="sec-chip ${r.wr===o?"on":""}" onclick="secPickWr(${i},${k})"><span class="sec-sw" style="background:${SEC_SW[secColorKey(o).k]||"#999"}"></span>${escH(o)}</button>`).join("")}</div>
@@ -22881,7 +22883,7 @@ function secMaybeSave(){
   const now=Date.now(), ng=c.units.filter((u,i)=>c.res[i].r==="ng").length;
   const e={id:now+"-"+Math.random().toString(36).slice(2,6), ts:now, sk:c.sk, il:c.il, pl:c.plat, dr:c.drv, lp:c.lp, vd:c.vnd, tj:c.tuj, bt:!!c.bt, op, u:(currentUser&&currentUser.username)||"", dv:devCode(),
     res:ng?"ng":"ok", sob:c.bt?!!c.sob:undefined, sh:secShiftKey(now), prev:c.prev?c.prev.id:undefined,
-    units:c.units.map((u,i)=>{ const r=c.res[i]; const o={f:u.f, m:u.mk, md:String(u.md||"").slice(0,40), kc:u.kc||"", w:u.wr||r.wr||"", src:u.wr?"sj":"op", n:u.p, r:r.r}; if(u.rv) o.rv=1; if(r.why) o.why=r.why; return o; })};
+    units:c.units.map((u,i)=>{ const r=c.res[i]; const o={f:u.f, m:u.mk, md:String(u.md||"").slice(0,40), kc:u.kc||"", w:u.wr||r.wr||"", src:u.wr?(u.wBy?"rev":"sj"):"op", n:u.p, r:r.r}; if(u.wBy && u.wr) o.wby=String(u.wBy).slice(0,40); if(u.rv) o.rv=1; if(r.why) o.why=r.why; return o; })};
   Object.keys(e).forEach(k=>{ if(e[k]===undefined) delete e[k]; });
   DB.set(d=>{
     let L=Array.isArray(d.gateLog)?d.gateLog.filter(Boolean):[];
@@ -23126,7 +23128,7 @@ function secXls(){
   const s2=[["No","Tanggal & jam cek","Petugas","No. SJKB","Plat","LP","Driver","Posisi","No. Rangka","Model","Kode warna","Warna","Sumber warna","Hasil","Alasan NG"]];
   L.forEach((e,i)=>{ const ng=(e.units||[]).filter(u=>u.r==="ng");
     s1.push([i+1, tm(e.ts), secKeyLabel(e.sh||secShiftKey(e.ts)), e.op||"", e.sk||"", e.pl||"", e.dr||"", e.lp||"", e.vd||"", e.tj||"", e.bt?"Ya":"", (e.units||[]).length, e.res==="ng"?"NG":"OK", ng.map(u=>"Unit "+u.n+": "+(u.why||"NG")).join("; "), e.bt?(e.sob?"Ya":"Belum"):"", e.fix?((e.fix.by||"")+" "+tm(e.fix.ts)):""]);
-    (e.units||[]).forEach(u=>s2.push([s2.length, tm(e.ts), e.op||"", e.sk||"", e.pl||"", e.lp||"", e.dr||"", u.n, u.f, u.md||u.m||"", u.kc||"", u.w||"", u.src==="op"?"Diisi petugas":"Surat jalan", u.r==="ng"?"NG":"OK", u.why||""])); });
+    (e.units||[]).forEach(u=>s2.push([s2.length, tm(e.ts), e.op||"", e.sk||"", e.pl||"", e.lp||"", e.dr||"", u.n, u.f, u.md||u.m||"", u.kc||"", u.w||"", u.src==="op"?"Diisi petugas":u.src==="rev"?("Direvisi "+(u.wby||"")).trim():"Surat jalan", u.r==="ng"?"NG":"OK", u.why||""])); });
   const R=secRekap(d, secHistKey), s3=[["Model","Jumlah unit lolos gate"]]; R.reg.forEach(r=>s3.push(r)); if(R.reg.length) s3.push(["TOTAL REGULER", R.reg.reduce((a,b)=>a+b[1],0)]); R.btm.forEach(r=>s3.push(r)); if(R.btm.length) s3.push(["TOTAL BATAM", R.btm.reduce((a,b)=>a+b[1],0)]);
   s3.push(["JUMLAH CC DICEK", R.n]); if(R.nBtm) s3.push(["  CC reguler", R.nReg], ["  CC Batam", R.nBtm]); if(R.nNg) s3.push(["  CC tertahan (NG)", R.nNg]);
   const bytes=mfXlsx([{name:"Ringkasan", rows:s1},{name:"Detail unit", rows:s2},{name:"Rekap", rows:s3}]);
@@ -23143,7 +23145,7 @@ function gateNgBanner(){
   if(!currentUser || !["delivery","admin"].includes(currentUser.role)) return "";
   const L=gateNgList(DB.get()); if(!L.length) return "";
   return L.map(e=>`<div class="gate-ngb">⚠<div><b>NG di gate · ${escH(e.pl||"-")}${e.bt?" · BTM":""}</b><small>${(e.units||[]).filter(u=>u.r==="ng").map(u=>"Unit "+u.n+" ("+escH(SEC_MN[u.m]||u.m||"")+") · "+escH(u.why||"NG")).join(" · ")} · dicek ${escH(e.op||"-")} ${holdHm(e.ts)}</small>
-    ${isViewer()?"":`<button type="button" class="btn btn-sm" onclick="gateFix('${escH(e.id)}')">🔧 Tandai sudah diperbaiki</button>`}</div></div>`).join("");
+    ${isViewer()?"":`<div style="display:flex;gap:6px;flex-wrap:wrap;">${(()=>{ const b=(DB.get().ils||[]).find(x=>x && x.id===e.il); return ldRevOk(b)?`<button type="button" class="btn btn-sm btn-outline" style="width:auto;background:#fff;" onclick="ldOpen(${b.id},'edit')">🎨 Revisi warna / susunan</button>`:""; })()}<button type="button" class="btn btn-sm" onclick="gateFix('${escH(e.id)}')">🔧 Tandai sudah diperbaiki</button></div>`}</div></div>`).join("");
 }
 function gateFix(id){
   if(isViewer()) return;
@@ -23392,7 +23394,7 @@ let _ld=null;   /* {id, mode:"load"|"edit", S, units:[{f,mk,md,wr,kc,p,rv}], sel
 function ldOpen(id, mode){
   const d=DB.get(), b=(d.ils||[]).find(x=>x && x.id===id); if(!b) return;
   secCss(); secUnitDirProbe();
-  const U=secUnitsOf(d,b).map(u=>({f:u.f, mk:u.mk, md:u.md, wr:u.wr, kc:u.kc, p:u.p, rv:!!u.rv}));
+  const U=secUnitsOf(d,b).map(u=>({f:u.f, mk:u.mk, md:u.md, wr:u.wr, kc:u.kc, p:u.p, rv:!!u.rv, wBy:u.wBy||"", wEd:false}));
   if(!U.length){ if(mode==="load") loadingSelesaiCommit(id, null); else if(mode==="delout"){ DB.set(d=>{ const x=(d.ils||[]).find(y=>y && y.id===id); if(x) x.lay={_:{p:0,r:0}}; }); delout(id); } return; }
   _ld={id, mode:mode||"load", S:ccSlots(U.length), units:U, sel:-1, plat:b.ccPlat||"", lp:b.lp||""};
   ldShow();
@@ -23411,21 +23413,23 @@ function ldShow(){
   const sel=L.units[L.sel];
   const draw=ccDrawHtml({S:L.S, units:L.units.map((u,i)=>({p:u.p, rv:u.rv, mk:u.mk, wr:u.wr, cls:i===L.sel?"sel":"", on:`ldSel(${i})`, aria:`Posisi ${u.p} ${u.mk}${u.rv?" hadap belakang":""}`})),
     empty: L.sel>=0 ? (p=>`ldMove(${p})`) : null});
-  const lst=L.units.map((u,i)=>[u,i]).sort((a,b)=>a[0].p-b[0].p).map(([u,i])=>`<button type="button" class="sec-li ${i===L.sel?"selx":""}" onclick="ldSel(${i})"><span class="nb">${u.p}</span><span class="tx"><b>${escH(SEC_MN[u.mk]||u.mk||"?")} · …${escH(u.f.slice(-6))}${u.rv?" ⬅":""}</b><small>${u.wr?escH(u.wr.replace(" METALLIC"," MET.")):escH(u.md||"")}</small></span></button>`).join("");
+  const lst=L.units.map((u,i)=>[u,i]).sort((a,b)=>a[0].p-b[0].p).map(([u,i])=>`<button type="button" class="sec-li ${i===L.sel?"selx":""}" onclick="ldSel(${i})"><span class="nb">${u.p}</span><span class="tx"><b>${escH(SEC_MN[u.mk]||u.mk||"?")} · …${escH(u.f.slice(-6))}${u.rv?" ⬅":""}</b><small>${u.wr?escH(u.wr.replace(" METALLIC"," MET."))+(u.wEd||u.wBy?` <span style="color:#B45309;">✎</span>`:""):`<span style="color:#C42020;font-weight:700;">warna ? · ketuk untuk isi</span>`}</small></span></button>`).join("");
   const panel=sel?`<div class="ld-pan">
       <div class="ld-pt"><b>Unit ${escH(SEC_MN[sel.mk]||sel.mk)} · …${escH(sel.f.slice(-6))}</b> — sekarang di posisi <b>${sel.p}</b> (${escH(secPosName(sel.p,L.S))})</div>
       <div class="ld-lb">Pindah ke posisi</div>
       <div class="ld-pos">${Array.from({length:L.S},(_,k)=>{ const q=k+1, o=L.units.find(u=>u.p===q); return `<button type="button" class="${q===sel.p?"on":""}" onclick="ldMove(${q})">${q}<small>${o&&o!==sel?escH((SEC_MN[o.mk]||o.mk).slice(0,6)):(o?"di sini":"kosong")}</small></button>`; }).join("")}</div>
       <div class="ld-lb">Arah hadap unit</div>
       <div class="ld-dir"><button type="button" class="${!sel.rv?"on":""}" onclick="ldRev(false)">➡ Hadap depan<small>moncong ke arah kepala CC</small></button><button type="button" class="${sel.rv?"on":""}" onclick="ldRev(true)">⬅ Hadap belakang<small>moncong ke arah belakang</small></button></div>
+      ${ldWrPanel(sel)}
       <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="ldSel(-1)">Selesai ubah unit ini</button></div>`
-    :`<div class="ld-tip">Ketuk unit yang posisinya / arah hadapnya beda dengan di CC.</div>`;
+    :`<div class="ld-tip">Ketuk unit yang posisinya, arah hadapnya, atau <b>warnanya</b> beda dengan di CC.</div>`;
   const _sc=(()=>{ const m=document.querySelector("#modalRoot .ld-box"); if(!m) return null; const a=m.closest(".modal"), bg=m.closest(".modal-bg"); return [a?a.scrollTop:0, bg?bg.scrollTop:0]; })();
   showModal(`<div class="ld-box">
     <h3 style="margin:0 28px 4px 0;">${L.mode==="load"?"🚚 Loading selesai":L.mode==="delout"?"🚪 Delout · cek susunan unit":"📐 Susunan unit"} · ${escH(L.plat)}</h3>
     <div class="ld-info"><b>Cocokkan gambar dengan isi CC.</b> No. 1 = rak atas paling depan (dekat kepala), no. ${L.S/2+1} = rak bawah di atas roda kepala.
-      Kalau ada yang beda: ketuk unitnya → pilih <b>nomor posisi</b> barunya (unit di posisi itu otomatis ditukar) dan <b>arah hadap</b>-nya.
+      Kalau ada yang beda: ketuk unitnya → pilih <b>nomor posisi</b> barunya (unit di posisi itu otomatis ditukar), <b>arah hadap</b>, atau <b>warna</b>-nya.
       Kalau sudah sama persis, tekan <b>OK</b>. Susunan ini dipakai <b>Security</b> untuk cek unit di gate keluar.</div>
+    ${(()=>{ const n=L.units.filter(u=>!u.wr).length; return n?`<div style="margin:8px 0;padding:8px 10px;border-radius:10px;background:#FEF2F2;border:1px solid #FCA5A5;font-size:13px;"><b>${n} unit belum ada warnanya</b> (tidak terbaca dari surat jalan). Ketuk unitnya, lalu pilih warnanya sesuai unit di CC.</div>`:""; })()}
     <div class="sec-ccwrap" style="border-radius:12px;">${draw}<div class="sec-lst">${lst}</div></div>
     ${panel}
     <div class="ld-acts"><button type="button" class="btn btn-outline" onclick="ldCancel()">Batal</button><button type="button" class="btn btn-primary ld-ok" onclick="ldSave()">${L.mode==="load"?"✔ OK, sesuai · Loading selesai":L.mode==="delout"?"✔ OK, sesuai · lanjut Delout":"✔ Simpan susunan"}</button></div>
@@ -23437,11 +23441,40 @@ function ldShow(){
 function ldSel(i){ if(!_ld) return; _ld.sel=(i===_ld.sel)?-1:i; ldShow(); }
 function ldMove(q){ const L=_ld; if(!L || L.sel<0) return; const u=L.units[L.sel], o=L.units.find(x=>x.p===q && x!==u); if(o) o.p=u.p; u.p=q; L.dirty=true; ldShow(); }
 function ldRev(v){ const L=_ld; if(!L || L.sel<0) return; L.units[L.sel].rv=!!v; L.dirty=true; ldShow(); }
-function ldCancel(){ _ld=null; closeModal(); }
+/* 7 Des 19.25 (Khairul): Koordinator / Delivery bisa memilih atau merevisi warna unit (warna kosong di surat jalan, atau unit di CC beda warna).
+   Disimpan ke ILS.sjU[rangka].w + siapa & kapan (wBy, wTs) + warna asli surat jalan (w0). Gambar cek Security langsung ikut. */
+function ldWrOpts(mk){ return SEC_COLORS[mk]||Object.keys(SEC_RCP).map(k=>k==="PSILVER"?"PURPLISH SILVER":k==="DRED"?"DARK RED":k==="GRAY"?"GREY":k); }
+function ldWrPanel(sel){
+  const opts=ldWrOpts(sel.mk), cur=String(sel.wr||"").toUpperCase();
+  const other = cur && !opts.some(o=>o===cur) ? cur : "";
+  return `<div class="ld-lb">Warna unit${sel.wEd?` <span style="color:#B45309;">· diubah</span>`:sel.wBy?` <span style="color:#B45309;">· direvisi ${escH(sel.wBy)}</span>`:""}</div>
+    <div style="font-size:12px;color:var(--text-dim);margin:-2px 0 6px;">Sekarang: <b style="color:var(--text);">${cur?escH((sel.kc?sel.kc+"-":"")+cur):"belum ada (tidak terbaca dari surat jalan)"}</b></div>
+    <div class="sec-chips">${opts.map((o,k)=>`<button type="button" class="sec-chip ${cur===o?"on":""}" onclick="ldWr(${k})"><span class="sec-sw" style="background:${SEC_SW[secColorKey(o).k]||"#999"}"></span>${escH(o)}</button>`).join("")}</div>
+    <div style="display:flex;gap:6px;margin-top:6px;"><input id="ldWrOther" class="sec-in" placeholder="Warna lain, mis. 3Q3-DARK RED MICA MET" style="flex:1;" value="${escH(other?((sel.kc?sel.kc+"-":"")+other):"")}"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="ldWrOther()">Pakai</button></div>`;
+}
+function ldWrSet(v){
+  const L=_ld; if(!L || L.sel<0) return; const u=L.units[L.sel]; v=String(v||"").trim().toUpperCase().replace(/\s+/g," "); if(!v) return;
+  const sp=secSplitWr(v), nm=sp.nm.replace(/\s*[–]\s*/g," – ");
+  if(nm===u.wr && (!sp.kc || sp.kc===u.kc)) return;
+  u.kc = sp.kc || (nm===u.wr ? u.kc : ""); u.wr=nm; u.wEd=true; L.dirty=true;
+  try{ secPicWant(u.mk, u.wr); }catch(e){}
+  ldShow();
+}
+function ldWr(k){ const L=_ld; if(!L || L.sel<0) return; const o=ldWrOpts(L.units[L.sel].mk)[k]; if(o) ldWrSet(o); }
+function ldWrOther(){ const v=String((document.getElementById("ldWrOther")||{}).value||"").trim(); if(v.length<3){ alert("Ketik nama warnanya, mis. 3Q3-DARK RED MICA MET"); return; } ldWrSet(v); }
+function ldWrCommit(id, units){
+  const ch=(units||[]).filter(u=>u.wEd && u.wr); if(!ch.length) return 0;
+  const who=(currentUser&&currentUser.name)||"", t=Date.now();
+  DB.set(d=>{ const x=(d.ils||[]).find(y=>y && y.id===id); if(!x) return; x.sjU=x.sjU||{};
+    ch.forEach(u=>{ const o=x.sjU[u.f]||{n:u.p||0, m:u.md||""}; if(o.w0==null) o.w0=o.w||""; o.w=(u.kc?u.kc+"-":"")+u.wr; o.wBy=who; o.wTs=t; x.sjU[u.f]=o; });
+    x.wrRev=(x.wrRev||[]).concat(ch.map(u=>({f:u.f, w:(u.kc?u.kc+"-":"")+u.wr, by:who, ts:t}))).slice(-24); });
+  return ch.length;
+}
+function ldCancel(){ if(_ld && _ld.units.some(u=>u.wEd) && !confirm("Perubahan warna belum disimpan. Tutup tanpa menyimpan?")) return; _ld=null; closeModal(); }
 function ldSave(){
   const L=_ld; if(!L) return;
   const lay={}; L.units.forEach(u=>{ lay[u.f]={p:u.p, r:u.rv?1:0}; });
-  const id=L.id, mode=L.mode; _ld=null; closeModal();
+  const id=L.id, mode=L.mode; ldWrCommit(id, L.units); _ld=null; closeModal();
   if(mode==="load"){ loadingSelesaiCommit(id, lay); return; }
   DB.set(d=>{ const x=(d.ils||[]).find(y=>y && y.id===id); if(x){ x.lay=lay; x.layBy=(currentUser&&currentUser.name)||""; x.layTs=Date.now(); } });
   if(mode==="delout"){ setTimeout(()=>delout(id), 50); return; }
@@ -23449,7 +23482,14 @@ function ldSave(){
 }
 function ldBtnHtml(b){
   if(!b || b.batam || !b.loadTs || b.status!=="open" || isViewer()) return "";
-  return `<button class="btn btn-sm btn-outline" style="flex:1;min-width:130px;" onclick="ldOpen(${b.id},'edit')">📐 Susunan unit${b.lay?" ✓":""}</button>`;
+  return `<button class="btn btn-sm btn-outline" style="flex:1;min-width:130px;" onclick="ldOpen(${b.id},'edit')">📐 Susunan &amp; warna${b.lay?" ✓":""}</button>`;
+}
+/* setelah Delout (≤12 jam): revisi warna / susunan dari daftar Surat Jalan dan banner NG gate */
+function ldRevOk(b){ return !!(b && !b.batam && b.outTs && (b.units||[]).length && currentUser && !isViewer() && ["delivery","koordinator","admin"].includes(currentUser.role) && Date.now()-b.outTs < 12*3600000); }
+function ldRevBtnHtml(b){
+  if(!ldRevOk(b)) return "";
+  const n=Object.values(b.sjU||{}).filter(x=>x && x.wBy).length;
+  return `<div style="margin-top:6px;"><button type="button" class="btn btn-sm btn-outline" style="width:auto;" onclick="event.stopPropagation();ldOpen(${b.id},'edit')">🎨 Revisi warna / susunan${n?` <small style="color:#B45309;">(${n} unit direvisi)</small>`:""}</button></div>`;
 }
 
 /* ---------- kirim laporan ke WhatsApp ---------- */
