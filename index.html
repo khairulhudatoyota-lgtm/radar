@@ -1884,7 +1884,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 11.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 15.55";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -16596,6 +16596,10 @@ function renderCcWait(){
       ${chips?`<div style="margin-top:4px;">${chips}</div>`:""}
       <button type="button" class="btn btn-outline nsBtn" style="margin-top:8px;" onclick="switchTab('display')">📺 Lihat Display<small>stall CC · antrian · peta stall unit · jadwal</small></button>
     </div>
+    ${(()=>{ const S=platSimilar(w.plat, w.lp, (currentUser&&currentUser.name)||""); return S.length?`<div style="margin:8px 0;padding:10px;border-radius:12px;background:#FEF2F2;border:1px solid #FCA5A5;text-align:left;">
+      <div style="font-weight:800;">✏️ Salah ketik plat?</div>
+      <div style="font-size:12px;color:var(--text-dim);margin:3px 0 6px;">Plat ${xlEsc(w.plat)} tidak ada di jadwal, tapi ada plat terjadwal yang mirip. Ketuk kalau itu truk kamu.</div>
+      ${S.map(s=>`<button type="button" class="btn btn-primary nsBtn" style="margin-top:4px;" onclick="platSimFromWait('${xlEsc(s.plat)}')">✔ Pakai ${xlEsc(s.plat)}<small>${xlEsc(platSimLbl(s).replace(s.plat+" · ",""))}</small></button>`).join("")}</div>`:""; })()}
     <div id="nsSj">${gateSjHtml(sjB)}</div>
     <div style="text-align:left;margin-top:8px;">${funCardHtml()}</div>
     <button type="button" class="btn btn-primary nsBtn" onclick="schedReqSend('edit')">📅 Jadwalkan / ubah jadwal<small>bunyi di Koordinator</small></button>
@@ -17556,7 +17560,7 @@ function renderCcGatePage(){
     </div>
     <div class="field"><label>Nomor polisi truk</label><input id="cgPlat" type="text" placeholder="B 1234 ABC" autocapitalize="characters" autocomplete="off" value="${xlEsc(window._cgDraft||"")}" oninput="window._cgDraft=this.value" style="text-transform:uppercase;font-size:22px;font-weight:800;letter-spacing:1px;" onkeydown="if(event.key==='Enter')ccPlatGateSave()"></div>
     ${accLp?`<input type="hidden" id="cgLp" value="${xlEsc(accLp)}">`:`<div class="field"><label>LP</label><select id="cgLp" onchange="window._cgLpDraft=this.value"><option value="">-- pilih LP --</option>${(d.lpList||[]).map(l=>`<option value="${xlEsc(l)}" ${(window._cgLpDraft||pr.lp)===l?"selected":""}>${xlEsc(l)}</option>`).join("")}</select></div>`}
-    <div id="cgMsg"></div>
+    <div id="cgMsg">${(window._cgSimH && normPlat(window._cgSimH.p)===normPlat(ccPlatNorm(window._cgDraft||"")) && Date.now()-window._cgSimH.t<10*60000)?window._cgSimH.h:""}</div>
     <button type="button" class="btn btn-primary" style="font-size:17px;padding:14px;" onclick="ccPlatGateSave()">✔ Lanjut</button>
     ${C.length?`<div style="font-size:12px;margin:14px 0 6px;color:var(--text-dim);">Atau ketuk plat dari Jadwal DCCP${accLp?" LP "+xlEsc(accLp):""}:</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${C.map(x=>chip(x.plat,x.me,x.me?"nama kamu":"")).join("")}</div>`:""}
     ${rec.length?`<div style="font-size:12px;margin:12px 0 6px;color:var(--text-dim);">Pernah dipakai di HP ini:</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${rec.map(p=>chip(p,false,"")).join("")}</div>`:""}
@@ -17734,7 +17738,7 @@ function schedReqHtml(){
     return `<div class="card" style="border-left:5px solid #c8102e;"><h3 style="margin:0 0 6px;">🔔 Driver menunggu jadwal (${L.length})</h3>
       <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">Plat ini belum ada di Jadwal DCCP / Spot Order. Driver sudah login tapi belum bisa absen.</div>
       ${L.map(r=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border);padding:8px 0;">
-        <div style="flex:1;min-width:180px;font-size:13px;"><b>${xlEsc(r.plat)}</b>${r.lp?" · LP "+xlEsc(r.lp):""} · ${xlEsc(r.name||r.user||"")}<br><span style="font-size:11px;color:var(--text-dim);">${(r.kinds||{}).edit?"minta dijadwalkan "+hm(r.kinds.edit):""}${((r.kinds||{}).edit&&(r.kinds||{}).dccp)?" · ":""}${(r.kinds||{}).dccp?"minta update DCCP "+hm(r.kinds.dccp):""}</span></div>
+        <div style="flex:1;min-width:180px;font-size:13px;"><b>${xlEsc(r.plat)}</b>${r.lp?" · LP "+xlEsc(r.lp):""} · ${xlEsc(r.name||r.user||"")}<br><span style="font-size:11px;color:var(--text-dim);">${(r.kinds||{}).edit?"minta dijadwalkan "+hm(r.kinds.edit):""}${((r.kinds||{}).edit&&(r.kinds||{}).dccp)?" · ":""}${(r.kinds||{}).dccp?"minta update DCCP "+hm(r.kinds.dccp):""}</span>${(()=>{ const S=platSimilar(r.plat, r.lp, r.name||""); return S.length?`<div style="font-size:12px;margin-top:4px;padding:6px 8px;border-radius:8px;background:#FEF2F2;color:#991B1B;">⚠ Kemungkinan <b>salah ketik plat</b>. Yang terjadwal: <b>${S.map(s=>xlEsc(platSimLbl(s))).join("</b> / <b>")}</b>. Minta driver tekan <b>Ganti plat</b> di HP-nya, jangan dijadwalkan.</div>`:""; })()}</div>
         ${true?`<button class="btn btn-primary btn-sm" style="width:auto;" onclick="schedReqGo('${r.k}')">➕ Jadwalkan (Spot / Edit)</button>`:""}
         ${(currentUser.role!=="koordinator")?`<button class="btn btn-outline btn-sm" style="width:auto;" onclick="activeTab='dccp';render();">⬆ Upload DCCP</button>`:""}
         <button class="btn btn-outline btn-sm" style="width:auto;" onclick="schedReqDone('${r.k}')">Tutup</button></div>`).join("")}</div>`;
@@ -17763,10 +17767,53 @@ function schedReqCheck(){
     }));
   }catch(e){}
 }
+/* 7 Des 12.00 (Khairul): plat salah ketik (mis. B 9477 PEH padahal truknya B 9477 PEJ) → driver tertahan "Menunggu jadwal".
+   Kalau plat yang diisi tidak terjadwal tapi beda 1 karakter (atau 2 karakter tertukar) dari plat di Jadwal DCCP shift ini, RADAR menawarkan plat itu dulu. */
+function platEdit1(a, b){
+  if(!a || !b || a===b) return false;
+  const la=a.length, lb=b.length; if(Math.abs(la-lb)>1) return false;
+  if(la===lb){ const df=[]; for(let i=0;i<la;i++){ if(a[i]!==b[i]){ df.push(i); if(df.length>2) return false; } }
+    if(df.length===1) return true;
+    return df.length===2 && df[1]===df[0]+1 && a[df[0]]===b[df[1]] && a[df[1]]===b[df[0]]; }
+  const s=la<lb?a:b, l=la<lb?b:a; let i=0, j=0, skip=0;
+  while(i<s.length && j<l.length){ if(s[i]===l[j]){ i++; j++; } else { if(++skip>1) return false; j++; } }
+  return true;
+}
+function platSimilar(plat, lp, name){
+  try{
+    const k=normPlat(plat); if(!k || k.length<5 || ccPlatRegistered(plat)) return [];
+    const d=DB.get(), seen={}, out=[];
+    (Array.isArray(d.dccpSchedule)?d.dccpSchedule:Object.values(d.dccpSchedule||{})).forEach(r=>{
+      if(!r || !r.police) return; const p=normPlat(r.police); if(seen[p] || !platEdit1(k, p)) return; seen[p]=1;
+      const sk=Object.keys(d.cc||{}).find(c=>d.cc[c] && normPlat(d.cc[c].plat)===p);
+      out.push({plat:platFmt(p)||r.police, lp:r.lp||"", drv:r.driver||"", stall:sk?ccLbl(sk):0,
+        sc:(lp && r.lp && lpKey(r.lp)===lpKey(lp)?2:0)+(name && r.driver && ccNameMatch(r.driver, name)?3:0)});
+    });
+    return out.sort((a,b)=>b.sc-a.sc).slice(0,3);
+  }catch(e){ return []; }
+}
+function platSimLbl(s){ return [s.plat, s.lp?"LP "+s.lp:"", s.drv, s.stall?"di Stall "+s.stall:""].filter(Boolean).join(" · "); }
+function platSimPick(p){ const i=document.getElementById("cgPlat"); if(i) i.value=p; window._cgDraft=p; window._cgSimOk=""; window._cgSimH=null; ccPlatGateSave(); }
+function platSimKeep(p){ window._cgSimOk=normPlat(p); ccPlatGateSave(); }
+function platSimFromWait(p){
+  const w=ccWaitGet(); ccPlatGateOpen(true);
+  const i=document.getElementById("cgPlat"); if(i) i.value=p;
+  const l=document.getElementById("cgLp"); if(l && l.tagName==="SELECT" && w && w.lp && !l.value) l.value=w.lp;
+  ccPlatGateSave();
+}
 function ccPlatGateSave(){
   const plat=ccPlatNorm((document.getElementById("cgPlat")||{}).value), lp=((document.getElementById("cgLp")||{}).value||"").trim(), msg=document.getElementById("cgMsg");
   if(!plat){ msg.innerHTML=`<div class="msg err">Format plat tidak dikenali. Contoh: B 9660 TEJ</div>`; return; }
   if(!lp){ msg.innerHTML=`<div class="msg err">Pilih LP.</div>`; return; }
+  if(!ccPlatGateOk(plat) && window._cgSimOk!==normPlat(plat)){
+    const S=platSimilar(plat, lp, (currentUser&&currentUser.name)||"");
+    if(S.length && msg){ const h=`<div class="msg info" style="text-align:left;"><b>Plat ${xlEsc(plat)} tidak ada di Jadwal DCCP.</b> Mungkin salah ketik? Plat yang terjadwal dan mirip:</div>
+      ${S.map(s=>`<button type="button" class="btn btn-primary" style="margin-top:6px;line-height:1.25;" onclick="platSimPick('${xlEsc(s.plat)}')">✔ Maksudnya ${xlEsc(s.plat)}<br><small style="font-weight:600;opacity:.9;">${xlEsc(platSimLbl(s).replace(s.plat+" · ",""))}</small></button>`).join("")}
+      <button type="button" class="btn btn-outline" style="margin:6px 0 10px;" onclick="platSimKeep('${xlEsc(plat)}')">Bukan, plat saya memang ${xlEsc(plat)}</button>`;
+      window._cgSimH={p:plat, h, t:Date.now()}; window._cgDraft=plat;   /* layar isi plat di-render ulang berkala: saran tetap tampil */
+      msg.innerHTML=h; return; }
+  }
+  window._cgSimH=null;
   if(!ccPlatGateOk(plat) && !ccPlatOk){ ccWaitEnter(plat, lp); return; }   /* belum masuk aplikasi: masuk mode Menunggu Jadwal (lihat Display dari rumah) */
   if(!ccPlatGateOk(plat)){ window._cgPend=plat; msg.innerHTML=`<div class="nsPop"><div class="nsRoad"><span class="nsTruck">🚛</span><i></i></div><div class="nsBell">🔔</div><div class="nsTit">Maaf, plat ${xlEsc(plat)} belum ada jadwal</div><div class="nsSub">Kamu tetap login, tapi belum tampil di peta dan belum bisa absen<span class="nsDots"><b>.</b><b>.</b><b>.</b></span></div><div id="nsSj"></div><button type="button" class="btn btn-primary nsBtn" onclick="schedReqSend('edit')">📅 Jadwalkan / ubah jadwal<small>bunyi di Koordinator</small></button><button type="button" class="btn btn-outline nsBtn" onclick="schedReqSend('dccp')">🔔 DCCP belum di-update?<small>ingatkan Delivery</small></button><div id="cgReqMsg"></div><div class="nsFoot">⏳ Layar ini menunggu dan otomatis lanjut begitu plat terdaftar.</div></div>`; gateSjLoad(plat); return; }
   /* Change Shift (19 Nov 21.30) */
@@ -19167,6 +19214,23 @@ function showModal(innerHtml){
 }
 function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
 
+/* 7 Des 15.40 (Khairul): pimpinan menanyakan unit dari KAP berapa.
+   Sumber utama = area kerja Dispatcher yang membawa unit (u.line = KP1/KP2, tercatat saat input).
+   Cadangan untuk unit lama tanpa u.line: area akun Dispatcher dengan nama yang sama, lalu terakhir aturan model
+   ("Model produksi KP2" di Admin › MDP, default AVANZA). */
+function unitKapInfo(u){
+  try{
+    if(!u) return null;
+    const L=String(u.line||"").toUpperCase().replace(/\s+/g,"");
+    if(PROD_LINES.includes(L)) return {k:rkArea(L), src:"disp"};
+    const nm=String(u.driver||u.by||"").trim().toLowerCase();
+    if(nm){ const acc=(DB.get().users||[]).filter(x=>x && x.role==="dispatcher" && String(x.name||"").trim().toLowerCase()===nm);
+      const A=[...new Set(acc.map(x=>String(x.area||"").toUpperCase().replace(/\s+/g,"")).filter(a=>PROD_LINES.includes(a)))];
+      if(A.length===1) return {k:rkArea(A[0]), src:"acc"}; }
+    if(!u.model) return null; const mk=ekyMKey(u.model); if(!mk || mk==="LAINNYA" || mk==="-") return null;
+    return {k:mdpLineOf(mk)==="KP2"?"KAP 2":"KAP 1", src:"model"};
+  }catch(e){ return null; }
+}
 function openSlotDetail(id){
   const data = DB.get();
   const v = data.units[id];
@@ -19175,6 +19239,8 @@ function openSlotDetail(id){
     body = `
       <div class="field"><label>No. Rangka</label><div class="mono" style="font-size:15px; font-weight:700;">${v.frame}</div></div>
       <div class="field"><label>Model</label><div style="font-size:15px; font-weight:700; color:var(--gold);">${v.model}</div></div>
+      ${(()=>{ const I=unitKapInfo(v); if(!I) return ""; const k=I.k, why=I.src==="disp"?"area Dispatcher yang membawa":I.src==="acc"?"area akun Dispatcher":"perkiraan dari model";
+        return `<div class="field"><label>Asal produksi</label><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:15px;font-weight:800;padding:3px 12px;border-radius:999px;background:${k==="KAP 2"?"#EDE9FE":"#E0F2FE"};color:${k==="KAP 2"?"#5B21B6":"#075985"};">🏭 ${k}</span><small style="color:var(--text-dim);">${why}</small></div></div>`; })()}
       <div class="field"><label>Diparkir oleh</label><div>${v.driver||'-'}</div></div>
       <div class="field"><label>Waktu Parkir</label><div>${new Date(v.ts).toLocaleString('id-ID')}</div></div>
       ${v.ilsId ? `<div class="msg info">🚚 Sedang proses loading (ILS sudah dibuat)</div>` : `<div class="msg green" style="background:var(--green-bg); color:var(--green); border:1px solid #1E5C36;">✔ Terparkir, belum ada ILS</div>`}
