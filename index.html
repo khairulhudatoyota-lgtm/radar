@@ -1879,7 +1879,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="05 Des 2026 08.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 08.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6410,12 +6410,12 @@ function tlsOutAutoOn(){ try{ return DB.get().tlsOutOn===true; }catch(e){ return
 function tlsOutToggle(){
   if(!(currentUser && currentUser.role==="admin") || isViewer()) return;
   const on=tlsOutAutoOn();
-  if(!confirm(on?"MATIKAN Delout → TLS?\n\nTombol Delout hanya mengeluarkan CC di RADAR. Delivery Out di TLS lewat tombol 📤 di daftar Surat Jalan.":"NYALAKAN Delout → TLS untuk semua HP/PC?\n\nSetiap Delout di RADAR langsung lanjut ke TLS Delivery Out (No. SJKB terisi otomatis di APK v72). Simpan tetap ditekan operator di TLS.")) return;
+  if(!confirm(on?"MATIKAN Delout → TLS?\n\nTombol Delout hanya mengeluarkan CC di RADAR. Delivery Out di TLS lewat tombol 📤 di daftar Surat Jalan.":"NYALAKAN Delout → TLS untuk semua HP/PC?\n\nSetiap Delout di RADAR (Delivery / Koordinator / Admin) langsung lanjut ke TLS Delivery Out (No. SJKB terisi otomatis di APK v72). Simpan tetap ditekan operator di TLS.")) return;
   DB.set(d=>{ d.tlsOutOn=!on; d.tlsOutBy={by:(currentUser&&currentUser.name)||"", ts:Date.now(), on:!on}; });
   render();
 }
 function tlsOutApkOk(){ try{ return !!(window.AndroidTLS && window.AndroidTLS.deloutOk && window.AndroidTLS.send && tlsInAppOk()); }catch(e){ return false; } }
-function tlsOutRole(){ return !!(currentUser && (currentUser.role==="delivery" || currentUser.role==="admin")); }
+function tlsOutRole(){ return !!(currentUser && ["delivery","admin","koordinator"].includes(currentUser.role) && !isViewer()); }   /* 5 Des: Koordinator juga (dia yang menekan Delout) */
 function tlsDeloutAfter(id){ if(!tlsOutRole() || !tlsOutAutoOn()) return; const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b || b.batam) return; tlsDeloutGo(id, true); }   /* Batam tidak lewat TLS */
 function tlsDeloutGo(id, auto){
   const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b) return;
@@ -6855,7 +6855,7 @@ function sjActionsHtml(b){
   if(!b.valStartTs) h+=btn('btn-primary','🔍 Validasi','validasiMulai');
   else if(!b.valTs) h+=btn('btn-primary','✔ Validasi selesai','validasiSelesai')+btn('btn-outline','↗ Buka TLS lagi','validasiMulai');
   else if(!b.loadTs) h+=btn('btn-primary','🚚 Loading selesai','loadingSelesai');
-  else h+=btn('btn-green','🚪 Delout','delout');
+  else h+=btn('btn-green','🚪 Delout','delout')+(typeof ldBtnHtml==="function"?ldBtnHtml(b):"");
   h+=`</div>`;
   if(b.valStartTs){
     h+=`<div style="margin-top:8px;font-size:12px;">${b.sj?`<span style="color:#17803d;font-weight:700;">📄 Surat jalan tersimpan (terlihat oleh CC sejak Loading selesai)</span>${ilsTrailHtml(b)}${b.sjkb?` <span style="background:#EAF2FF;color:#1E3A8A;border-radius:6px;padding:1px 8px;font-weight:800;">SJKB ${escH(b.sjkb)}</span>`:""}${canKeluarkanCC()?` <button class="btn btn-outline btn-sm" style="width:auto;padding:4px 10px;" onclick="sjView(${b.id})">👁 Lihat PDF</button> <button class="btn btn-outline btn-sm" style="width:auto;padding:4px 10px;" onclick="sjDownload(${b.id})">⬇ Unduh</button>`:""}`:`<span style="color:#b45309;font-weight:700;">⚠ PDF surat jalan belum dibuat Delivery.</span>`} ${(!b.sj || sjCanReplace())?`<button class="btn btn-outline btn-sm" style="width:auto;padding:4px 10px;" onclick="sjUploadPick(${b.id})">${b.sj?'Ganti':'Unggah'} PDF</button>`:`<div style="font-size:11px;color:var(--text-dim);margin-top:3px;">Surat jalan hanya dibuat sekali · kalau isinya salah, minta Delivery/Admin yang mengganti.</div>`}</div>`;
@@ -6890,10 +6890,15 @@ function ilsUnitSlot(d, x, u){
   if(ok((d.units||{})[u.slot])) return u.slot;
   return Object.keys(d.units||{}).find(k=>ok(d.units[k])) || null;
 }
+/* 5 Des 10.30 (Khairul): Loading selesai → pop-up gambar CC untuk konfirmasi susunan & arah hadap unit (dipakai Security). Batam: konfirmasi biasa. */
 function loadingSelesai(id){
   const b=sjILS(id); if(!b||b.loadTs) return;
+  if(!b.batam && typeof ldOpen==="function"){ try{ ldOpen(id,"load"); return; }catch(e){} }
   if(!confirm("CC sudah selesai loading semua unit?\n\n• Slot unit di yard langsung dikosongkan (dispatcher boleh parkir unit baru)\n• CC tetap tercatat di stall sampai Delout (CC berangkat)")) return;
-  DB.set(d=>{ const x=d.ils.find(y=>y.id===id); if(x&&!x.loadTs){ x.loadTs=Date.now(); x.loadBy=sjWho();
+  loadingSelesaiCommit(id, null);
+}
+function loadingSelesaiCommit(id, lay){
+  DB.set(d=>{ const x=d.ils.find(y=>y.id===id); if(x&&!x.loadTs){ x.loadTs=Date.now(); x.loadBy=sjWho(); if(lay){ x.lay=lay; x.layBy=sjWho(); x.layTs=x.loadTs; }
     x.loadSnap=[]; (x.units||[]).forEach(u=>{ const sk=ilsUnitSlot(d,x,u), cur=sk?d.units[sk]:null; if(cur){ x.loadSnap.push({slot:sk, v:cur}); if(isOffKey(sk)) delete d.units[sk]; else d.units[sk]=null; } }); } });
 }
 function delout(id){
@@ -8238,7 +8243,7 @@ window.addEventListener("online",()=>setTimeout(()=>{ try{ gsTick(); }catch(e){}
    PENDAFTARAN AKUN MANDIRI — user daftar sendiri (password buatan sendiri, tersimpan hash),
    Admin menyetujui / menolak. Driver CC: Admin wajib isi Kode Driver saat menyetujui.
 ====================================================================== */
-const REG_ROLES=["dispatcher","cc","delivery","koordinator","leader","viewer","pdi","rci"];
+const REG_ROLES=["dispatcher","cc","delivery","koordinator","leader","viewer","pdi","rci","security"];   /* 7 Des: Security bisa daftar sendiri (tetap disetujui Admin) */
 const REG_KEEP_MS=7*24*3600*1000;
 function regList(d){ return xlArr((d||DB.get()).regs); }
 function regPending(d){ return regList(d).filter(r=>r.status==="pending").sort((a,b)=>a.ts-b.ts); }
@@ -22367,7 +22372,7 @@ function secUnitDirProbe(){
   _unitDirP=Promise.all([t("unit/head.webp"), t("head.webp")]).then(([a,b])=>{
     const nd = a ? "unit/" : (b ? "" : UNIT_DIR);
     try{ localStorage.setItem("radar_unitdir", nd===""?"root":"unit"); }catch(e){}
-    if(nd!==UNIT_DIR){ UNIT_DIR=nd; Object.keys(_uimg).forEach(k=>delete _uimg[k]); try{ if(currentUser && /^sec/.test(activeTab||"")) render(); }catch(e){} }
+    if(nd!==UNIT_DIR){ UNIT_DIR=nd; Object.keys(_uimg).forEach(k=>delete _uimg[k]); Object.keys(_uimgP).forEach(k=>delete _uimgP[k]); try{ if(currentUser && /^sec/.test(activeTab||"")) render(); if(_ld) ldShow(); }catch(e){} }
     return UNIT_DIR; });
   return _unitDirP;
 }
@@ -22438,11 +22443,13 @@ function secShade(r, V, med){
 function secPicKey(mk, wr){ const ck=secColorKey(wr); return mk+"|"+ck.k+"|"+(ck.two?1:0); }
 function secPicCached(mk, wr){ const k=secPicKey(mk,wr); return _uimg[k]; }
 function secUnitPic(mk, wr){
-  const meta=secUnitMeta(mk); if(!meta) return Promise.resolve("");
+  if(!secUnitMeta(mk)) return Promise.resolve("");
   const ck=secColorKey(wr), key=secPicKey(mk, wr);
   if(_uimg[key]!==undefined) return Promise.resolve(_uimg[key]);
   if(_uimgP[key]) return _uimgP[key];
-  _uimgP[key]=(async()=>{
+  const pr=(async()=>{
+    await secUnitDirProbe();   /* lokasi foto (unit/ atau samping index.html) dipastikan dulu */
+    const meta=secUnitMeta(mk);
     try{
       if(!ck.k){ _uimg[key]=""; return ""; }
       const orig=ck.k===meta.orig;
@@ -22474,14 +22481,14 @@ function secUnitPic(mk, wr){
       const url=await new Promise(res=>{ try{ cv.toBlob(b=>res(b?URL.createObjectURL(b):cv.toDataURL("image/png")), "image/webp", 0.88); }catch(e){ res(cv.toDataURL("image/png")); } });
       _uimg[key]=url; return url;
     }catch(e){ _uimg[key]=""; return ""; }
-    finally{ delete _uimgP[key]; }
   })();
-  return _uimgP[key];
+  _uimgP[key]=pr; pr.finally(()=>{ if(_uimgP[key]===pr) delete _uimgP[key]; });
+  return pr;
 }
 let _secPicT=0;
 function secPicWant(mk, wr){   /* dipakai saat menggambar: kalau belum ada, dihitung lalu layar diperbarui */
   const c=secPicCached(mk, wr); if(c!==undefined) return c;
-  secUnitPic(mk, wr).then(()=>{ clearTimeout(_secPicT); _secPicT=setTimeout(()=>{ try{ if(currentUser && /^sec/.test(activeTab||"")) render(); const ov=document.getElementById("secUnitImg"); if(ov && ov.dataset.k===secPicKey(mk,wr)) secUnitImgSet(ov, mk, wr); }catch(e){} }, 60); });
+  secUnitPic(mk, wr).then(()=>{ clearTimeout(_secPicT); _secPicT=setTimeout(()=>{ try{ if(_ld) ldShow(); else if(currentUser && /^sec/.test(activeTab||"")) render(); const ov=document.getElementById("secUnitImg"); if(ov && ov.dataset.k===secPicKey(mk,wr)) secUnitImgSet(ov, mk, wr); }catch(e){} }, 60); });
   return null;
 }
 function secUnitImgSet(el, mk, wr){
@@ -22554,6 +22561,15 @@ function secUnitsOf(d, b){
   const arr=U.map((u,i)=>{ const f=String(u.frame).toUpperCase(), x=sj[f]||{}, mk=String(detectModel(f, d.models)||u.model||"").toUpperCase();
     const sp=secSplitWr(x.w||""); return {f, mk, md:x.m||u.model||mk, kc:sp.kc, wr:x.w?sp.nm:"", n:+x.n||0, i}; });
   arr.sort((a,b)=>((a.n||99)-(b.n||99))||(a.i-b.i));
+  secLayApply(arr, b.lay);
+  return arr;
+}
+/* posisi (p) & arah (rv) tiap unit: dari konfirmasi Koordinator (lay) kalau ada, selain itu urutan surat jalan */
+function secLayApply(arr, lay){
+  const S=ccSlots(arr.length), used={};
+  arr.forEach(u=>{ u.p=0; u.rv=false; const l=lay && lay[u.f]; if(l && +l.p>=1 && +l.p<=S && !used[+l.p]){ u.p=+l.p; u.rv=!!l.r; used[u.p]=1; } });
+  let nx=1; arr.forEach(u=>{ if(u.p) return; while(used[nx]) nx++; u.p=nx; used[nx]=1; });
+  arr.sort((a,b)=>a.p-b.p);
   return arr;
 }
 function secValidInfo(b){
@@ -22575,8 +22591,8 @@ function secOpen(sk, silent){
   if(!b){ _secMsg=`Surat jalan <b>${escH(sk)}</b> tidak ditemukan di RADAR. Pastikan Delivery sudah menyimpan PDF surat jalan (reguler) atau sudah muat Batam di RADAR, lalu scan lagi.`; if(!silent){ try{ RSnd.err(); }catch(e){} } _secCur=null; activeTab="secscan"; render(); return; }
   _secMsg="";
   const last=gateStatusOfIls(d, b);
-  _secCur={sk:b.sjkb||"", il:b.id, plat:b.ccPlat||b.sjPol||"", drv:(b.drvName||b.sjDrv||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:b.sjVnd||"", tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b),
-    val:secValidInfo(b), units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:b.sjAt||0, out:b.outTs||0};
+  _secCur={sk:b.sjkb||"", il:b.id, plat:b.ccPlat||b.sjPol||"", drv:(b.drvName||b.sjDrv||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:b.sjVnd||secVendorOf(b.lp), tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b),
+    val:secValidInfo(b), units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:b.sjAt||0, out:b.outTs||0, lay:!!(b.lay&&Object.keys(b.lay).length), layBy:b.layBy||""};
   if(b.sj && (_secCur.units.some(u=>!u.wr) || !_secCur.val)) secPdfColors(b.id, !_secCur.units.some(u=>!u.wr));
   try{ navigator.vibrate && navigator.vibrate(100); }catch(e){}
   try{ RSnd.ok && RSnd.ok(); }catch(e){}
@@ -22585,7 +22601,7 @@ function secOpen(sk, silent){
 }
 function secOpenId(id){ const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b) return; if(b.sjkb){ secOpen(b.sjkb); return; }
   const d=DB.get(); _secMsg=""; const last=gateStatusOfIls(d,b);
-  _secCur={sk:"", il:b.id, plat:b.ccPlat||"", drv:(b.drvName||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:"", tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b), val:null, units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:0, out:b.outTs||0};
+  _secCur={sk:"", il:b.id, plat:b.ccPlat||"", drv:(b.drvName||mfDriver(d,b.ccPlat,b)||""), lp:b.lp||"", vnd:secVendorOf(b.lp), tuj:b.sjTuj||(secIsBtm(b)?"PATIMBAN PORT":""), bt:secIsBtm(b), val:null, units:secUnitsOf(d,b), res:{}, sob:false, dirty:false, saved:null, prev:last||null, at:0, out:b.outTs||0};
   activeTab="secscan"; render(); }
 /* warna / jam berlaku kosong → PDF surat jalan dibaca ulang di HP ini (pembaca terbaru), hasilnya hanya dipakai di layar ini */
 const _secPdfMemo={};
@@ -22593,7 +22609,7 @@ function secPdfApply(cur, r){
   let n=0; const fresh=!Object.keys(cur.res).length;
   cur.units.forEach(u=>{ const w=(r.wr||{})[u.f]; if(w && !u.wr){ const sp=secSplitWr(w); u.kc=sp.kc; u.wr=sp.nm; n++; }
     const m=(r.md||{})[u.f]; if(m && (!u.md || u.md===u.mk)) u.md=m; const o=(r.ord||{})[u.f]; if(o && !u.n) u.n=o; });
-  if(fresh && cur.units.every(u=>u.n)) cur.units.sort((a,b)=>a.n-b.n);
+  if(fresh && !cur.lay && cur.units.every(u=>u.n)){ cur.units.sort((a,b)=>a.n-b.n); cur.units.forEach((u,k)=>{ u.p=k+1; }); }
   if(!cur.val && r.val) cur.val=secValidInfo({sjVal:r.val, sjAt:r.at||cur.at});
   if(!cur.vnd && r.vnd) cur.vnd=r.vnd; if(!cur.tuj && r.tuj) cur.tuj=r.tuj;
   return n;
@@ -22660,12 +22676,12 @@ function secScanStart(){
 function secUnitWr(i){ const c=_secCur, u=c&&c.units[i]; if(!u) return ""; const r=c.res[i]||{}; return u.wr || r.wr || ""; }
 function secOpenUnit(i){
   const c=_secCur; if(!c || !c.units[i]) return; const u=c.units[i], r=c.res[i]||{}, wr=secUnitWr(i), need=!u.wr;
-  const pos=secPosName(i, c.units.length), ck=secColorKey(wr), pk=secPicKey(u.mk, wr);
+  const pos=secPosName(u.p, ccSlots(c.units.length))+(u.rv?" · hadap belakang":""), ck=secColorKey(wr), pk=secPicKey(u.mk, wr);
   const opts=SEC_COLORS[u.mk]||Object.keys(SEC_RCP).map(k=>k==="PSILVER"?"PURPLISH SILVER":k==="DRED"?"DARK RED":k==="GRAY"?"GREY":k);
   const fr=escH(u.f.slice(0,-6))+`<b style="color:var(--red);">${escH(u.f.slice(-6))}</b>`;
   showModal(`<div class="sec-pop">
-    <h3 style="margin:0 28px 6px 0;">Unit ${i+1} · ${escH(pos)}</h3>
-    <div class="sec-photo"><img id="secUnitImg" data-k="${escH(pk)}" alt="Foto unit ${escH(SEC_MN[u.mk]||u.mk)}"></div>
+    <h3 style="margin:0 28px 6px 0;">Unit ${u.p} · ${escH(pos)}</h3>
+    <div class="sec-photo"><img id="secUnitImg" class="${u.rv?"rv":""}" data-k="${escH(pk)}" alt="Foto unit ${escH(SEC_MN[u.mk]||u.mk)}"></div>
     <table class="sec-kv">
       <tr><td>No. rangka</td><td class="mono">${fr}</td></tr>
       <tr><td>Model</td><td>${escH(u.md||u.mk||"-")}</td></tr>
@@ -22706,7 +22722,7 @@ function secMaybeSave(){
   const now=Date.now(), ng=c.units.filter((u,i)=>c.res[i].r==="ng").length;
   const e={id:now+"-"+Math.random().toString(36).slice(2,6), ts:now, sk:c.sk, il:c.il, pl:c.plat, dr:c.drv, lp:c.lp, vd:c.vnd, tj:c.tuj, bt:!!c.bt, op, u:(currentUser&&currentUser.username)||"", dv:devCode(),
     res:ng?"ng":"ok", sob:c.bt?!!c.sob:undefined, sh:secShiftKey(now), prev:c.prev?c.prev.id:undefined,
-    units:c.units.map((u,i)=>{ const r=c.res[i]; const o={f:u.f, m:u.mk, md:String(u.md||"").slice(0,40), kc:u.kc||"", w:u.wr||r.wr||"", src:u.wr?"sj":"op", n:i+1, r:r.r}; if(r.why) o.why=r.why; return o; })};
+    units:c.units.map((u,i)=>{ const r=c.res[i]; const o={f:u.f, m:u.mk, md:String(u.md||"").slice(0,40), kc:u.kc||"", w:u.wr||r.wr||"", src:u.wr?"sj":"op", n:u.p, r:r.r}; if(u.rv) o.rv=1; if(r.why) o.why=r.why; return o; })};
   Object.keys(e).forEach(k=>{ if(e[k]===undefined) delete e[k]; });
   DB.set(d=>{
     let L=Array.isArray(d.gateLog)?d.gateLog.filter(Boolean):[];
@@ -22720,36 +22736,45 @@ function secMaybeSave(){
 function secSob(v){ if(_secCur){ _secCur.sob=!!v; _secCur.dirty=true; if(_secCur.saved){ const id=_secCur.saved.id; DB.set(d=>{ const x=gateLogOf(d).find(y=>y.id===id); if(x) x.sob=!!v; }); } } }
 
 /* ---------- gambar CC ---------- */
-function secPos(n){
-  if(n<=6) return [[775,148],[505,148],[232,148],[775,244],[505,259],[232,259]].slice(0,n).map(p=>({x:p[0], y:p[1], s:1}));
-  const top=Math.ceil(n/2), bot=n-top, P=[];
-  for(let i=0;i<top;i++) P.push({x:820-i*(640/Math.max(1,top-1)), y:148, s:0.78});
-  for(let i=0;i<bot;i++) P.push({x:i===0?790:(560-(i-1)*(380/Math.max(1,bot-2||1))), y:i===0?244:259, s:0.78});
+/* Posisi di CC: 6 posisi (≤6 unit) atau 8 posisi (7–8 unit). No. 1 rak atas paling depan, no. 4 (atau 5) rak bawah di atas roda kepala.
+   5 Des 10.30: posisi & arah hadap tiap unit bisa diatur Koordinator saat Loading selesai (ILS.lay) → dipakai gambar Security. */
+function ccSlots(n){ return n<=6?6:8; }
+function secPos(S){
+  if(S<=6) return [[775,148],[505,148],[232,148],[775,244],[505,259],[232,259]].map(p=>({x:p[0], y:p[1], s:1}));
+  const P=[]; for(let i=0;i<4;i++) P.push({x:820-i*(640/3), y:148, s:0.78});
+  [[790,244],[560,259],[370,259],[180,259]].forEach(q=>P.push({x:q[0], y:q[1], s:0.78}));
   return P;
 }
-function secPosName(i, n){
-  const top=n<=6?Math.min(3,n):Math.ceil(n/2), atas=i<top, k=atas?i:i-top, cnt=atas?top:n-top;
-  const where=k===0?"paling depan":(k===cnt-1?"paling belakang":"tengah");
+function secPosName(p, S){
+  S=S||6; const top=S/2, atas=p<=top, k=atas?p-1:p-1-top;
+  const where=k===0?"paling depan":(k===top-1?"paling belakang":"tengah");
   return (atas?"rak atas":"rak bawah")+" · "+where+(!atas && k===0?" (di atas roda kepala)":"");
 }
-function secCcHtml(c){
-  const n=c.units.length, P=secPos(n);
-  const cars=c.units.map((u,i)=>{ const meta=secUnitMeta(u.mk), r=c.res[i]||{}, wr=secUnitWr(i), p=P[i]; if(!p) return "";
-    const len=(meta&&meta.len)||4.2, w=222*len/4.435*p.s, ar=2.3, h=w/ar;
-    const pic=secPicWant(u.mk, wr), unk=!secColorKey(wr).k;
-    const src=pic || (meta?meta.src:""), pend=!pic;
-    return `<button type="button" class="sec-car ${r.r||""}" onclick="secOpenUnit(${i})" style="left:${((p.x-w/2-110)/8.9).toFixed(2)}%;top:${((p.y-h+4)/3.3).toFixed(2)}%;width:${(w/8.9).toFixed(2)}%" aria-label="Unit ${i+1} ${escH(u.mk)} ${escH(wr||"warna belum diisi")}${r.r?" "+r.r.toUpperCase():""}">
-      ${src?`<img src="${escH(src)}" alt="" class="${pend?"pend":""}">`:`<span class="sec-noimg">${escH(SEC_MN[u.mk]||u.mk||"?")}</span>`}<span class="nb">${i+1}</span>${unk?`<span class="q">warna ?</span>`:""}</button>`; }).join("");
-  return `<div class="sec-ccwrap"><div class="sec-ccv">
+function ccDrawHtml(o){
+  const S=o.S||6, P=secPos(S), taken={};
+  const cars=(o.units||[]).map(u=>{ const p=P[(u.p||1)-1]; if(!p) return ""; taken[u.p]=1;
+    const meta=secUnitMeta(u.mk), len=(meta&&meta.len)||4.2, w=222*len/4.435*p.s, h=w/2.3;
+    const pic=u.wr?secPicWant(u.mk, u.wr):null, src=pic || (meta?meta.src:""), pend=!pic;
+    return `<button type="button" class="sec-car ${u.cls||""}" onclick="${u.on}" style="left:${((p.x-w/2-110)/8.9).toFixed(2)}%;top:${((p.y-h+4)/3.3).toFixed(2)}%;width:${(w/8.9).toFixed(2)}%" aria-label="${escH(u.aria||("Unit "+u.p))}">
+      ${src?`<img src="${escH(src)}" alt="" class="${pend?"pend":""}${u.rv?" rv":""}">`:`<span class="sec-noimg">${escH(SEC_MN[u.mk]||u.mk||"?")}</span>`}<span class="nb">${u.p}</span>${u.rv?`<span class="rvb">⬅ hadap belakang</span>`:""}${u.q?`<span class="q">warna ?</span>`:""}</button>`; }).join("");
+  const emp=o.empty ? P.map((p,i)=>{ if(taken[i+1]) return ""; const w=200*p.s, h=w/2.6;
+    return `<button type="button" class="sec-emp" onclick="${o.empty(i+1)}" style="left:${((p.x-w/2-110)/8.9).toFixed(2)}%;top:${((p.y-h+2)/3.3).toFixed(2)}%;width:${(w/8.9).toFixed(2)}%;aspect-ratio:2.6" aria-label="Posisi ${i+1} kosong">${i+1}</button>`; }).join("") : "";
+  return `<div class="sec-ccv">
     <svg viewBox="110 0 890 330" preserveAspectRatio="none" aria-hidden="true"><g stroke="#8B9099" stroke-linecap="round">
       <line x1="120" y1="152" x2="120" y2="262" stroke-width="7"/><line x1="365" y1="152" x2="365" y2="262" stroke-width="4"/><line x1="648" y1="152" x2="648" y2="262" stroke-width="7"/>
       <line x1="116" y1="150" x2="892" y2="150" stroke-width="9"/><line x1="116" y1="263" x2="648" y2="263" stroke-width="11"/><line x1="648" y1="263" x2="668" y2="247" stroke-width="11"/><line x1="668" y1="247" x2="884" y2="247" stroke-width="9"/></g>
       <g fill="#2B2F36" stroke="#5B616B" stroke-width="5"><circle cx="198" cy="290" r="29"/><circle cx="266" cy="290" r="29"/></g><g fill="#9AA0A8"><circle cx="198" cy="290" r="9"/><circle cx="266" cy="290" r="9"/></g></svg>
     <img class="sec-head" src="${UNIT_DIR}head.webp" alt="" onerror="this.style.display='none'">
-    ${cars}</div>
+    ${emp}${cars}</div>`;
+}
+function secCcHtml(c){
+  const S=ccSlots(c.units.length);
+  const draw=ccDrawHtml({S, units:c.units.map((u,i)=>{ const r=c.res[i]||{}, wr=secUnitWr(i);
+    return {p:u.p, rv:u.rv, mk:u.mk, wr, cls:r.r||"", on:`secOpenUnit(${i})`, q:!secColorKey(wr).k, aria:`Unit ${u.p} ${u.mk} ${wr||"warna belum diisi"}${r.r?" "+r.r.toUpperCase():""}`}; })});
+  return `<div class="sec-ccwrap">${draw}
     <div class="sec-lst">${c.units.map((u,i)=>{ const r=c.res[i]||{}, wr=secUnitWr(i);
-      return `<button type="button" class="sec-li ${r.r||""}" onclick="secOpenUnit(${i})"><span class="nb">${i+1}</span><span class="tx"><b>${escH(SEC_MN[u.mk]||u.mk||"?")}${u.kc?" · "+escH(u.kc):""}</b><small>${wr?escH(wr.replace(" METALLIC"," MET.")):"warna: isi sesuai SJ"}</small></span>${r.r?`<b class="st">${r.r==="ok"?"✓ OK":"✕ NG"}</b>`:""}</button>`; }).join("")}</div>
-    <div class="sec-hint">No. 1 rak atas paling depan · no. ${c.units.length<=6?4:Math.ceil(c.units.length/2)+1} tepat di bawahnya · klik unit untuk cek</div></div>`;
+      return `<button type="button" class="sec-li ${r.r||""}" onclick="secOpenUnit(${i})"><span class="nb">${u.p}</span><span class="tx"><b>${escH(SEC_MN[u.mk]||u.mk||"?")}${u.kc?" · "+escH(u.kc):""}${u.rv?" ⬅":""}</b><small>${wr?escH(wr.replace(" METALLIC"," MET.")):"warna: isi sesuai SJ"}</small></span>${r.r?`<b class="st">${r.r==="ok"?"✓ OK":"✕ NG"}</b>`:""}</button>`; }).join("")}</div>
+    <div class="sec-hint">${c.lay?"Susunan sesuai konfirmasi Koordinator"+(c.layBy?" ("+escH(c.layBy)+")":"")+" · ":""}No. 1 rak atas paling depan · no. ${S/2+1} tepat di bawahnya${c.units.some(u=>u.rv)?" · ⬅ = unit hadap belakang":""} · klik unit untuk cek</div></div>`;
 }
 
 /* ---------- halaman ---------- */
@@ -22865,7 +22890,8 @@ function secHistHtml(){
   </div>
   <div class="card"><h3 style="margin:0 0 8px;">🧾 Rekap akhir shift</h3>
     <canvas id="secRkCv" style="display:none"></canvas><img id="secRkImg" alt="Tabel rekap delivery out per model" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff;">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;"><button type="button" class="btn btn-primary" onclick="secRekapPng()">⬇ Download gambar</button><button type="button" class="btn btn-outline" onclick="secXls()">⬇ Download Excel</button></div>
+    <button type="button" class="btn sec-wa" style="margin-top:10px;" onclick="secWa()">📤 Kirim ke WhatsApp</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button type="button" class="btn btn-outline" onclick="secRekapPng()">⬇ Download gambar</button><button type="button" class="btn btn-outline" onclick="secXls()">⬇ Download Excel</button></div>
     <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">${R.n} surat jalan dicek. Baris yang isinya 0 tidak ditampilkan. Data tersimpan ±2 hari, download tiap akhir shift.</div>
   </div>`;
 }
@@ -23131,6 +23157,99 @@ function btmUnitBtn(key, v){
   if(!v || !v.batam || v.ilsId || !canKeluarkanCC()) return "";
   return `<button type="button" class="btn btn-primary" style="width:100%;margin-bottom:10px;text-align:left;" onclick="closeModal();btmOpen()"><b>🚢 Sudah dimuat ke CC Batam</b><br><span style="font-size:11px;font-weight:500;">Scan surat jalan kertas → pilih CC → masuk manifest &amp; bisa dicek security.</span></button>`;
 }
+
+/* ---------- nama vendor dari LP (kalau PDF surat jalan tidak terbaca). KPLM/KPL = KPC di TLS ---------- */
+const SEC_VENDOR_X={ACT:"PT AGUNG CITRA TRANSFORMASI", ANG:"PT. ARTINDO NUSA GRAHA", TOP:"PT. TOYOTA LOGISTRA PINGLOKA INDONESIA"};
+function secVendorOf(lp){
+  try{ const raw=String(lp||"").toUpperCase().replace(/[^A-Z0-9]/g,""); if(!raw) return "";
+    const k=(typeof lpCanon==="function")?lpCanon(lp):raw, M=(typeof ESJ_VENDOR!=="undefined")?ESJ_VENDOR:{};
+    return SEC_VENDOR_X[k] || M[k] || M[raw] || SEC_VENDOR_X[raw] || ""; }catch(e){ return ""; }
+}
+
+/* =====================================================================================================
+   KOORDINATOR: LOADING SELESAI → konfirmasi susunan unit di CC (posisi 1–6 & arah hadap) — 5 Des 10.30
+   Hasilnya (ILS.lay) dipakai gambar CC di HP Security, supaya yang dicek di gate sama persis dengan isi CC.
+   ILS Batam tidak lewat sini (tidak dicek pakai gambar).
+===================================================================================================== */
+let _ld=null;   /* {id, mode:"load"|"edit", S, units:[{f,mk,md,wr,kc,p,rv}], sel:-1, plat} */
+function ldOpen(id, mode){
+  const d=DB.get(), b=(d.ils||[]).find(x=>x && x.id===id); if(!b) return;
+  secCss(); secUnitDirProbe();
+  const U=secUnitsOf(d,b).map(u=>({f:u.f, mk:u.mk, md:u.md, wr:u.wr, kc:u.kc, p:u.p, rv:!!u.rv}));
+  if(!U.length){ if(mode==="load") loadingSelesaiCommit(id, null); return; }
+  _ld={id, mode:mode||"load", S:ccSlots(U.length), units:U, sel:-1, plat:b.ccPlat||"", lp:b.lp||""};
+  ldShow();
+}
+function ldShow(){
+  const L=_ld; if(!L) return;
+  const sel=L.units[L.sel];
+  const draw=ccDrawHtml({S:L.S, units:L.units.map((u,i)=>({p:u.p, rv:u.rv, mk:u.mk, wr:u.wr, cls:i===L.sel?"sel":"", on:`ldSel(${i})`, aria:`Posisi ${u.p} ${u.mk}${u.rv?" hadap belakang":""}`})),
+    empty: L.sel>=0 ? (p=>`ldMove(${p})`) : null});
+  const lst=L.units.map((u,i)=>[u,i]).sort((a,b)=>a[0].p-b[0].p).map(([u,i])=>`<button type="button" class="sec-li ${i===L.sel?"selx":""}" onclick="ldSel(${i})"><span class="nb">${u.p}</span><span class="tx"><b>${escH(SEC_MN[u.mk]||u.mk||"?")} · …${escH(u.f.slice(-6))}${u.rv?" ⬅":""}</b><small>${u.wr?escH(u.wr.replace(" METALLIC"," MET.")):escH(u.md||"")}</small></span></button>`).join("");
+  const panel=sel?`<div class="ld-pan">
+      <div class="ld-pt"><b>Unit ${escH(SEC_MN[sel.mk]||sel.mk)} · …${escH(sel.f.slice(-6))}</b> — sekarang di posisi <b>${sel.p}</b> (${escH(secPosName(sel.p,L.S))})</div>
+      <div class="ld-lb">Pindah ke posisi</div>
+      <div class="ld-pos">${Array.from({length:L.S},(_,k)=>{ const q=k+1, o=L.units.find(u=>u.p===q); return `<button type="button" class="${q===sel.p?"on":""}" onclick="ldMove(${q})">${q}<small>${o&&o!==sel?escH((SEC_MN[o.mk]||o.mk).slice(0,6)):(o?"di sini":"kosong")}</small></button>`; }).join("")}</div>
+      <div class="ld-lb">Arah hadap unit</div>
+      <div class="ld-dir"><button type="button" class="${!sel.rv?"on":""}" onclick="ldRev(false)">➡ Hadap depan<small>moncong ke arah kepala CC</small></button><button type="button" class="${sel.rv?"on":""}" onclick="ldRev(true)">⬅ Hadap belakang<small>moncong ke arah belakang</small></button></div>
+      <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="ldSel(-1)">Selesai ubah unit ini</button></div>`
+    :`<div class="ld-tip">Ketuk unit yang posisinya / arah hadapnya beda dengan di CC.</div>`;
+  const _sc=(()=>{ const m=document.querySelector("#modalRoot .ld-box"); if(!m) return null; const a=m.closest(".modal"), bg=m.closest(".modal-bg"); return [a?a.scrollTop:0, bg?bg.scrollTop:0]; })();
+  showModal(`<div class="ld-box">
+    <h3 style="margin:0 28px 4px 0;">${L.mode==="load"?"🚚 Loading selesai":"📐 Susunan unit"} · ${escH(L.plat)}</h3>
+    <div class="ld-info"><b>Cocokkan gambar dengan isi CC.</b> No. 1 = rak atas paling depan (dekat kepala), no. ${L.S/2+1} = rak bawah di atas roda kepala.
+      Kalau ada yang beda: ketuk unitnya → pilih <b>nomor posisi</b> barunya (unit di posisi itu otomatis ditukar) dan <b>arah hadap</b>-nya.
+      Kalau sudah sama persis, tekan <b>OK</b>. Susunan ini dipakai <b>Security</b> untuk cek unit di gate keluar.</div>
+    <div class="sec-ccwrap" style="border-radius:12px;">${draw}<div class="sec-lst">${lst}</div></div>
+    ${panel}
+    <div class="ld-acts"><button type="button" class="btn btn-outline" onclick="ldCancel()">Batal</button><button type="button" class="btn btn-primary ld-ok" onclick="ldSave()">${L.mode==="load"?"✔ OK, sesuai · Loading selesai":"✔ Simpan susunan"}</button></div>
+  </div>`);
+  const bg=document.querySelector("#modalRoot .modal-bg"); if(bg) bg.onclick=null;
+  if(_sc){ const m=document.querySelector("#modalRoot .modal"); if(m) m.scrollTop=_sc[0]; if(bg) bg.scrollTop=_sc[1]; }
+  const xb=document.querySelector("#modalRoot .close-x"); if(xb) xb.onclick=ldCancel;
+}
+function ldSel(i){ if(!_ld) return; _ld.sel=(i===_ld.sel)?-1:i; ldShow(); }
+function ldMove(q){ const L=_ld; if(!L || L.sel<0) return; const u=L.units[L.sel], o=L.units.find(x=>x.p===q && x!==u); if(o) o.p=u.p; u.p=q; L.dirty=true; ldShow(); }
+function ldRev(v){ const L=_ld; if(!L || L.sel<0) return; L.units[L.sel].rv=!!v; L.dirty=true; ldShow(); }
+function ldCancel(){ _ld=null; closeModal(); }
+function ldSave(){
+  const L=_ld; if(!L) return;
+  const lay={}; L.units.forEach(u=>{ lay[u.f]={p:u.p, r:u.rv?1:0}; });
+  const id=L.id, mode=L.mode; _ld=null; closeModal();
+  if(mode==="load"){ loadingSelesaiCommit(id, lay); return; }
+  DB.set(d=>{ const x=(d.ils||[]).find(y=>y && y.id===id); if(x){ x.lay=lay; x.layBy=(currentUser&&currentUser.name)||""; x.layTs=Date.now(); } });
+  render();
+}
+function ldBtnHtml(b){
+  if(!b || b.batam || !b.loadTs || b.status!=="open" || isViewer()) return "";
+  return `<button class="btn btn-sm btn-outline" style="flex:1;min-width:130px;" onclick="ldOpen(${b.id},'edit')">📐 Susunan unit${b.lay?" ✓":""}</button>`;
+}
+
+/* ---------- kirim laporan ke WhatsApp ---------- */
+function secRekapText(d, k){
+  const R=secRekap(d,k), p=String(k).split("|"), dt=new Date(p[0]+"T12:00:00");
+  const L=secHistEntries(d,k), ng=Object.values(gateLastBySk(d)).filter(e=>(e.sh||secShiftKey(e.ts))===k && e.res==="ng");
+  const t=["*TAM EKY - KAP CARRIER DELIVERY OUT*", dt.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · "+(p[1]==="D"?"DAY":"NIGHT"), ""];
+  R.reg.forEach(([m,n])=>t.push(m+" : "+n)); if(R.reg.length) t.push("*TOTAL : "+R.reg.reduce((a,b)=>a+b[1],0)+"*");
+  if(R.btm.length){ t.push(""); R.btm.forEach(([m,n])=>t.push(m+" : "+n)); t.push("*TOTAL BATAM : "+R.btm.reduce((a,b)=>a+b[1],0)+"*"); }
+  if(!R.reg.length && !R.btm.length) t.push("Belum ada unit lolos cek gate.");
+  t.push("", R.n+" surat jalan dicek");
+  if(ng.length){ t.push("⛔ Tertahan (NG): "+ng.map(e=>(e.pl||"-")+" ("+(e.units||[]).filter(u=>u.r==="ng").map(u=>"unit "+u.n+" "+(u.why||"NG")).join(", ")+")").join("; ")); }
+  const ops=[...new Set(L.map(e=>e.op).filter(Boolean))]; if(ops.length) t.push("Petugas: "+ops.join(", "));
+  return t.join("\n");
+}
+async function secWa(){
+  const d=DB.get(), k=secHistKey, txt=secRekapText(d,k), name="Rekap_Gate_Out_"+secFileTag();
+  const cv=document.createElement("canvas"); secRekapDraw(cv, d, k);
+  try{ if(window.AndroidTLS && window.AndroidTLS.sharePdf && typeof esjPdf==="function"){   /* aplikasi: gambar rekap (PDF 1 halaman) + teks langsung ke WhatsApp */
+      const pdf=esjPdf(cv, 595.28, +(595.28*cv.height/cv.width).toFixed(2)); let b=""; for(let i=0;i<pdf.length;i+=8192) b+=String.fromCharCode.apply(null,pdf.subarray(i,i+8192));
+      window.AndroidTLS.sharePdf(name+".pdf", btoa(b), txt); return; } }catch(e){}
+  try{ const blob=await new Promise(r=>cv.toBlob(r,"image/png")); const f=new File([blob], name+".png", {type:"image/png"});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], text:txt}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
+  const url="https://wa.me/?text="+encodeURIComponent(txt);
+  try{ if(window.AndroidTLS && window.AndroidTLS.openExternal && window.AndroidTLS.openExternal(url)) return; }catch(e){}
+  window.open(url, "_blank");
+}
 /* ---------- gaya ---------- */
 function secCss(){
   if(document.getElementById("secCss")) return;
@@ -23165,6 +23284,22 @@ function secCss(){
 .sec-car{position:absolute;border:0;background:none;padding:0;cursor:pointer;}
 .sec-car img{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 1px rgba(0,0,0,.18));}
 .sec-car img.pend{filter:grayscale(1) opacity(.45);}
+.sec-car img.rv,.sec-pop .sec-photo img.rv{transform:scaleX(-1);}
+.sec-car .rvb{position:absolute;right:0;bottom:-14%;font-size:9px;font-weight:900;background:#FFF3B0;color:#7A5A00;border-radius:99px;padding:0 5px;white-space:nowrap;}
+.sec-car.sel{outline:3px solid #2563eb;outline-offset:2px;border-radius:10px;background:rgba(37,99,235,.08);}
+.sec-emp{position:absolute;border:2px dashed #2563eb;background:rgba(37,99,235,.06);border-radius:10px;color:#2563eb;font-weight:900;font-size:16px;cursor:pointer;display:grid;place-items:center;}
+.sec-li.selx{border-color:#2563eb;background:#EEF4FF;}
+.ld-info{font-size:13px;line-height:1.45;background:#EEF4FF;border:1px solid #C9D8FB;border-radius:12px;padding:10px 12px;margin:6px 0 10px;color:#1e3a8a;}
+.ld-tip{font-size:13px;color:var(--text-dim);text-align:center;margin:8px 0;}
+.ld-pan{border:2px solid #2563eb;border-radius:14px;padding:10px 12px;margin-top:10px;}
+.ld-pt{font-size:13px;margin-bottom:6px;}.ld-lb{font-size:12px;font-weight:800;color:var(--text-dim);margin:8px 0 4px;}
+.ld-pos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.ld-pos button,.ld-dir button{border:1.5px solid var(--border);background:var(--panel);border-radius:10px;padding:6px 4px;font-weight:900;font-size:17px;cursor:pointer;color:inherit;min-height:48px;}
+.ld-pos button small,.ld-dir button small{display:block;font-size:10px;font-weight:600;color:var(--text-dim);}
+.ld-pos button.on,.ld-dir button.on{background:#2563eb;border-color:#2563eb;color:#fff;}.ld-pos button.on small,.ld-dir button.on small{color:#dbe6ff;}
+.ld-dir{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.ld-dir button{font-size:14px;}
+.ld-acts{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px;}.ld-ok{background:#0E7A4F!important;border-color:#0E7A4F!important;min-height:50px;font-weight:900;}
+.sec-wa{background:#1FA855!important;border-color:#1FA855!important;color:#fff!important;font-weight:900;min-height:50px;}
 .sec-car .nb,.sec-li .nb{display:grid;place-items:center;border-radius:50%;background:#15171B;color:#fff;font-weight:900;}
 .sec-car .nb{position:absolute;left:0;top:-10%;width:20px;height:20px;font-size:11px;border:2px solid #fff;}
 .sec-car.ok .nb,.sec-li.ok .nb{background:#0E7A4F;}.sec-car.ng .nb,.sec-li.ng .nb{background:#C42020;}
