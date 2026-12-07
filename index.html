@@ -271,6 +271,9 @@ td{padding:9px 6px; border-bottom:1px solid var(--border);}
 /* ===== Display mode ===== */
 .dispgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
 @media(min-width:700px){.dispgrid{grid-template-columns:repeat(8,1fr);}}
+.shiftauto .sa-now{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:14px;padding:12px 14px;font-weight:900;font-size:18px;border:2px solid var(--border);}
+.shiftauto .sa-now.red{background:#FDECEC;border-color:#E25555;color:#9B1C1C;}.shiftauto .sa-now.white{background:#fff;border-color:#9AA3AF;color:#111;}
+.shiftauto .sa-now small{font-size:12.5px;font-weight:700;opacity:.8;}.shiftauto .sa-sub{font-size:12px;color:var(--text-dim);margin-top:6px;line-height:1.45;}
 .shiftrow{display:flex;gap:10px;margin:2px 0 14px;}
 .shiftchip{flex:1;padding:13px 8px;border-radius:12px;border:2px solid var(--border,#d5dbe5);background:var(--panel,#fff);font-weight:800;font-size:14px;letter-spacing:.04em;color:var(--text,#16213E);cursor:pointer;}
 .shiftchip.red.on{background:#D64545;border-color:#D64545;color:#fff;box-shadow:0 4px 14px rgba(214,69,69,.35);}
@@ -1006,8 +1009,9 @@ window.RSnd=(function(){
           style="position:absolute; right:4px; top:4px; bottom:4px; width:38px; background:transparent; color:var(--text-dim); font-size:17px;">👁</button>
       </div>
     </div>
-    <div class="field"><label>Shift (wajib)</label>
-      <div class="shiftrow"><button type="button" id="shiftRed" class="shiftchip red" onclick="setLoginShift('red')">🔴 SHIFT RED</button><button type="button" id="shiftWhite" class="shiftchip white" onclick="setLoginShift('white')">⚪ SHIFT WHITE</button></div>
+    <div class="field"><label>Shift sekarang</label>
+      <div id="shiftAuto" class="shiftauto"></div>
+      <div class="shiftrow" style="display:none;"><button type="button" id="shiftRed" class="shiftchip red" onclick="setLoginShift('red')">🔴 SHIFT RED</button><button type="button" id="shiftWhite" class="shiftchip white" onclick="setLoginShift('white')">⚪ SHIFT WHITE</button></div>
     </div>
     <label style="display:none;align-items:center;gap:8px;font-size:13px;margin:4px 0 12px;"><input type="checkbox" id="loginRemember"> Ingat saya di HP ini (tidak perlu login ulang selama 30 hari)</label>
     <div id="bioBox" style="display:none;margin-bottom:10px;">
@@ -1630,7 +1634,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
+const FB_KEYS_ALL=["gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
@@ -1879,7 +1883,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 10.35";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="07 Des 2026 10.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2097,6 +2101,8 @@ function sessionAccountOk(){   // akun yang diingat harus masih ada (mis. belum 
 }
 function shiftChangeOpen(){
   if(!currentUser || currentUser.role==="display" || isViewer()) return;
+  /* 7 Des: shift otomatis — jendela ini hanya informasi (Admin bisa menukar jadwal) */
+  if(typeof shiftRotCardHtml==="function"){ showModal(shiftRotCardHtml().replace('<div class="card">','<div>')); return; }
   showModal(`<h3 style="margin:0 0 6px;">Ganti Shift</h3><div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">Shift saat ini: <b>${currentUser.shift?rsShift(currentUser.shift):"-"}</b>. Tidak perlu login ulang.</div>
     <div class="shiftrow"><button type="button" class="shiftchip red ${currentUser.shift==="red"?"on":""}" onclick="shiftChangeDo('red')">🔴 SHIFT RED</button><button type="button" class="shiftchip white ${currentUser.shift==="white"?"on":""}" onclick="shiftChangeDo('white')">⚪ SHIFT WHITE</button></div>`);
 }
@@ -2249,6 +2255,44 @@ function togglePassVisibility(){
      alarm layar penuh) + tombol kirim WhatsApp ke pimpinan shift tsb (WhatsApp tetap perlu ditekan Kirim).
 ====================================================================== */
 function rsShift(s){ return s==="red"?"RED":(s==="white"?"WHITE":"-"); }
+/* ===== 7 Des 2026 (Khairul): grup Red/White OTOMATIS menurut jadwal bergilir mingguan — tidak perlu memilih saat login (semua role).
+   Patokan: minggu mulai Senin 7 Des 2026 07.00 → Day (07.00–20.00) = WHITE, Night (20.01–06.59) = RED. Minggu berikutnya kebalikannya, dst.
+   Ganti minggu tiap Senin 07.00 (Night Minggu malam masih ikut minggu lama). Admin bisa menukar jadwal di Admin › 👤 User. ===== */
+const SHIFT_ROT_DEF={anchor:new Date(2026,11,7,7,0,0).getTime(), day:"white"};
+function shiftRotCfg(){ try{ const c=DB.get().shiftRot; if(c && +c.anchor && (c.day==="red"||c.day==="white")) return {anchor:+c.anchor, day:c.day}; }catch(e){} return SHIFT_ROT_DEF; }
+function shiftIsDay(ts){ const pd=prodDayStart(ts); return ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000; }
+function shiftOther(g){ return g==="red"?"white":"red"; }
+function shiftDayGroupOfWeek(ts){ const c=shiftRotCfg(), wk=Math.floor((prodDayStart(ts)-prodDayStart(c.anchor)+3600000)/(7*86400000)); return (((wk%2)+2)%2===0)?c.day:shiftOther(c.day); }
+function shiftGroupAt(ts){ ts=ts||Date.now(); const dg=shiftDayGroupOfWeek(ts); return shiftIsDay(ts)?dg:shiftOther(dg); }
+function shiftChip(g){ return g==="red"?"🔴 RED":"⚪ WHITE"; }
+function shiftAutoInfo(){
+  const el=document.getElementById("shiftAuto"); if(!el) return;
+  const now=Date.now(), g=shiftGroupAt(now), day=shiftIsDay(now), dg=shiftDayGroupOfWeek(now), nw=shiftDayGroupOfWeek(now+7*86400000);
+  el.innerHTML=`<div class="sa-now ${g}"><span>${shiftChip(g)}</span><small>${day?"Day · 07.00–20.00":"Night · 20.01–06.59"}</small></div>
+    <div class="sa-sub">Otomatis sesuai jadwal, tidak perlu memilih. Minggu ini: siang ${shiftChip(dg)} · malam ${shiftChip(shiftOther(dg))}. Minggu depan: siang ${shiftChip(nw)} · malam ${shiftChip(shiftOther(nw))}.</div>`;
+}
+function shiftAutoApply(g){   /* pergantian shift saat masih login: grup ikut berganti tanpa login ulang */
+  if(!currentUser || !g || currentUser.shift===g) return;
+  loginShift=g; try{ localStorage.setItem("radar_shift", g); }catch(e){}
+  currentUser=Object.assign({}, currentUser, {shift:g});
+  try{ const x=getSession(); if(x){ x.shift=g; localStorage.setItem(SESS_KEY, JSON.stringify(x)); } }catch(e){}
+  try{ const el=document.getElementById("curUserRole"); if(el && currentUser.role!=="security") el.textContent=((ROLES.find(r=>r.key===currentUser.role)||{label:"DISPLAY"}).label||"DISPLAY")+" · SHIFT "+rsShift(g); }catch(e){}
+}
+function shiftRotSwap(){
+  if(!(currentUser && currentUser.role==="admin") || isViewer()) return;
+  const now=Date.now(), dg=shiftDayGroupOfWeek(now);
+  if(!confirm("Tukar jadwal shift?\n\nMinggu ini jadi: siang "+rsShift(shiftOther(dg))+" · malam "+rsShift(dg)+"\n(minggu-minggu berikutnya ikut bergilir dari sini)")) return;
+  DB.set(d=>{ d.shiftRot={anchor:prodDayStart(now), day:shiftOther(dg), by:(currentUser&&currentUser.name)||"", ts:now}; });
+  shiftAutoApply(shiftGroupAt(Date.now())); shiftAutoInfo(); closeModal(); render();
+}
+function shiftRotCardHtml(){
+  const now=Date.now(), dg=shiftDayGroupOfWeek(now), nw=shiftDayGroupOfWeek(now+7*86400000), c=DB.get().shiftRot;
+  return `<div class="card"><h3 style="margin:0 0 6px;">📅 Jadwal shift Red / White (otomatis)</h3>
+    <div style="font-size:13px;line-height:1.6;">Sekarang: <b>${shiftChip(shiftGroupAt(now))}</b> (${shiftIsDay(now)?"Day":"Night"})<br>Minggu ini: siang <b>${shiftChip(dg)}</b> · malam <b>${shiftChip(shiftOther(dg))}</b><br>Minggu depan: siang <b>${shiftChip(nw)}</b> · malam <b>${shiftChip(shiftOther(nw))}</b></div>
+    <div style="font-size:12px;color:var(--text-dim);margin:6px 0 8px;">Bergilir tiap Senin 07.00. Semua role login tanpa memilih shift; yang sedang login ikut berganti di 07.00 &amp; 20.01.${c&&c.by?` Terakhir diubah ${escH(c.by)}.`:""}</div>
+    ${isViewer()?"":`<button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="shiftRotSwap()">⇄ Tukar jadwal minggu ini</button>`}</div>`;
+}
+setInterval(()=>{ try{ shiftAutoInfo(); if(currentUser && currentUser.role!=="display" && !isViewer()) shiftAutoApply(shiftGroupAt(Date.now())); }catch(e){} }, 60000);
 function setLoginShift(s){
   loginShift = s; try{ localStorage.setItem("radar_shift", s); }catch(e){}
   const r=document.getElementById("shiftRed"), w=document.getElementById("shiftWhite");
@@ -2641,6 +2685,7 @@ function bioRefresh(){
 setInterval(bioRefresh,1500); setTimeout(bioRefresh,600);
 function bioLogin(){
   const m=document.getElementById("loginMsg");
+  try{ setLoginShift(shiftGroupAt(Date.now())); }catch(e){}
   if(!loginShift){ m.innerHTML=`<div class="msg err">Pilih shift dulu (Red atau White), lalu tekan tombol sidik jari.</div>`; try{RSnd.err();}catch(e){} return; }
   m.innerHTML=`<div class="msg info">Tempelkan jari…</div>`;
   try{ AndroidTLS.bioLogin(); }catch(e){ m.innerHTML=`<div class="msg err">Sidik jari tidak tersedia.</div>`; }
@@ -2671,6 +2716,7 @@ async function doLogin(){
   const data = DB.get();
   const msgEl = document.getElementById("loginMsg");
   if(!u || !p){ msgEl.innerHTML = `<div class="msg err">Isi username dan password.</div>`; return; }
+  try{ setLoginShift(shiftGroupAt(Date.now())); }catch(e){}   /* 7 Des: grup shift otomatis */
   if(!loginShift){ const _su=(data.users||[]).filter(x=>x && String(x.username).toLowerCase()===u.toLowerCase());   /* 5 Des: akun Security tidak ikut grup Red/White */
     if(!(_su.length && _su.every(x=>x.role==="security"))){ msgEl.innerHTML = `<div class="msg err">Pilih shift dulu (Red atau White).</div>`; try{RSnd.err();}catch(e){} return; } }
   const users = data.users || [];
@@ -2933,6 +2979,7 @@ function doLogout(){
   document.getElementById("loginUser").value = lastUser();
   document.getElementById("loginPass").value = rememberOn() ? lastPass() : "";
   try{ if(typeof secLoginPrefill==="function") secLoginPrefill(); }catch(e){}
+  try{ shiftAutoInfo(); }catch(e){}
 }
 function enterDisplay(){
   currentUser = {username:"public", name:"Display", role:"display"};
@@ -15758,6 +15805,7 @@ function renderAdmin(){
   if(adminTab==="gs") return tabsHtml + renderAdminGs();
   if(adminTab==="users"){
     return `${tabsHtml}
+      ${shiftRotCardHtml()}
       ${onlineCardHtml()}
       ${renderRegCard()}
       ${devLimitCardHtml()}
@@ -19495,7 +19543,7 @@ if(existingSession){
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", _bootEnter, {once:true}); else _bootEnter();
 }
 let _lastRaw = null, _lastMinute = -1;
-try{ if(loginShift) setLoginShift(loginShift); }catch(e){}
+try{ setLoginShift(shiftGroupAt(Date.now())); shiftAutoInfo(); }catch(e){}
 fbStart();
 /* tiap pengecekan berdiri sendiri: satu error tidak boleh menghentikan yang lain (mis. popup giliran / dikeluarkan di HP driver) */
 const _tick3=[()=>checkDraftAlerts(), ()=>checkKoordAlerts(), ()=>spdCheckIncoming(), ()=>{ if(autoLeader()) holdRelease(); }, ()=>{ if(autoLeader()) ccQueueResort(); }, ()=>{ if(autoLeader()) ccLostRepair(); }, ()=>ccPurgeStaleCheck(), ()=>ccQueueFarPurge(), ()=>schedReqCheck(), ()=>tlsLogoutWatch(), ()=>{ if(autoLeader()) ccQueueAdvance(); }, ()=>ccForceOutCheck(), ()=>ccLastOutCheck(), ()=>ccLastOutBackstop(), ()=>spdAutoPrune(), ()=>whyCheck(), ()=>chgCheck(), ()=>naikStallCheck(), ()=>ccWatchSync(), ()=>ccCallCheck(), ()=>ccEvCheck(), ()=>koSeatCheck(), ()=>ritNSync(), ()=>lpRepairTick()];   // popup driver terakhir: membaca hasil pelepasan Parkir Luar / antrean di putaran yang sama
