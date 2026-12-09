@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="09 Des 2026 14.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="09 Des 2026 15.55";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2795,6 +2795,10 @@ function ccAutoOutHours(){ const v=DB.get().ccAutoOutH; return (v==null||v==="")
    Daftar ini TIDAK ikut disinkron ke semua HP: hanya didengar HP Admin saat kartu "User Aktif" terbuka (hemat kuota).
    Admin bisa: ⏏ mengeluarkan SATU HP (akun yang sama di HP lain tetap jalan) · ⛔ menonaktifkan akun (tidak bisa login sampai diaktifkan lagi). */
 let _onRef=null, _onKick=null, _onKey="", _onList=null, _onListRef=null;
+/* 9 Des 2026: versi APK ditebak dari fitur yang tersedia (APK tidak melaporkan nomor versi).
+   v74 = Delivery Out tetap jalan walau TLS minta login dulu · v73 = suara baca & nada RADAR · v72 = Delivery Out otomatis. */
+const APK_LATEST="v74";
+function apkLevel(){ const A=window.AndroidTLS; if(!A) return ""; try{ if(A.deloutV) return "v74"; if(A.speak) return "v73"; if(A.deloutOk) return "v72"; if(A.openValidasi) return "v69–71"; return "≤v68"; }catch(e){ return "?"; } }
 function presenceOn(force){
   try{
     if(!FBS.enabled || !FBS.db || !FBS.authed || !FBS.conn) return;
@@ -2804,7 +2808,7 @@ function presenceOn(force){
     if(key!==_onKey) presenceOff();
     else if(!force) return;
     const ref=FBS.db.ref(FB_ROOT+"/online/"+key), since=+currentUser.ts||Date.now();
-    const rec={u, n:String(currentUser.name||u).slice(0,40), r:currentUser.role||"", p:(window.AndroidTLS?"APK":"Web"), cd:devCode(), b:RADAR_BUILD, since, ts:Date.now()};
+    const rec={u, n:String(currentUser.name||u).slice(0,40), r:currentUser.role||"", p:(window.AndroidTLS?"APK "+apkLevel():"Web"), cd:devCode(), b:RADAR_BUILD, since, ts:Date.now()};
     const m=devModel(); if(m) rec.m=m; if(currentUser.lp) rec.lp=String(currentUser.lp).slice(0,12);
     ref.onDisconnect().remove().catch(()=>{});
     ref.set(rec).catch(()=>{});
@@ -2845,7 +2849,7 @@ function onlineCardHtml(){
     : rows.map(x=>{ const self=x.dk===devKeyOf(me) && x.u===currentUser.username;
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border);padding:8px 0;">
           <div style="min-width:0;"><b>${escH(x.n||x.u)}</b> <span class="badge gold">${escH(roleLbl(x.r))}</span>${x.lp?` <span class="badge">LP ${escH(x.lp)}</span>`:""}${self?` <span class="badge" style="background:#E7F6EC;color:#17803d;">HP ini</span>`:""}
-            <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${escH(x.u)} · HP #${escH(x.cd||"-")} · ${escH(x.p||"")}${x.m?" "+escH(x.m):""} · login ${hm(x.since)}${x.b?" · build "+escH(String(x.b).replace(/^\d+ \w+ \d+ /,"")):""}</div></div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${escH(x.u)} · HP #${escH(x.cd||"-")} · ${escH(x.p||"")}${(/^APK/.test(x.p||"") && x.p!=="APK "+APK_LATEST)?` <b style="color:#C2410C;">(perlu update APK)</b>`:""}${x.m?" "+escH(x.m):""} · login ${hm(x.since)}${x.b?" · build "+escH(String(x.b).replace(/^\d+ \w+ \d+ /,"")):""}</div></div>
           ${self?"":`<div style="display:flex;gap:6px;flex:none;"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="onlineKick('${escH(x.ak)}','${escH(x.dk)}')">⏏ Keluarkan</button><button type="button" class="btn btn-outline btn-sm" style="width:auto;color:#B91C1C;border-color:#F3B4B4;" onclick="userOffToggle(${JSON.stringify(x.u).replace(/"/g,"&quot;")})">⛔</button></div>`}
         </div>`; }).join("");
   return `<div class="card" id="onlineCard"><h3>🟢 User Aktif Sekarang <span style="font-size:13px;font-weight:600;color:var(--text-dim);">${rows.length} HP · ${accN} akun</span></h3>
@@ -6701,7 +6705,7 @@ function tlsOutModal(b, sj, frames, auto){
     </ol>
     <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">No. Rangka di RADAR (${frames.length})</summary>
       <div style="font-family:monospace;font-size:12.5px;line-height:1.7;margin-top:6px;">${frames.map((f,i)=>`${i+1}. ${escH(f)}`).join("<br>")||"-"}</div></details>
-    ${offAdm?`<div class="msg info" style="margin-top:10px;"><b>Buka TLS di aplikasi</b> sedang dimatikan Admin, jadi TLS dibuka di Chrome.</div>`:apkOld?`<div class="msg info" style="margin-top:10px;">Aplikasi RADAR di HP ini <b>belum versi terbaru (APK v72)</b>, jadi No. SJKB belum bisa terisi otomatis. Sementara TLS dibuka di dalam aplikasi, lalu tempel No. SJKB di menu Delivery Out.</div>`:""}
+    ${offAdm?`<div class="msg info" style="margin-top:10px;"><b>Buka TLS di aplikasi</b> sedang dimatikan Admin, jadi TLS dibuka di Chrome.</div>`:apkOld?`<div class="msg err" style="margin-top:10px;">APK di HP ini <b>versi lama (${escH(apkLevel())})</b>: TLS terbuka di halaman terakhir / <b>Pembuatan ILS</b>, bukan Delivery Out, dan No. SJKB tidak terisi sendiri. Pindah dulu ke menu <b>Delivery → Delivery Out</b>, tempel No. SJKB, tekan Enter. Pasang APK terbaru (${APK_LATEST}) supaya langsung ke Delivery Out.</div>`:""}
 
     <button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="tlsOutClose()">${auto?"✔ Selesai":"Tutup"}</button>`);
   const xb=document.querySelector("#modalRoot .close-x"); if(xb) xb.onclick=tlsOutClose;
