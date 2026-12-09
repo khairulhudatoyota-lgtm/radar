@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="09 Des 2026 16.05";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="09 Des 2026 21.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -4118,10 +4118,13 @@ const SND_TONES={
 const SND_GROUPS=[["Standar",["beep3","bel","chime","naik","turun","radar","cepat","dingdong3","marimba"]],["Keras",["sirene","klakson","sirenpol","kebakaran","alarmkeras","sekolah","nenaw","peluit","telepon","gong","fanfare"]],["Lucu & unik",["telolet","koin","level","laser","boing","burung","kodok","kayu","sedih","whoosh","tuktuk"]]];
 /* Volume minimal 50% (tidak boleh hening). 100% = paling keras yang dihasilkan HP. */
 const SND_VOL={"50":{n:"50% (paling pelan)",m:1.2},"75":{n:"75% (bawaan)",m:1.8},"100":{n:"100% (paling keras)",m:2.4}};
-function sndVolKey(){ try{ let v=localStorage.getItem("radar_tonevol"); const old={halus:"50",normal:"50",keras:"75",maks:"100"}; if(old[v]) v=old[v]; return SND_VOL[v]?v:"75"; }catch(e){ return "75"; } }
-function sndVolSet(v){ try{ localStorage.setItem("radar_tonevol",v); }catch(e){} try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} sndAlarmToneSync(); }
+/* 9 Des 2026 (Khairul: "driver CC ... g bisa ganti ya wajib suara"): untuk Driver CC nada, volume & suara baca DIKUNCI —
+   nada selalu bawaan (tidak bisa Senyap), volume selalu 100%, suara baca pop up selalu hidup. Peran lain tetap bebas mengatur. */
+function sndLocked(){ return !!(currentUser && currentUser.role==="cc" && !isViewer()); }
+function sndVolKey(){ if(sndLocked()) return "100"; try{ let v=localStorage.getItem("radar_tonevol"); const old={halus:"50",normal:"50",keras:"75",maks:"100"}; if(old[v]) v=old[v]; return SND_VOL[v]?v:"75"; }catch(e){ return "75"; } }
+function sndVolSet(v){ if(sndLocked()) return; try{ localStorage.setItem("radar_tonevol",v); }catch(e){} try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} sndAlarmToneSync(); }
 function sndMap(){ try{ return JSON.parse(localStorage.getItem("radar_tones")||"{}")||{}; }catch(e){ return {}; } }
-function sndTone(ev){ const e=SND_EV.find(x=>x.k===ev), m=sndMap(), t=m[ev]; return (t && SND_TONES[t]) ? t : (e?e.def:"beep3"); }
+function sndTone(ev){ const e=SND_EV.find(x=>x.k===ev), m=sndLocked()?{}:sndMap(), t=m[ev]; return (t && SND_TONES[t]) ? t : (e?e.def:"beep3"); }
 function sndToast(msg){ try{ let t=document.getElementById("sndToast"); if(!t){ t=document.createElement("div"); t.id="sndToast"; t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#B91C1C;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px Inter,Arial,sans-serif;z-index:100002;max-width:88vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3);"; document.body.appendChild(t); } t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>{ t.style.display="none"; },5000); }catch(e){} }
 /* 9 Des (Khairul: "maunya nada alarm bawaan HP tidak bunyi, hanya nada RADAR, tapi tetap bunyi walau HP silent"):
    APK v73: nada RADAR dirender jadi file WAV lalu diputar Android lewat jalur ALARM → tetap terdengar walau HP senyap / getar.
@@ -4209,8 +4212,8 @@ function soundEv(ev, detail){ if(quietRole()) return; const t=sndTone(ev);
    Hidup / mati di menu 🔔 Nada (bawaan hidup untuk Driver CC). Tombol 🔊 Dengarkan lagi ada di pop up.
 ===================================================================================================== */
 function ttsRoleOn(){ return !!(currentUser && currentUser.role==="cc" && !isViewer()); }
-function ttsEnabled(){ if(!ttsRoleOn()) return false; try{ return localStorage.getItem("radar_tts")!=="0"; }catch(e){ return true; } }
-function ttsSetOn(on){ try{ localStorage.setItem("radar_tts", on?"1":"0"); }catch(e){} if(!on) ttsStop(); }
+function ttsEnabled(){ if(!ttsRoleOn()) return false; if(sndLocked()) return true; try{ return localStorage.getItem("radar_tts")!=="0"; }catch(e){ return true; } }
+function ttsSetOn(on){ if(sndLocked() && !on) return; try{ localStorage.setItem("radar_tts", on?"1":"0"); }catch(e){} if(!on) ttsStop(); }
 function ttsNative(){ try{ return !!(window.AndroidTLS && typeof AndroidTLS.speak==="function"); }catch(e){ return false; } }
 function ttsWebOk(){ try{ return !!(window.speechSynthesis && typeof SpeechSynthesisUtterance!=="undefined"); }catch(e){ return false; } }
 function ttsWebVoice(){ try{ const vs=speechSynthesis.getVoices()||[]; return vs.find(v=>/^id([-_]|$)/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v=>/^id([-_]|$)/i.test(v.lang)) || null; }catch(e){ return null; } }
@@ -4274,7 +4277,7 @@ function ttsNadaRow(){
     (window.AndroidTLS?"⚠ APK RADAR di HP ini belum bisa membaca. Perbarui APK RADAR ke versi terbaru (v73 ke atas).":"⚠ Browser ini tidak punya suara baca. Pakai Google Chrome atau APK RADAR terbaru.");
   return `<div style="background:#EEF4FF;border:1px solid #BFD3FB;border-radius:10px;padding:9px 11px;margin:6px 0 8px;">
     <div style="display:flex;gap:8px;align-items:center;"><b style="font-size:13px;flex:1;">🗣 Bacakan isi pop up</b>
-      <select onchange="ttsSetOn(this.value==='1');sndOpen()" style="width:auto;"><option value="1" ${on?"selected":""}>Hidup</option><option value="0" ${on?"":"selected"}>Mati</option></select>
+      ${sndLocked()?`<span class="badge" style="background:#E7F6EC;color:#17803d;">🔒 Selalu hidup</span>`:`<select onchange="ttsSetOn(this.value==='1');sndOpen()" style="width:auto;"><option value="1" ${on?"selected":""}>Hidup</option><option value="0" ${on?"":"selected"}>Mati</option></select>`}
       <button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="ttsSay('Giliran kamu parkir. Stall 3. B 9128 TXA. Segera masuk ke stall 3, lalu tekan OK.', true)">▶ Coba</button></div>
     <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Perintah di pop up (giliran parkir, absen, waiting list, dikeluarkan, surat jalan, dll.) dibacakan, jadi tidak perlu membaca layar sambil menyetir. ${st}</div></div>`;
 }
@@ -4295,23 +4298,25 @@ function sndBanner(ev, detail){
   b.innerHTML=`<div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#F5B800;">🔔 BARUSAN BUNYI</div><div style="font-weight:800;font-size:14px;margin-top:2px;">${SND_ICON[ev]||"🔔"} ${esc(e.t)}</div><div style="margin-top:3px;opacity:.92;">${esc(detail||e.d)}</div><div style="font-size:10px;opacity:.6;margin-top:4px;">ketuk untuk menutup</div>`;
   clearTimeout(b._t); b._t=setTimeout(()=>{ try{ b.remove(); }catch(x){} }, 14000);
 }
-function sndSet(ev,t){ const m=sndMap(); if(t===(SND_EV.find(x=>x.k===ev)||{}).def) delete m[ev]; else m[ev]=t; try{ localStorage.setItem("radar_tones",JSON.stringify(m)); }catch(e){} sndTest(ev); if(ev==="giliran") sndAlarmToneSync(); }
+function sndSet(ev,t){ if(sndLocked()) return; const m=sndMap(); if(t===(SND_EV.find(x=>x.k===ev)||{}).def) delete m[ev]; else m[ev]=t; try{ localStorage.setItem("radar_tones",JSON.stringify(m)); }catch(e){} sndTest(ev); if(ev==="giliran") sndAlarmToneSync(); }
 function sndTest(ev){ const t=sndTone(ev); if(isViewer()){ if(t==="senyap") vwVib([200,100,200]); else sndPlay(t,false,true); return; } if(t==="senyap"){ try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} return; } sndPlay(t); }
 function sndReset(){ try{ localStorage.removeItem("radar_tones"); }catch(e){} sndOpen(); }
 function sndRow(e){
   const cur=sndTone(e.k);
+  if(sndLocked()) return `<div style="padding:9px 0;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;"><div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:13px;">${xlEsc(e.t)}</div><div style="font-size:11px;color:var(--text-dim);margin-top:1px;">Nada: ${xlEsc((SND_TONES[cur]||{}).n||cur)}</div></div>
+    <button type="button" class="btn btn-outline btn-sm" style="width:auto;flex:none;" onclick="sndTest('${e.k}')">▶ Coba</button></div>`;
   return `<div style="padding:9px 0;border-top:1px solid var(--border);"><div style="font-weight:800;font-size:13px;">${xlEsc(e.t)}</div><div style="font-size:11px;color:var(--text-dim);margin:1px 0 6px;">${xlEsc(e.d)}</div>
     <div style="display:flex;gap:8px;"><select onchange="sndSet('${e.k}',this.value)" style="flex:1;min-width:0;">${SND_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(k=>`<option value="${k}" ${k===cur?"selected":""}>${xlEsc(SND_TONES[k].n)}${k===e.def?" (bawaan)":""}</option>`).join("")}</optgroup>`).join("")}</select>
     <button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="sndTest('${e.k}')">▶ Coba</button></div></div>`;
 }
 function sndOpen(){
   const rl=currentUser?currentUser.role:"", mine=SND_EV.filter(e=>e.roles.includes(rl)), other=SND_EV.filter(e=>!e.roles.includes(rl));
-  showModal(`<h3 style="margin:0 0 4px;">🔔 Nada Suara <span style="font-size:10px;font-weight:600;color:var(--text-dim);float:right;margin-top:4px;">build ${RADAR_BUILD}</span></h3><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#16213E;color:#fff;border-radius:10px;padding:8px 12px;margin:6px 0 10px;"><span style="font-size:12px;opacity:.85;">📱 Kode HP ini</span><b style="font-size:20px;letter-spacing:2px;">#${devCode()}</b><span style="font-size:11px;opacity:.8;">${escH(devPlat())}</span></div><div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">Pilih nada untuk tiap kejadian supaya langsung tahu itu bunyi apa, termasuk saat di jalan. Pengaturan ini hanya di HP ini. Saat aplikasi di latar belakang atau layar mati, dering memakai nada sistem aplikasi Android. <b>Tidak terdengar?</b> ${sndNatTone()?`Di APK ini nada RADAR diputar lewat jalur <b>alarm</b>: tetap bunyi walau HP senyap. Naikkan volume <b>alarm</b> HP`:`Naikkan volume <b>media</b> HP (bukan volume dering)`} lalu tekan ▶ Coba lagi.</div>
-    <div style="display:flex;gap:8px;align-items:center;margin:2px 0 6px;"><b style="font-size:12px;">🔊 Volume</b><select onchange="sndVolSet(this.value)" style="flex:1;">${Object.keys(SND_VOL).map(k=>`<option value="${k}" ${k===sndVolKey()?"selected":""}>${SND_VOL[k].n}</option>`).join("")}</select></div>
+  showModal(`<h3 style="margin:0 0 4px;">🔔 Nada Suara <span style="font-size:10px;font-weight:600;color:var(--text-dim);float:right;margin-top:4px;">build ${RADAR_BUILD}</span></h3><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#16213E;color:#fff;border-radius:10px;padding:8px 12px;margin:6px 0 10px;"><span style="font-size:12px;opacity:.85;">📱 Kode HP ini</span><b style="font-size:20px;letter-spacing:2px;">#${devCode()}</b><span style="font-size:11px;opacity:.8;">${escH(devPlat())}</span></div><div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${sndLocked()?"Tiap kejadian punya nada sendiri supaya langsung tahu itu bunyi apa, termasuk saat di jalan.":"Pilih nada untuk tiap kejadian supaya langsung tahu itu bunyi apa, termasuk saat di jalan. Pengaturan ini hanya di HP ini."} Saat aplikasi di latar belakang atau layar mati, dering memakai nada sistem aplikasi Android. <b>Tidak terdengar?</b> ${sndNatTone()?`Di APK ini nada RADAR diputar lewat jalur <b>alarm</b>: tetap bunyi walau HP senyap. Naikkan volume <b>alarm</b> HP`:`Naikkan volume <b>media</b> HP (bukan volume dering)`} lalu tekan ▶ Coba lagi.</div>
+    ${sndLocked()?`<div style="background:#FFF7E6;border:1px solid #F5D08A;border-radius:10px;padding:8px 11px;margin:2px 0 6px;font-size:12px;line-height:1.45;">🔒 <b>Untuk Driver CC, suara wajib hidup.</b> Nada, volume (100%) dan suara baca pop up tidak bisa diubah atau dimatikan, supaya perintah tidak terlewat saat menyetir. Tombol <b>▶ Coba</b> tetap bisa dipakai untuk cek suara HP.</div>`:`<div style="display:flex;gap:8px;align-items:center;margin:2px 0 6px;"><b style="font-size:12px;">🔊 Volume</b><select onchange="sndVolSet(this.value)" style="flex:1;">${Object.keys(SND_VOL).map(k=>`<option value="${k}" ${k===sndVolKey()?"selected":""}>${SND_VOL[k].n}</option>`).join("")}</select></div>`}
     ${ttsNadaRow()}
     <div style="max-height:55vh;overflow:auto;">${mine.length?`<div style="font-size:12px;font-weight:800;color:#0F2A4A;margin-top:6px;">Untuk peran kamu</div>${mine.map(sndRow).join("")}`:""}
-    ${other.length?`<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;font-weight:800;">Nada lainnya (${other.length})</summary>${other.map(sndRow).join("")}</details>`:""}</div>
-    <div style="display:flex;gap:8px;margin-top:10px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="sndReset()">↺ Semua bawaan</button><button type="button" class="btn btn-primary" style="flex:1;" onclick="closeModal()">Selesai</button></div>`);
+    ${(other.length && !sndLocked())?`<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;font-weight:800;">Nada lainnya (${other.length})</summary>${other.map(sndRow).join("")}</details>`:""}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;">${sndLocked()?"":`<button type="button" class="btn btn-outline" style="flex:1;" onclick="sndReset()">↺ Semua bawaan</button>`}<button type="button" class="btn btn-primary" style="flex:1;" onclick="closeModal()">Selesai</button></div>`);
 }
 function playAlarmSound(){
   if(quietRole()) return;
