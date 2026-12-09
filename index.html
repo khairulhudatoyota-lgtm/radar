@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="09 Des 2026 14.20";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="09 Des 2026 14.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -3161,7 +3161,27 @@ function setVP(vp, html){
   if(_autoRender && html === _lastVPHtml && _lastVPTab === activeTab){ _vpChanged = false; return; }
   _vpChanged = true; _lastVPHtml = html; _lastVPTab = activeTab;
   vp.innerHTML = html;
+  dispFit();
 }
+/* 9 Des 2026: Display di layar lebar (≥1100px) otomatis DIKECILKAN secukupnya supaya kolom tengah (Peta Stall · Progress CC ·
+   grafik Input vs Delivery) muat satu layar tanpa scroll. Batas kecil 70%. Diukur ulang tiap tampilan berubah & saat ukuran jendela berubah. */
+function dispFit(){
+  try{
+    const vp=document.getElementById("viewport"); if(!vp) return;
+    const m=(isDispTv() && activeTab==="display" && window.innerWidth>=1100) ? vp.querySelector(".dc-m") : null;
+    if(!m){ if(vp.style.zoom) vp.style.zoom=""; return; }
+    /* diukur di posisi layar sebenarnya lalu diulang: saat dikecilkan kolom jadi lebih lebar sehingga grafik ikut lebih tinggi */
+    const top=vp.getBoundingClientRect().top+window.scrollY, avail=window.innerHeight-top-4;
+    let z=1; vp.style.zoom="";
+    for(let i=0;i<5;i++){
+      const h=m.getBoundingClientRect().bottom+window.scrollY-top+14*z;
+      if(h<=avail || z<=0.7) break;
+      z=Math.max(0.7, Math.floor(z*avail/h*100)/100);
+      vp.style.zoom=String(z);
+    }
+  }catch(e){}
+}
+let _dispFitT=0; window.addEventListener("resize", ()=>{ clearTimeout(_dispFitT); _dispFitT=setTimeout(dispFit, 150); });
 function renderInner(){
   ccTabbarSync();
   document.querySelectorAll(".tabbtn").forEach(b=>{
@@ -11302,9 +11322,9 @@ function ldrCompute(data){
   const tCC = slots.reduce((a,s)=>a+s.cc,0);
   return {slots: slots.slice(first), tIn:_tIn2, tInRaw:tIn, tOut, tCC, byModel, byLine:_bl2, models:[...modelSet], wipList, wip0:_wip0, wipL:_wipE.wipL||{}, wipByLine:(()=>{ const o={}; PROD_LINES.forEach(l=>{ o[l]=_cum.L[l]; }); return o; })(), wipTotal: _cum.t, cum:_cum};
 }
-function ldrChartSVG(slots){
+function ldrChartSVG(slots, hh){
   const n = slots.length;
-  const W = Math.max(640, n*46), H = 260, L=34, B=34, T=14, R=10;
+  const W = Math.max(640, n*46), H = hh||260, L=34, B=34, T=14, R=10;   /* hh: tinggi grafik — Display TV memakai grafik lebih pendek (9 Des) */
   const pw = W-L-R, ph = H-T-B;
   const mx = Math.max(4, ...slots.map(s=>Math.max(s.inp,s.out,s.wip)));
   const y = v=> T + ph - (v/mx)*ph;
@@ -13584,7 +13604,7 @@ function dispHudHtml(data){
           ${sub?`<div class="dh-ps">${sub}</div>`:""}</div>`; })()}
       ${dispPpbjPod(data)}
     </div>
-    <div class="dh-clock"><div id="hudClock" class="dh-time"></div><div class="dh-date">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
+    <div class="dh-clock"><div id="hudClock" class="dh-time"></div><div class="dh-date">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div><div class="dh-live dh-live2"><i></i>LIVE · ${sh}</div></div>
   </div>`;   /* 9 Des 2026: animasi jalan (roadStripHtml) dihapus dari HUD supaya grafik bawah muat satu layar (permintaan Khairul) */
 }
 /* 9 Des 2026: ringkasan Batam · PPBJ di semua Display (Display tanpa login, Leader / Pengamat / Admin mode TV, tab Display role lain).
@@ -13743,6 +13763,28 @@ function dispCss(){
   .disp-in .dh-arc{animation:rciRing 1.4s cubic-bezier(.2,.8,.2,1) backwards .2s;--c:188.5;}
   @media(max-width:1099px){ body.disp-tv .disp-cols,body.disp-tv .dc{display:contents;} body.disp-tv .yardwrap .y-prog{order:2;} body.disp-tv .yardwrap .y-mdl{order:3;} body.disp-tv .yardwrap .y-flow{order:7;} }
   @media(max-width:1500px){ .dh-pod{min-width:112px;padding:8px 10px;} .dh-gauge{min-width:190px;} .dh-pv{font-size:30px;} .dh-time{font-size:42px;} .dh-brand{min-width:200px;} .dh-t{font-size:24px;} }
+  /* 9 Des 2026: layar lebar ≥1100px — semua kotak angka SATU BARIS (tidak turun ke baris kedua), logo besar disembunyikan di bawah 1920px
+     (judul RADAR sudah ada di bar atas; tanda LIVE pindah ke bawah jam), bar atas diringkas. Tinggi hemat → grafik bawah muat. */
+  .dh-live2{display:none;}
+  @media(min-width:1100px){
+    .disp-hud{flex-wrap:nowrap;gap:14px;padding:10px 14px;}
+    .dh-pods{flex-wrap:nowrap;min-width:0;gap:8px;}
+    .dh-pod{flex:1 1 0;min-width:0;padding:8px 10px;}
+    .dh-gauge{flex:1.7 1 0;min-width:170px;}
+    .dh-wip{flex:2.1 1 0;min-width:0;}
+    .dh-wc{padding:0 8px;}
+    .dh-clock{min-width:0;flex:none;}
+    body.disp-tv .topbar .sub,body.disp-tv #clockBadge{display:none !important;}
+    body.disp-tv .topbar{padding-top:6px !important;padding-bottom:6px !important;}
+    body.disp-tv .view{padding-top:10px !important;}
+  }
+  @media(min-width:1100px) and (max-width:1919px){
+    .dh-brand{display:none;} .dh-live2{display:inline-flex;margin-top:4px;}
+  }
+  @media(min-width:1100px) and (max-width:1500px){
+    .dh-pv{font-size:27px;} .dh-pl{font-size:9.5px;letter-spacing:.1em;} .dh-wl{font-size:9px;letter-spacing:.08em;} .dh-ps{font-size:10px;}
+    .dh-time{font-size:36px;} .dh-time span{font-size:20px;} .dh-date{font-size:11.5px;} .dh-gauge svg{width:60px;height:60px;} .dh-gauge{min-width:150px;}
+  }
   @keyframes dhScan{from{left:-30%;}to{left:110%;}}
   @keyframes dhBlink{0%,100%{opacity:1;}50%{opacity:.35;}}
   @media (prefers-reduced-motion: reduce){.disp-hud *,.disp-in *{animation:none !important;}}
@@ -14181,7 +14223,7 @@ function dispFlowHtml(d){
   if(!R || !R.slots || !R.slots.length) return "";
   const tIn=R.slots.reduce((a,x)=>a+x.inp,0), tOut=R.slots.reduce((a,x)=>a+x.out,0);
   return `<div class="card y-flow"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0;">📈 Input vs Delivery · Shift ${currentShift()==="1"?"Day":"Night"}</h3>
-    <span class="fl-k"><span class="fl-i">Input <b>${tIn}</b></span><span class="fl-o">Delivery <b>${tOut}</b></span><span class="fl-w">WIP <b>${R.wipTotal||0}</b></span></span></div>${ldrChartSVG(R.slots)}</div>`;
+    <span class="fl-k"><span class="fl-i">Input <b>${tIn}</b></span><span class="fl-o">Delivery <b>${tOut}</b></span><span class="fl-w">WIP <b>${R.wipTotal||0}</b></span></span></div>${ldrChartSVG(R.slots, 180)}</div>`;
 }
 /* 21 Nov 04.40: kartu DPP vs Input (sama dengan Dashboard Leader) untuk Display — selalu hari produksi ini.
    Menggantikan blok Plan produksi / Unit diinput / Masih minus di Ringkasan (isinya sama); daftar ritase CC + keterangan tetap. */
