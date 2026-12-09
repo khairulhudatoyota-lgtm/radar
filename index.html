@@ -331,6 +331,11 @@ td{padding:9px 6px; border-bottom:1px solid var(--border);}
 .dispcell .id{font-size:10px; color:var(--text-dim); font-weight:700;}
 .dispcell .v{font-size:10px; font-weight:700; margin-top:4px; word-break:break-all;}
 
+.ppm-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;}
+.ppm{border:1.5px solid #BFE5CC;background:#F2FBF5;color:#17603A;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;line-height:1.2;}
+.ppm b{font-size:15px;font-weight:800;margin-right:2px;}
+.ppm.on{background:#1E9E5A;border-color:#1E9E5A;color:#fff;}
+.ppm-wait{font-size:12px;color:var(--text-dim);margin:8px 0 2px;}
 .srctag{display:inline-block;padding:0 6px;border-radius:5px;background:#E8EEF8;color:#2F4E8F;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;}
 .srctag.ds{background:#EFE9FB;color:#5B3FA8;}
 .armtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#5B3FA8;color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;white-space:nowrap;}
@@ -1886,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="09 Des 2026 13.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="09 Des 2026 14.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -15234,24 +15239,38 @@ function ppbjCardHtml(data){
     ${can?`<input type="file" accept=".xlsx,.xls,.csv" onchange="ppbjFile(event)"><div id="ppbjMsg" style="margin-top:10px;"></div>${pv}`:`<div style="font-size:12px;color:var(--text-dim);">Upload hanya oleh Delivery / Admin.</div>`}
   </div>`;
 }
-/* Delivery: kartu unit Batam siap kirim */
+/* Delivery: kartu unit Batam siap kirim.
+   9 Des 2026 (permintaan Khairul): default DIKECILKAN — hanya total per model (mis. Avanza 20 · Raize 2). Ketuk model → daftar unit model itu muncul;
+   ketuk "Semua" → semua unit; ketuk "▴ Kecilkan" → kembali ringkas. Pilihan disimpan di HP ini saja. */
+let _ppbjView = null;   /* null = dikecilkan · "" = semua model · "AVANZA" = satu model */
+try{ const v=localStorage.getItem("radar_ppbjView"); _ppbjView = (v==null || v==="__min") ? null : v; }catch(e){}
+function ppbjModelKey(u){ return String((u&&u.model)||"-").trim().toUpperCase() || "-"; }
+function ppbjModelName(k){ return k==="-" ? "Tanpa model" : k.toLowerCase().replace(/(^|[\s-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bGr\b/g,"GR"); }
+function ppbjCountBy(list){ const C={}; list.forEach(z=>{ const k=ppbjModelKey(z.u); C[k]=(C[k]||0)+1; }); return Object.entries(C).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])); }
+function ppbjShow(m){ _ppbjView = (m===null) ? null : (_ppbjView===m ? null : m); try{ localStorage.setItem("radar_ppbjView", _ppbjView===null ? "__min" : _ppbjView); }catch(e){} render(); }
 function ppbjDelHtml(data){
   const R=ppbjParked(data);
   if(!ppbjHas(data)){ return R.wait.length?`<div class="card" style="border-left:4px solid #E8833A;"><h3>🟠 Unit Batam di Stall (${R.wait.length})</h3><div style="font-size:12px;color:var(--text-dim);">Data PPBJ belum diupload. Upload di menu <b>Unit Batam</b> supaya kelihatan unit mana yang sudah PPBJ dan siap dikirim.</div></div>`:""; }
   if(!R.ready.length && !R.wait.length) return "";
-  const G={}; R.ready.forEach(z=>{ const g=isOffKey(z.k)?"OFF":groupOf(z.k); (G[g]=G[g]||[]).push(z); });
-  const can=canKeluarkanCC();
+  const can=canKeluarkanCC(), CR=ppbjCountBy(R.ready), CW=ppbjCountBy(R.wait);
+  let view=_ppbjView; if(view && !CR.some(c=>c[0]===view)) view = CR.length ? "" : null;   /* model yang dipilih sudah habis → tampilkan semua */
+  const list = view===null ? [] : R.ready.filter(z=>!view || ppbjModelKey(z.u)===view);
+  const G={}; list.forEach(z=>{ const g=isOffKey(z.k)?"OFF":groupOf(z.k); (G[g]=G[g]||[]).push(z); });
+  const chip=(k,n)=>`<button type="button" class="ppm ${view===k?"on":""}" onclick="ppbjShow(${k===""?"''":"'"+xlEsc(k).replace(/'/g,"\\'")+"'"})"><b>${n}</b> ${k===""?"Semua":xlEsc(ppbjModelName(k))}</button>`;
   return `<div class="card" style="border-left:4px solid #1E9E5A;">
-    <h3>✅ Unit Batam Siap Kirim (PPBJ) <span class="badge" style="background:#E7F6EC;color:#1E9E5A;">${R.ready.length}</span>${R.wait.length?` <span class="badge">⏳ belum PPBJ ${R.wait.length}</span>`:""}</h3>
-    ${R.ready.length?Object.keys(G).map(g=>`<div style="border-top:1px solid var(--border);padding:8px 0;">
-      <div style="display:flex;align-items:center;gap:8px;"><b>${g==="OFF"?"📍 Luar stall":"Stall "+g}</b><span style="font-size:12px;color:var(--text-dim);">${G[g].length} unit</span>${can?`<button class="btn btn-sm btn-green" style="width:auto;margin-left:auto;" onclick="ppbjPick('${g}')">Pilih untuk ILS</button>`:""}</div>
-      ${G[g].map(z=>`<div style="font-size:12px;padding:2px 0;"><b>${xlEsc(z.u.frame)}</b> · ${xlEsc(z.u.model||"")} · ${isOffKey(z.k)?xlEsc(slotText(z.k,z.u)):z.k} <span style="color:#1E9E5A;">${xlEsc(ppbjInfoTxt(z.x))}</span>${dfBlockOf(data,z.u.frame)?` <b style="color:#C0392B;">⚠ defect</b>`:""}</div>`).join("")}</div>`).join(""):`<div style="font-size:12px;color:var(--text-dim);">Belum ada unit Batam di stall yang sudah PPBJ.</div>`}
+    <div style="display:flex;align-items:flex-start;gap:8px;"><h3 style="margin:0;flex:1;min-width:0;">✅ Unit Batam Siap Kirim (PPBJ) <span class="badge" style="background:#E7F6EC;color:#1E9E5A;">${R.ready.length}</span></h3>
+      ${R.ready.length?`<button type="button" class="btn btn-sm" style="width:auto;flex:none;" onclick="ppbjShow(${view===null?"''":"null"})">${view===null?"▾ Lihat daftar":"▴ Kecilkan"}</button>`:""}</div>
+    ${CR.length?`<div class="ppm-row">${CR.map(([k,n])=>chip(k,n)).join("")}${CR.length>1?chip("",R.ready.length):""}</div>`:`<div style="font-size:12px;color:var(--text-dim);margin-top:8px;">Belum ada unit Batam di stall yang sudah PPBJ.</div>`}
+    ${CW.length?`<div class="ppm-wait">⏳ Belum PPBJ <b>${R.wait.length}</b>: ${CW.map(([k,n])=>`${xlEsc(ppbjModelName(k))} ${n}`).join(" · ")}</div>`:""}
+    ${view!==null && list.length?Object.keys(G).map(g=>`<div style="border-top:1px solid var(--border);padding:8px 0;">
+      <div style="display:flex;align-items:center;gap:8px;"><b>${g==="OFF"?"📍 Luar stall":"Stall "+g}</b><span style="font-size:12px;color:var(--text-dim);">${G[g].length} unit${view?" "+xlEsc(ppbjModelName(view)):""}</span>${can?`<button class="btn btn-sm btn-green" style="width:auto;margin-left:auto;" onclick="ppbjPick('${g}')">Pilih untuk ILS</button>`:""}</div>
+      ${G[g].map(z=>`<div style="font-size:12px;padding:2px 0;"><b>${xlEsc(z.u.frame)}</b> · ${xlEsc(z.u.model||"")} · ${isOffKey(z.k)?xlEsc(slotText(z.k,z.u)):z.k} <span style="color:#1E9E5A;">${xlEsc(ppbjInfoTxt(z.x))}</span>${dfBlockOf(data,z.u.frame)?` <b style="color:#C0392B;">⚠ defect</b>`:""}</div>`).join("")}</div>`).join(""):""}
     <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Data PPBJ: ${new Date(data.ppbj.ts).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})} (${xlEsc(data.ppbj.by||"-")}). Unit Batam yang belum PPBJ jangan dikirim dulu.</div>
   </div>`;
 }
 function ppbjPick(g){
-  const d=DB.get(), R=ppbjParked(d);
-  const L=R.ready.filter(z=>(g==="OFF"?isOffKey(z.k):(!isOffKey(z.k) && groupOf(z.k)===g)) && !dfBlockOf(d,z.u.frame)).map(z=>z.k).slice(0,selCap());
+  const d=DB.get(), R=ppbjParked(d), vm=_ppbjView||"";
+  const L=R.ready.filter(z=>(g==="OFF"?isOffKey(z.k):(!isOffKey(z.k) && groupOf(z.k)===g)) && (!vm || ppbjModelKey(z.u)===vm) && !dfBlockOf(d,z.u.frame)).map(z=>z.k).slice(0,selCap());   /* daftar sedang difilter 1 model → yang dipilih model itu saja */
   if(!L.length){ alert("Tidak ada unit yang bisa dipilih."); return; }
   deliverySelUnits=L; try{ dlUnitOpen[g]=true; }catch(e){}
   render();
