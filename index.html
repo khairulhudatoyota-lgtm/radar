@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="09 Des 2026 14.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="09 Des 2026 14.20";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -11422,6 +11422,7 @@ function renderLeaderDashboard(){
     ${tile("Delivery by Unit", R.tOut, "#1E9E5A", "periode terpilih")}
     ${tile("Delivery by CC", R.tCC, "#0E7C66", "jumlah CC · periode terpilih")}
     ${tile("WIP (belum terkirim)", R.wipTotal, "#E8833A", PROD_LINES.map(l=>rkArea(l)+" "+(R.wipByLine[l]||0)).join(" · ")+" · stok unit di stall / luar stall"+(oldest?" · tertua "+ldrAge(oldest.parkedTs):""))}
+    ${ldrTvActive()?"":ppbjTileHtml(data)}
   </div></div>
   ${tvTag(batamAlertHtml(data),"top")}
   ${tvTag(ldrDppHtml(data),"L")}
@@ -13581,10 +13582,68 @@ function dispHudHtml(data){
         return `<div class="dh-pod dh-wip" style="--pc:#FBBF24;cursor:pointer;" onclick="dispWipOpen()" title="Ketuk untuk lihat WIP per model"><div class="dh-pl" style="display:flex;justify-content:space-between;gap:8px;"><span>WIP belum terkirim</span><span class="dh-wtap">per model ›</span></div>
           <div class="dh-wrow">${col("Total",rg+bt,"#F8FAFC")}${col("Reguler",rg,"#93C5FD")}${col("Batam",bt,"#FB923C")}</div>
           ${sub?`<div class="dh-ps">${sub}</div>`:""}</div>`; })()}
+      ${dispPpbjPod(data)}
     </div>
     <div class="dh-clock"><div id="hudClock" class="dh-time"></div><div class="dh-date">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
-    ${roadStripHtml()}
-  </div>`;
+  </div>`;   /* 9 Des 2026: animasi jalan (roadStripHtml) dihapus dari HUD supaya grafik bawah muat satu layar (permintaan Khairul) */
+}
+/* 9 Des 2026: ringkasan Batam · PPBJ di semua Display (Display tanpa login, Leader / Pengamat / Admin mode TV, tab Display role lain).
+   Total Batam = unit Batam di stall + luar stall yang belum Delout (termasuk yang sudah masuk ILS) — sama dengan angka Batam di kotak WIP.
+   Sudah PPBJ = frame-nya ada di data PPBJ (dokumen keluar, siap kirim). Belum PPBJ = sisanya. Ketuk → rincian per model. */
+function ppbjSum(data){
+  const S={has:ppbjHas(data), total:0, ok:0, no:0, ils:0, M:{}};
+  Object.entries(data.units||{}).forEach(([k,u])=>{ if(!u) return; const x=S.has?ppbjOf(data,u.frame):null; if(!u.batam && !x) return;
+    const m=ppbjModelKey(u), o=S.M[m]=S.M[m]||{t:0,ok:0,no:0,ils:0};
+    S.total++; o.t++; if(x){ S.ok++; o.ok++; if(u.ilsId){ S.ils++; o.ils++; } } else { S.no++; o.no++; } });
+  return S;
+}
+function ppbjTopTxt(S){ return Object.entries(S.M).filter(e=>e[1].ok).sort((a,b)=>b[1].ok-a[1].ok||a[0].localeCompare(b[0])).slice(0,3).map(([m,o])=>ppbjModelName(m)+" "+o.ok).join(" · "); }
+function dispPpbjPod(data){
+  const S=ppbjSum(data);
+  const col=(l,v,c)=>`<div class="dh-wc"><div class="dh-wl" style="color:${c};">${l}</div><div class="dh-pv" style="text-shadow:0 0 14px ${c}99;">${typeof v==="number"?rciN(v):v}</div></div>`;
+  const sub=!S.has ? "data PPBJ belum diupload" : S.ok ? "PPBJ: "+ppbjTopTxt(S)+(S.ils?` · ${S.ils} di ILS`:"") : (S.total?"belum ada unit PPBJ":"tidak ada unit Batam");
+  return `<div class="dh-pod dh-wip dh-ppbj" style="--pc:#34D399;cursor:pointer;" onclick="dispPpbjOpen()" title="Ketuk untuk lihat per model"><div class="dh-pl" style="display:flex;justify-content:space-between;gap:8px;"><span>Batam · PPBJ</span><span class="dh-wtap" style="color:#A7F3D0;border-color:rgba(52,211,153,.45);">per model ›</span></div>
+    <div class="dh-wrow">${col("Total",S.total,"#FB923C")}${col("Sudah",S.has?S.ok:"–","#34D399")}${col("Belum",S.has?S.no:"–","#F87171")}</div>
+    <div class="dh-ps">${sub}</div></div>`;
+}
+/* versi terang (kotak gradasi) untuk Dashboard Leader / Pengamat mode biasa dan tab Display role lain */
+function ppbjTileHtml(data){
+  const S=ppbjSum(data); if(!S.total && !S.has) return "";
+  rciCss();
+  const c=(l,v)=>`<div style="flex:1;min-width:0;"><div style="font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.92;white-space:nowrap;">${l}</div><div class="ui-tv" style="margin-top:2px;">${typeof v==="number"?rciN(v):v}</div></div>`;
+  const sub=!S.has ? "Data PPBJ belum diupload" : S.ok ? "PPBJ: "+ppbjTopTxt(S)+(S.ils?` · ${S.ils} sudah di ILS`:"") : "Belum ada unit Batam yang PPBJ";
+  return `<div class="ui-tile" onclick="dispPpbjOpen()" title="Ketuk untuk lihat per model" style="flex:2;min-width:250px;cursor:pointer;background:radial-gradient(circle at 100% 0,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),linear-gradient(135deg,#0E7C66 0%,#14B8A6 100%);">
+    <div class="ui-tl" style="display:flex;justify-content:space-between;gap:8px;"><span>Batam · PPBJ (saat ini)</span><span style="font-size:10px;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:0 7px;white-space:nowrap;">per model ›</span></div>
+    <div style="display:flex;gap:10px;">${c("Total Batam",S.total)}${c("Sudah PPBJ",S.has?S.ok:"–")}${c("Belum PPBJ",S.has?S.no:"–")}</div>
+    <div class="ui-ts">${sub}</div></div>`;
+}
+function dispPpbjOpen(){
+  try{
+    const data=DB.get(), S=ppbjSum(data), ks=Object.keys(S.M).sort((a,b)=>S.M[b].t-S.M[a].t||a.localeCompare(b));
+    const OK="#1E9E5A", NO="#D64545", BC="#E8833A", td="padding:7px 6px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;", mx=Math.max(1,...ks.map(k=>S.M[k].t));
+    const chip=(l,v,c,bg)=>`<div style="flex:1;min-width:0;background:${bg};border:1px solid ${bg.replace(/[\d.]+\)$/,".35)")};border-radius:12px;padding:8px 10px;"><div style="font-size:11px;font-weight:800;color:${c};letter-spacing:.06em;">${l}</div><div style="font-size:26px;font-weight:800;color:${c};line-height:1.1;">${v}</div></div>`;
+    const rows=ks.map(k=>{ const o=S.M[k], mc=getModelColor(k,data)||"#16213E";
+      return `<tr style="border-top:1px solid var(--border);">
+        <td style="padding:7px 6px;min-width:110px;"><b style="color:${mc};">${escH(ppbjModelName(k))}</b>${o.ils?`<div style="font-size:10.5px;color:var(--text-dim);">${o.ils} PPBJ sudah di ILS</div>`:""}
+          <div style="display:flex;gap:2px;height:5px;margin-top:4px;width:${(o.t*100/mx).toFixed(1)}%;min-width:6px;">${o.ok?`<span style="flex:${o.ok};background:${OK};border-radius:3px;"></span>`:""}${o.no?`<span style="flex:${o.no};background:${NO};border-radius:3px;"></span>`:""}</div></td>
+        <td style="${td}font-weight:800;">${o.t}</td>
+        <td style="${td}color:${o.ok?OK:"var(--text-dim)"};font-weight:${o.ok?800:400};">${S.has?o.ok:"–"}</td>
+        <td style="${td}color:${o.no?NO:"var(--text-dim)"};font-weight:${o.no?800:400};">${S.has?o.no:"–"}</td></tr>`; }).join("");
+    const p=data.ppbj||{};
+    showModal(`<div id="dispPpbjModal">
+      <h3 style="margin:0 0 2px;">🟠 Unit Batam · PPBJ per Model</h3>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">Unit Batam di stall + luar stall (belum Delout)${S.has&&p.ts?` · data PPBJ ${new Date(p.ts).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${p.by?" ("+escH(p.by)+")":""}`:""}</div>
+      <div style="display:flex;gap:8px;">${chip("TOTAL BATAM",S.total,BC,"rgba(232,131,58,.14)")}${chip("SUDAH PPBJ",S.has?S.ok:"–",OK,"rgba(30,158,90,.12)")}${chip("BELUM PPBJ",S.has?S.no:"–",NO,"rgba(214,69,69,.12)")}</div>
+      ${!S.has?`<div class="msg info" style="margin-top:10px;">Data PPBJ belum diupload (menu Unit Batam, oleh Delivery / Admin).</div>`:""}
+      ${ks.length?`<div style="overflow-x:auto;margin-top:10px;"><table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr><th style="text-align:left;padding:5px 6px;font-size:11px;color:var(--text-dim);">MODEL</th><th style="${td}font-size:11px;color:var(--text-dim);">TOTAL</th><th style="${td}font-size:11px;color:${OK};">SUDAH PPBJ</th><th style="${td}font-size:11px;color:${NO};">BELUM</th></tr>
+        ${rows}
+        <tr style="border-top:2px solid currentColor;"><td style="padding:7px 6px;font-weight:800;">Total</td><td style="${td}font-weight:800;">${S.total}</td><td style="${td}font-weight:800;color:${OK};">${S.has?S.ok:"–"}</td><td style="${td}font-weight:800;color:${NO};">${S.has?S.no:"–"}</td></tr>
+      </table></div>`:`<div class="emptystate" style="margin-top:10px;">Tidak ada unit Batam di stall / luar stall.</div>`}
+      <div class="footnote" style="margin-top:8px;">Sudah PPBJ = dokumen keluar, siap dikirim. Unit Batam yang belum PPBJ jangan dikirim dulu.</div>
+      <button type="button" class="btn btn-outline" style="margin-top:12px;" onclick="closeModal()">Tutup</button>
+    </div>`);
+  }catch(e){ console.warn("ppbj per model", e); }
 }
 /* 03 Des 2026: ketuk kotak WIP di Display → WIP per model (Reguler · Batam · Total), permintaan Khairul.
    WIP = semua unit di stall + luar stall (belum terkirim), sama dengan angka di kotak WIP. */
@@ -13663,6 +13722,7 @@ function dispCss(){
   .dh-pod{flex:1;min-width:130px;border-radius:14px;padding:9px 12px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.25);border-color:color-mix(in srgb,var(--pc) 45%,transparent);box-shadow:inset 0 0 18px -10px var(--pc);}
   .dh-gauge{display:flex;align-items:center;gap:10px;min-width:220px;}
   .dh-wip{flex:2;min-width:250px;}
+  .dh-ppbj{min-width:240px;}
   .dh-wrow{display:flex;align-items:flex-end;margin:2px 0 1px;}
   .dh-wc{flex:1;min-width:0;padding:0 10px;border-left:1px solid rgba(148,163,184,.25);}
   .dh-wc:first-child{padding-left:0;border-left:0;}
@@ -19851,6 +19911,7 @@ function renderDisplay(){
   return `
     <div class="yardwrap">
       ${batamAlertHtml(data)}
+      ${isDispTv()?"":(()=>{ const t=ppbjTileHtml(data); return t?`<div style="display:flex;margin-bottom:12px;">${t}</div>`:""; })()}
       <div class="ydesk"><div class="yleft">
       ${dispDppHtml(data)}
       <div class="card y-sum">
