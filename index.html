@@ -331,6 +331,8 @@ td{padding:9px 6px; border-bottom:1px solid var(--border);}
 .dispcell .id{font-size:10px; color:var(--text-dim); font-weight:700;}
 .dispcell .v{font-size:10px; font-weight:700; margin-top:4px; word-break:break-all;}
 
+.srctag{display:inline-block;padding:0 6px;border-radius:5px;background:#E8EEF8;color:#2F4E8F;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;}
+.srctag.ds{background:#EFE9FB;color:#5B3FA8;}
 .armtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#5B3FA8;color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;white-space:nowrap;}
 .modal-bg{position:fixed; inset:0; background:rgba(0,0,0,0.65); display:flex; align-items:flex-end; justify-content:center; z-index:200;}
 .modal{background:var(--panel); border-radius:18px 18px 0 0; padding:20px; width:100%; max-width:520px; max-height:85vh; overflow-y:auto; border-top:2px solid var(--gold-dim);}
@@ -1884,7 +1886,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="07 Des 2026 20.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="09 Des 2026 13.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2043,7 +2045,7 @@ function vwHearBtn(o, okSel){ try{ if(!isViewer()) return; const ok=o.querySelec
 function vwHear(el){ const ov=el && el.closest && el.closest("#ccEvOv,#ccCallOv"), sk=(ov && ov.dataset.sk)||"giliran", t=sndTone(sk);
   if(t!=="senyap") sndPlay(t,false,true); vwVib([400,150,400]); }
 function vwNotify(title, body){   /* notifikasi contoh untuk Pengamat (jalur asli, tidak lewat penjaga senyap) */
-  try{ if(window.AndroidTLS && AndroidTLS.notify){ AndroidTLS.notify(title, body); return true; } }catch(e){}
+  try{ if(window.AndroidTLS && AndroidTLS.notify){ return nativeNotifyTone(title, body, ringBgEv(title)); } }catch(e){}
   try{ const N=window.__rawNotif && window.__rawNotif(); if(N && N.permission==="granted"){ new N(title,{body}); return true; } }catch(e){}
   return false; }
 function vwDemoAct(el){
@@ -3419,6 +3421,7 @@ function renderDispatcher(){
   return `
     <div id="geoBanner">${geoBannerHtml()}</div>
     ${dispSumHtml(data)}
+    ${urepNowHtml(data)}
     <div class="card d-scan">
       <h3>📷 Scan / Input No. Rangka</h3>
       ${(()=>{ const ar=myDispArea(), eff=ar||dispLine, v=(myDispAccount()||{}).vendor; if(ar) dispLine=ar;
@@ -4011,7 +4014,17 @@ let autoWatchId = null;
 
 /* Saat layar terkunci / aplikasi di latar belakang, bunyi web (AudioContext) dibisukan HP. Di APK, dering dibunyikan oleh aplikasi native (alarm + getar, berhenti saat aplikasi dibuka). */
 function appBg(){ try{ if(window.AndroidTLS && AndroidTLS.isFg) return !AndroidTLS.isFg(); }catch(e){} return false; }
-function ringBg(title, body){ if(quietRole()) return false; try{ if(appBg() && window.AndroidTLS && AndroidTLS.notify){ if(Date.now()-(_nativeRing._any||0)<3000) return true; /* soundEv barusan sudah bunyi native: jangan dobel */ AndroidTLS.notify(String(title), String(body||"")); return true; } }catch(e){} return false; }
+/* 9 Des (Khairul: "semua nada di semua role berbunyi nada RADAR, bukan nada alarm HP"): dering latar memakai nada RADAR dari jenis kabarnya */
+const RB_EV=[[/tanya alasan/i,"tanya"],[/Alasan dari Koordinator/i,"jawab"],[/Siap Loading|Siap Validasi|CC Absen/i,"koord"],[/belum ditandai/i,"ilstls"],[/Ambil Alih|Serah terima/i,"ambilalih"],
+  [/Surat Jalan/i,"sj"],[/Naik ke Stall/i,"naikstall"],[/Permintaan .*dari KR/i,"chgreq"],[/Permintaan (disetujui|ditolak)/i,"chgres"],[/dilaporkan/i,"lapor"],[/mengajak bicara|chat/i,"chat"],
+  [/dijadwalkan|Plat sudah terdaftar/i,"sreq"],[/Jadwal/i,"jadwal"],[/ILS Baru/i,"draft"]];
+function ringBgEv(title){ const m=RB_EV.find(r=>r[0].test(String(title||""))); return m?m[1]:"absen"; }
+function nativeNotifyTone(title, body, ev){
+  title=String(title||"RADAR"); body=String(body||"");
+  try{ if(typeof AndroidTLS.notifyTone==="function"){ sndWav(sndTone(ev||ringBgEv(title)), 0.8).then(b=>AndroidTLS.notifyTone(title, body, b)).catch(()=>AndroidTLS.notify(title, body)); return true; } }catch(e){}
+  AndroidTLS.notify(title, body); return true;
+}
+function ringBg(title, body, ev){ if(quietRole()) return false; try{ if(appBg() && window.AndroidTLS && AndroidTLS.notify){ if(Date.now()-(_nativeRing._any||0)<3000) return true; /* soundEv barusan sudah bunyi native: jangan dobel */ return nativeNotifyTone(title, body, ev); } }catch(e){} return false; }
 
 /* ===== NADA SUARA: tiap jenis kejadian punya nada sendiri yang bisa dipilih (disimpan per HP). Getar tetap ikut. ===== */
 const SND_EV=[
@@ -4076,11 +4089,49 @@ const SND_GROUPS=[["Standar",["beep3","bel","chime","naik","turun","radar","cepa
 /* Volume minimal 50% (tidak boleh hening). 100% = paling keras yang dihasilkan HP. */
 const SND_VOL={"50":{n:"50% (paling pelan)",m:1.2},"75":{n:"75% (bawaan)",m:1.8},"100":{n:"100% (paling keras)",m:2.4}};
 function sndVolKey(){ try{ let v=localStorage.getItem("radar_tonevol"); const old={halus:"50",normal:"50",keras:"75",maks:"100"}; if(old[v]) v=old[v]; return SND_VOL[v]?v:"75"; }catch(e){ return "75"; } }
-function sndVolSet(v){ try{ localStorage.setItem("radar_tonevol",v); }catch(e){} try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} }
+function sndVolSet(v){ try{ localStorage.setItem("radar_tonevol",v); }catch(e){} try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} sndAlarmToneSync(); }
 function sndMap(){ try{ return JSON.parse(localStorage.getItem("radar_tones")||"{}")||{}; }catch(e){ return {}; } }
 function sndTone(ev){ const e=SND_EV.find(x=>x.k===ev), m=sndMap(), t=m[ev]; return (t && SND_TONES[t]) ? t : (e?e.def:"beep3"); }
 function sndToast(msg){ try{ let t=document.getElementById("sndToast"); if(!t){ t=document.createElement("div"); t.id="sndToast"; t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#B91C1C;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px Inter,Arial,sans-serif;z-index:100002;max-width:88vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3);"; document.body.appendChild(t); } t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>{ t.style.display="none"; },5000); }catch(e){} }
+/* 9 Des (Khairul: "maunya nada alarm bawaan HP tidak bunyi, hanya nada RADAR, tapi tetap bunyi walau HP silent"):
+   APK v73: nada RADAR dirender jadi file WAV lalu diputar Android lewat jalur ALARM → tetap terdengar walau HP senyap / getar.
+   Alarm giliran parkir & dering di latar belakang juga memakai nada RADAR pilihanmu, bukan nada alarm bawaan HP.
+   Chrome / APK lama: tetap seperti dulu (Web Audio, ikut volume media). */
+function sndNatTone(){ try{ return !!(window.AndroidTLS && typeof AndroidTLS.tonePlay==="function"); }catch(e){ return false; } }
+const _sndWav={};
+function sndWav(tone, tail){
+  const vk=sndVolKey(), k=tone+"|"+vk+"|"+(tail||0); if(_sndWav[k]) return Promise.resolve(_sndWav[k]);
+  try{
+    const T=SND_TONES[tone]||SND_TONES.beep3, vm=SND_VOL[vk].m, OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(!OC) return Promise.reject(new Error("render tidak tersedia"));
+    let end=0.15; try{ T.p(null, 0.05, (type,f0,f1,t,dur)=>{ end=Math.max(end, t+dur+0.05); }); }catch(e){}
+    const sr=22050, ctx=new OC(1, Math.ceil((end+(+tail||0)+0.05)*sr), sr);
+    const o=(type,f0,f1,t,dur,vol)=>{ vol=Math.min(0.9,vol*vm); const os=ctx.createOscillator(), g=ctx.createGain(); os.type=type; os.frequency.setValueAtTime(f0,t); if(f1!==f0) os.frequency.linearRampToValueAtTime(f1,t+dur);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.setValueAtTime(vol,t+Math.max(0.03,dur-0.06)); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      os.connect(g); g.connect(ctx.destination); os.start(t); os.stop(t+dur+0.02); };
+    T.p(ctx, 0.05, o);
+    return ctx.startRendering().then(buf=>{
+      const d=buf.getChannelData(0), n=d.length, ab=new ArrayBuffer(44+n*2), v=new DataView(ab), w=(p,str)=>{ for(let i=0;i<str.length;i++) v.setUint8(p+i,str.charCodeAt(i)); };
+      w(0,"RIFF"); v.setUint32(4,36+n*2,true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+      v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*2,true);
+      for(let i=0;i<n;i++){ const x=Math.max(-1,Math.min(1,d[i])); v.setInt16(44+i*2, x<0?x*32768:x*32767, true); }
+      const u8=new Uint8Array(ab); let bin=""; for(let i=0;i<u8.length;i+=0x8000) bin+=String.fromCharCode.apply(null, u8.subarray(i,i+0x8000));
+      const b64=btoa(bin); _sndWav[k]=b64; return b64; });
+  }catch(e){ return Promise.reject(e); }
+}
+/* lama nada (ms): suara baca baru dimulai sesudah nada selesai, supaya tidak bertumpuk */
+function sndDurMs(tone){ try{ const T=SND_TONES[tone]; if(!T || tone==="senyap") return 0; let end=0; T.p(null, 0, (type,f0,f1,t,dur)=>{ end=Math.max(end,t+dur); }); return Math.round(end*1000); }catch(e){ return 2000; } }
+/* nada giliran disimpan juga di APK, supaya dering dari layanan latar (halaman RADAR sedang dibekukan Android) memakai nada yang sama */
+let _sndAlarmKey="";
+function sndAlarmToneSync(){ try{ if(!currentUser || currentUser.role!=="cc" || isViewer() || !window.AndroidTLS || typeof AndroidTLS.setAlarmTone!=="function") return;
+  const t=sndTone("giliran"), k=t+"|"+sndVolKey(); if(k===_sndAlarmKey) return;
+  sndWav(t, 0.9).then(b=>{ AndroidTLS.setAlarmTone(b); _sndAlarmKey=k; }).catch(()=>{}); }catch(e){} }
 function sndPlay(tone, quiet, force){
+  if(quietRole() && !force) return;
+  if(sndNatTone()){ if(tone==="senyap") return; sndWav(tone).then(b=>{ try{ AndroidTLS.tonePlay(b); }catch(e){ sndPlayWeb(tone, quiet, force); } }).catch(()=>sndPlayWeb(tone, quiet, force)); return; }
+  sndPlayWeb(tone, quiet, force);
+}
+function sndPlayWeb(tone, quiet, force){
   if(quietRole() && !force) return;
   try{
     const T=SND_TONES[tone]||SND_TONES.beep3; spdUnlock();
@@ -4105,12 +4156,104 @@ function soundEv(ev, detail){ if(quietRole()) return; const t=sndTone(ev);
     if(appBg() && window.AndroidTLS && AndroidTLS.notify){
       viaNative=true;
       if(ev!=="giliran"){   // giliran punya alarm native sendiri (alarmStart), jangan dobel
-        const now=Date.now(); if(!_nativeRing[ev] || now-_nativeRing[ev]>6000){ _nativeRing[ev]=now; _nativeRing._any=now; const e=SND_EV.find(x=>x.k===ev); AndroidTLS.notify(e?e.t:"RADAR", String(detail||(e?e.d:""))); }
+        const now=Date.now(); if(!_nativeRing[ev] || now-_nativeRing[ev]>6000){ _nativeRing[ev]=now; _nativeRing._any=now; const e=SND_EV.find(x=>x.k===ev), ti=e?e.t:"RADAR", bd=String(detail||(e?e.d:""));
+          if(typeof AndroidTLS.notifyTone==="function") sndWav(t, 0.8).then(b=>AndroidTLS.notifyTone(ti, bd, b)).catch(()=>AndroidTLS.notify(ti, bd));   /* 9 Des: nada RADAR, bukan alarm bawaan HP */
+          else AndroidTLS.notify(ti, bd); }
       }
     }
   }catch(x){}
-  if(!viaNative) sndPlay(t);
+  /* 9 Des (Khairul: "nada RADAR dan alarm masih bunyi berbarengan"): SATU SUARA PADA SATU WAKTU. Selama alarm Android (giliran parkir /
+     dering notifikasi) atau kalimat suara baca sedang berbunyi, nada RADAR lain tidak ikut dibunyikan — banner, getar & suara baca tetap. */
+  if(!viaNative){ if(sndQuietNow(ev)){ try{ navigator.vibrate && navigator.vibrate([300,120,300]); }catch(e){} } else sndPlay(t); }
+  try{ if(["sj","lapor","chat","dfres"].includes(ev) && ttsEnabled()){ const now=Date.now();
+      if(!_ttsLastEv[ev] || now-_ttsLastEv[ev]>30000){ _ttsLastEv[ev]=now; const e=SND_EV.find(x=>x.k===ev); const msg=(e?e.t+". ":"")+String(detail||(e?e.d:"")); setTimeout(()=>ttsSay(msg), Math.max(1200, sndDurMs(t)+500)); } } }catch(e){}
   try{ sndBanner(ev, detail); }catch(e){} if(t==="senyap" || ev==="giliran" || ev==="kecepatan"){ try{ navigator.vibrate && navigator.vibrate([400,150,400,150,400]); }catch(e){} } }
+/* =====================================================================================================
+   9 Des 2026 (Khairul: "tulisan pop up-nya dibacakan, jadi driver tidak harus baca tapi bisa mendengar perintahnya"):
+   SUARA BACA untuk Driver CC. Isi setiap pop up (giliran parkir, absen tercatat / waiting list / Parkir Luar, dikeluarkan,
+   diizinkan masuk, surat jalan siap, laporan jalan, chat, keputusan defect) dibacakan sesudah nadanya.
+   • APK RADAR v73 ke atas: mesin suara Android (AndroidTLS.speak). Tetap terdengar walau aplikasi di latar; dering alarm giliran
+     dijeda selama kalimat dibacakan lalu lanjut lagi.
+   • Chrome / PWA: speechSynthesis bawaan browser (suara Bahasa Indonesia kalau ada di HP).
+   • APK lama (v72 ke bawah): tidak punya mesin suara → tetap nada seperti biasa, tanpa error.
+   Hidup / mati di menu 🔔 Nada (bawaan hidup untuk Driver CC). Tombol 🔊 Dengarkan lagi ada di pop up.
+===================================================================================================== */
+function ttsRoleOn(){ return !!(currentUser && currentUser.role==="cc" && !isViewer()); }
+function ttsEnabled(){ if(!ttsRoleOn()) return false; try{ return localStorage.getItem("radar_tts")!=="0"; }catch(e){ return true; } }
+function ttsSetOn(on){ try{ localStorage.setItem("radar_tts", on?"1":"0"); }catch(e){} if(!on) ttsStop(); }
+function ttsNative(){ try{ return !!(window.AndroidTLS && typeof AndroidTLS.speak==="function"); }catch(e){ return false; } }
+function ttsWebOk(){ try{ return !!(window.speechSynthesis && typeof SpeechSynthesisUtterance!=="undefined"); }catch(e){ return false; } }
+function ttsWebVoice(){ try{ const vs=speechSynthesis.getVoices()||[]; return vs.find(v=>/^id([-_]|$)/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v=>/^id([-_]|$)/i.test(v.lang)) || null; }catch(e){ return null; } }
+function ttsMode(){ if(ttsNative()) return "apk"; if(ttsWebOk() && (speechSynthesis.getVoices()||[]).length) return "web"; return ""; }
+/* teks layar → kalimat yang enak didengar: emoji dibuang, plat dieja per huruf/angka, jam dibaca "7 lewat 12", singkatan dieja */
+function ttsText(s){
+  let t=String(s==null?"":s);
+  t=t.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2460}-\u{24FF}\u{25A0}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu," ");
+  t=t.replace(/\b([A-Z]{1,2}) ?(\d{1,4}) ?([A-Z]{1,3})\b/g,(m,a,b,c)=>" "+a.split("").join(" ")+", "+b.split("").join(" ")+", "+c.split("").join(" ")+", ");
+  t=t.replace(/\b(\d{1,2})[.:](\d{2})\b(?![.:]\d)/g,(m,h,mi)=>(+h<24 && +mi<60) ? (+h)+(+mi?" lewat "+(+mi):" tepat") : m);
+  t=t.replace(/(\d+)\s*\/\s*(\d+)/g,"$1 dari $2").replace(/\bKE-(\d+)/gi,"ke $1").replace(/±\s*/g,"sekitar ");
+  const AB={CC:"C C", ILS:"I L S", LP:"L P", DCCP:"D C C P", HP:"H P", OK:"oke", NVDC:"N V D C", SJ:"surat jalan", WL:"waiting list", GPS:"G P S"};
+  t=t.replace(/\b(CC|ILS|LP|DCCP|HP|OK|NVDC|SJ|WL|GPS)\b/g, m=>AB[m]);
+  t=t.replace(/\bkm\b/g,"kilometer").replace(/\bmnt\b/g,"menit");
+  t=t.replace(/\bAlasan\s+(?=\S)/g,"Alasan: ").replace(/\b[A-Z]{2,}\b/g, w=>w.toLowerCase());
+  t=t.replace(/[—–·•|]/g,", ").replace(/\s+/g," ").replace(/\s+([.,!?])/g,"$1").replace(/([.,!?])(\s*[.,])+/g,"$1").replace(/^[\s.,]+|[\s,]+$/g,"").trim();
+  return t;
+}
+let _ttsBusyUntil=0, _ttsLastEv={};
+function ttsSay(text, force){
+  if(!force && !ttsEnabled()) return false;
+  const t=ttsText(text); if(!t) return false;
+  _ttsBusyUntil=Date.now()+Math.min(25000, 1500+t.length*80);
+  if(ttsNative()){ try{ AndroidTLS.speak(t); return true; }catch(e){} }
+  if(ttsWebOk()){
+    try{ const ss=speechSynthesis; ss.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="id-ID"; const v=ttsWebVoice(); if(v) u.voice=v; u.rate=0.95; u.volume=1;
+      _ttsBusyUntil=Date.now()+Math.min(25000, 1500+t.length*80); u.onend=u.onerror=()=>{ _ttsBusyUntil=0; }; ss.speak(u); return true; }catch(e){} }
+  return false;
+}
+function ttsBusy(){ try{
+    if(ttsNative()){ if(typeof AndroidTLS.ttsSpeaking==="function") return !!AndroidTLS.ttsSpeaking(); return Date.now()<_ttsBusyUntil; }
+    return !!((window.speechSynthesis && speechSynthesis.speaking) || Date.now()<_ttsBusyUntil); }catch(e){ return false; } }
+/* alarm Android sedang berdering? APK v73: ditanya langsung; APK lama: alarm giliran yang dinyalakan halaman ini */
+function sndNativeBusy(){ try{ if(window.AndroidTLS && typeof AndroidTLS.alarmOn==="function") return !!AndroidTLS.alarmOn(); }catch(e){}
+  try{ return !!(_ccCallNat && document.getElementById("ccCallOv")); }catch(e){ return false; } }
+function sndQuietNow(ev){ if(ev==="giliran") return ttsBusy(); return sndNativeBusy() || ttsBusy(); }
+function ttsStop(){ try{ if(ttsNative() && AndroidTLS.speakStop) AndroidTLS.speakStop(); }catch(e){} try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} _ttsBusyUntil=0; }
+/* isi pop up → kalimat: tiap baris jadi satu kalimat, tombol & keterangan kecil (jam/sumber) tidak dibaca */
+function ttsNodeText(el){ let s=""; el.childNodes.forEach(n=>{ if(n.nodeType===3) s+=n.nodeValue; else if(n.nodeType===1){ const tg=n.tagName;
+    if(tg==="BR"){ s+=" "; return; } if(tg==="BUTTON" || tg==="SCRIPT" || tg==="STYLE" || (n.classList && (n.classList.contains("dim") || n.classList.contains("tts-btn")))) return;
+    const inner=ttsNodeText(n), cap=(tg==="B"||tg==="STRONG") && !s.trim() && /[A-Z]{4,}/.test(inner) && inner===inner.toUpperCase();   /* judul tebal huruf besar di awal baris = kalimat sendiri */
+    const blk=/^(DIV|P|LI|H\d)$/.test(tg)||cap; s+=(blk?". ":" ")+inner+(blk?". ":" "); } }); return s; }
+function ttsOvText(o){ try{ const b=o.querySelector(".box")||o; return [...b.children].filter(c=>!(c.tagName==="BUTTON" || (c.classList && (c.classList.contains("dim") || c.classList.contains("tts-btn")))))
+    .map(c=>ttsNodeText(c).replace(/\s+/g," ").trim()).filter(Boolean).join(". "); }catch(e){ return ""; } }
+/* pasang di pop up driver: tombol "Dengarkan lagi" + bacakan isinya (jeda dulu supaya tidak bertabrakan dengan nada) */
+function ttsOv(o, delay){
+  if(!o || !ttsEnabled()) return;
+  try{ const ok=o.querySelector(".okbtn"); if(ok && !o.querySelector(".tts-btn")) ok.insertAdjacentHTML("beforebegin", `<button type="button" class="okbtn tts-btn" style="background:#fff;color:#16213E;border:2px solid #16213E;" onclick="ttsAgain(this)">🔊 Dengarkan lagi</button>`); }catch(e){}
+  o._ttsN=0; o._ttsTs=0;
+  setTimeout(()=>{ if(document.body.contains(o)) ttsOvSay(o); }, delay==null?1800:delay);
+}
+function ttsOvSay(o){ if(!o || !document.body.contains(o)) return; o._ttsN=(o._ttsN||0)+1; o._ttsTs=Date.now(); ttsSay(ttsOvText(o)); }
+function ttsAgain(el){ const o=el && el.closest && el.closest("#ccEvOv,#ccCallOv"); if(o){ o._ttsTs=Date.now(); ttsSay(ttsOvText(o), true); } }
+/* bacakan ulang selama pop up belum di-OK: tiap `every` ms, paling banyak `max` kali */
+function ttsOvRepeat(o, every, max){ if(!o || !ttsEnabled() || !o._ttsTs) return; if((o._ttsN||0)>=max || Date.now()-o._ttsTs<every) return; ttsOvSay(o); }
+/* menu Nada: baris pengaturan suara baca (khusus Driver CC) */
+function ttsNadaRow(){
+  if(!ttsRoleOn()) return "";
+  const on=ttsEnabled(), m=ttsMode();
+  const st=m==="apk"?"✅ Pakai suara Android (APK RADAR).":m==="web"?("✅ Pakai suara browser"+(ttsWebVoice()?" (Bahasa Indonesia).":" — suara Bahasa Indonesia tidak ada di HP ini, dibacakan dengan suara bawaan.")):
+    (window.AndroidTLS?"⚠ APK RADAR di HP ini belum bisa membaca. Perbarui APK RADAR ke versi terbaru (v73 ke atas).":"⚠ Browser ini tidak punya suara baca. Pakai Google Chrome atau APK RADAR terbaru.");
+  return `<div style="background:#EEF4FF;border:1px solid #BFD3FB;border-radius:10px;padding:9px 11px;margin:6px 0 8px;">
+    <div style="display:flex;gap:8px;align-items:center;"><b style="font-size:13px;flex:1;">🗣 Bacakan isi pop up</b>
+      <select onchange="ttsSetOn(this.value==='1');sndOpen()" style="width:auto;"><option value="1" ${on?"selected":""}>Hidup</option><option value="0" ${on?"":"selected"}>Mati</option></select>
+      <button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="ttsSay('Giliran kamu parkir. Stall 3. B 9128 TXA. Segera masuk ke stall 3, lalu tekan OK.', true)">▶ Coba</button></div>
+    <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Perintah di pop up (giliran parkir, absen, waiting list, dikeluarkan, surat jalan, dll.) dibacakan, jadi tidak perlu membaca layar sambil menyetir. ${st}</div></div>`;
+}
+/* siapkan mesin suara lebih awal (Android menyiapkannya ±1 detik; daftar suara browser dimuat belakangan) */
+setTimeout(function ttsWarm(){ try{ if(ttsRoleOn()){ if(ttsNative() && AndroidTLS.ttsReady) AndroidTLS.ttsReady(); else if(ttsWebOk()) speechSynthesis.getVoices(); } }catch(e){}
+  try{ if(currentUser && !quietRole() && sndNatTone() && typeof AndroidTLS.setNoteTone==="function"){ const e0=SND_EV.find(e=>e.roles.includes(currentUser.role) && e.k!=="giliran"), t0=e0?sndTone(e0.k):"beep3", k0=t0+"|"+sndVolKey();
+      if(window._sndNoteKey!==k0) sndWav(t0, 0.8).then(b=>{ AndroidTLS.setNoteTone(b); window._sndNoteKey=k0; }).catch(()=>{}); } }catch(e){}
+  try{ if(currentUser && !quietRole() && sndNatTone()){ sndAlarmToneSync(); SND_EV.filter(e=>e.roles.includes(currentUser.role)).forEach(e=>{ const t=sndTone(e.k); sndWav(t).catch(()=>{}); sndWav(t, e.k==="giliran"?0.9:0.8).catch(()=>{}); }); } }catch(e){}
+  setTimeout(ttsWarm, 60000); }, 4000);
 /* Tanda di layar saat ada nada berbunyi: pengguna langsung tahu bunyi itu untuk apa. Ketuk untuk menutup; hilang sendiri setelah 14 detik. */
 const SND_ICON={absen:"✅",sj:"📄",lapor:"⚠️",chat:"💬",draft:"🚚",jadwal:"⏰",ilstls:"🧾",ambilalih:"🔁",sreq:"📅",tanya:"❓",chgreq:"📝",chgres:"📝",jawab:"💬",koord:"🚚",naikstall:"🅿️",nvorder:"📦"};
 function sndBanner(ev, detail){
@@ -4122,7 +4265,7 @@ function sndBanner(ev, detail){
   b.innerHTML=`<div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#F5B800;">🔔 BARUSAN BUNYI</div><div style="font-weight:800;font-size:14px;margin-top:2px;">${SND_ICON[ev]||"🔔"} ${esc(e.t)}</div><div style="margin-top:3px;opacity:.92;">${esc(detail||e.d)}</div><div style="font-size:10px;opacity:.6;margin-top:4px;">ketuk untuk menutup</div>`;
   clearTimeout(b._t); b._t=setTimeout(()=>{ try{ b.remove(); }catch(x){} }, 14000);
 }
-function sndSet(ev,t){ const m=sndMap(); if(t===(SND_EV.find(x=>x.k===ev)||{}).def) delete m[ev]; else m[ev]=t; try{ localStorage.setItem("radar_tones",JSON.stringify(m)); }catch(e){} sndTest(ev); }
+function sndSet(ev,t){ const m=sndMap(); if(t===(SND_EV.find(x=>x.k===ev)||{}).def) delete m[ev]; else m[ev]=t; try{ localStorage.setItem("radar_tones",JSON.stringify(m)); }catch(e){} sndTest(ev); if(ev==="giliran") sndAlarmToneSync(); }
 function sndTest(ev){ const t=sndTone(ev); if(isViewer()){ if(t==="senyap") vwVib([200,100,200]); else sndPlay(t,false,true); return; } if(t==="senyap"){ try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){} return; } sndPlay(t); }
 function sndReset(){ try{ localStorage.removeItem("radar_tones"); }catch(e){} sndOpen(); }
 function sndRow(e){
@@ -4133,8 +4276,9 @@ function sndRow(e){
 }
 function sndOpen(){
   const rl=currentUser?currentUser.role:"", mine=SND_EV.filter(e=>e.roles.includes(rl)), other=SND_EV.filter(e=>!e.roles.includes(rl));
-  showModal(`<h3 style="margin:0 0 4px;">🔔 Nada Suara <span style="font-size:10px;font-weight:600;color:var(--text-dim);float:right;margin-top:4px;">build ${RADAR_BUILD}</span></h3><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#16213E;color:#fff;border-radius:10px;padding:8px 12px;margin:6px 0 10px;"><span style="font-size:12px;opacity:.85;">📱 Kode HP ini</span><b style="font-size:20px;letter-spacing:2px;">#${devCode()}</b><span style="font-size:11px;opacity:.8;">${escH(devPlat())}</span></div><div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">Pilih nada untuk tiap kejadian supaya langsung tahu itu bunyi apa, termasuk saat di jalan. Pengaturan ini hanya di HP ini. Saat aplikasi di latar belakang atau layar mati, dering memakai nada sistem aplikasi Android. <b>Tidak terdengar?</b> Naikkan volume <b>media</b> HP (bukan volume dering) lalu tekan ▶ Coba lagi.</div>
+  showModal(`<h3 style="margin:0 0 4px;">🔔 Nada Suara <span style="font-size:10px;font-weight:600;color:var(--text-dim);float:right;margin-top:4px;">build ${RADAR_BUILD}</span></h3><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#16213E;color:#fff;border-radius:10px;padding:8px 12px;margin:6px 0 10px;"><span style="font-size:12px;opacity:.85;">📱 Kode HP ini</span><b style="font-size:20px;letter-spacing:2px;">#${devCode()}</b><span style="font-size:11px;opacity:.8;">${escH(devPlat())}</span></div><div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">Pilih nada untuk tiap kejadian supaya langsung tahu itu bunyi apa, termasuk saat di jalan. Pengaturan ini hanya di HP ini. Saat aplikasi di latar belakang atau layar mati, dering memakai nada sistem aplikasi Android. <b>Tidak terdengar?</b> ${sndNatTone()?`Di APK ini nada RADAR diputar lewat jalur <b>alarm</b>: tetap bunyi walau HP senyap. Naikkan volume <b>alarm</b> HP`:`Naikkan volume <b>media</b> HP (bukan volume dering)`} lalu tekan ▶ Coba lagi.</div>
     <div style="display:flex;gap:8px;align-items:center;margin:2px 0 6px;"><b style="font-size:12px;">🔊 Volume</b><select onchange="sndVolSet(this.value)" style="flex:1;">${Object.keys(SND_VOL).map(k=>`<option value="${k}" ${k===sndVolKey()?"selected":""}>${SND_VOL[k].n}</option>`).join("")}</select></div>
+    ${ttsNadaRow()}
     <div style="max-height:55vh;overflow:auto;">${mine.length?`<div style="font-size:12px;font-weight:800;color:#0F2A4A;margin-top:6px;">Untuk peran kamu</div>${mine.map(sndRow).join("")}`:""}
     ${other.length?`<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;font-weight:800;">Nada lainnya (${other.length})</summary>${other.map(sndRow).join("")}</details>`:""}</div>
     <div style="display:flex;gap:8px;margin-top:10px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="sndReset()">↺ Semua bawaan</button><button type="button" class="btn btn-primary" style="flex:1;" onclick="closeModal()">Selesai</button></div>`);
@@ -4528,7 +4672,7 @@ function ccCardsHtml(data){
     if(!isOpen && !occ){
       html += `<div class="cccard closed"><div class="num">STALL ${ccLbl(i)}</div><div class="status" style="color:var(--text-dim);">${isEmergency?"DITUTUP":"MATI"}</div><div class="lp">${isEmergency?"Cadangan/darurat":"Tidak dipakai"}</div>${stallBtn(data,i)}</div>`;
     }else if(occ){
-      html += `<div class="cccard filled"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${ccIsSC(data,occ.plat)?`<div class="lp" style="color:#5B3FA8;font-weight:800;">${armadaOf(data,occ.plat)==="TOW"?"TOWING":"SINGLE"} · 1 unit</div>`:""}${stallBtn(data,i)}</div>`;
+      html += `<div class="cccard filled"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)}${stallBtn(data,i)}</div>`;
     }else{
       html += `<div class="cccard empty"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div><div class="lp">TERSEDIA</div>${stallBtn(data,i)}</div>`;
     }
@@ -5607,7 +5751,7 @@ function renderDelivery(){
   const ilsCompact = b=>{ const st=ilsStage(b), op=!!dlIlsOpen[b.id];
     return `<div class="card" style="background:var(--panel2);border-left:8px solid ${ccColor(b.ccPlat)};padding:10px 12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div style="min-width:0;"><b style="font-size:15px;">🚚 ${escH(b.ccPlat)}</b>${b.armada?`<span class="armtag">${b.armada==="TOW"?"TOW":"SC"}</span>`:""} <span style="font-size:12px;color:var(--text-dim);">· LP ${escH(b.lp||"-")} · Stall ${ccLbl(b.ccNum)} · ${b.units.length} unit${b.batam?" · BATAM":""}</span>
+        <div style="min-width:0;"><b style="font-size:15px;">🚚 ${escH(b.ccPlat)}</b>${b.armada?`<span class="armtag">${ARM_SHORT[b.armada]||escH(b.armada)}</span>`:""} <span style="font-size:12px;color:var(--text-dim);">· LP ${escH(b.lp||"-")} · Stall ${ccLbl(b.ccNum)} · ${b.units.length} unit${b.batam?" · BATAM":""}</span>
           <div style="margin-top:4px;font-size:11px;"><span style="font-weight:800;border-radius:999px;padding:2px 8px;background:${st.bg};color:${st.c};">${st.t}</span> <span style="font-weight:800;color:#17803d;">📄 Surat jalan ✓</span>${b.sjkb?` <span style="background:#EAF2FF;color:#1E3A8A;border-radius:6px;padding:1px 6px;font-weight:800;">${escH(b.sjkb)}</span>`:""}</div>${ilsTrailHtml(b)}</div>
         <button class="btn btn-green btn-sm" style="width:auto;min-width:120px;" onclick="delout(${b.id})">✔ Delout</button>
       </div>
@@ -5628,6 +5772,7 @@ function renderDelivery(){
     ${jump}
     ${ilsSeatBanner(data)}
     ${dfAlertHtml(data)}
+    ${urepNowHtml(data)}
     ${takeCardHtml(data)}
     ${csCardHtml(data)}
     ${earlyBox}
@@ -5644,7 +5789,7 @@ function renderDelivery(){
     <div class="card">
       <h3>📦 Pilih Unit (maks ${selCap()})</h3>
       <p style="font-size:11px; color:var(--text-dim); margin-bottom:10px;">Terpilih: ${deliverySelUnits.length}/${selCap()}${filledSlots.some(([k])=>isOffKey(k))?` · 📍 ${filledSlots.filter(([k])=>isOffKey(k)).length} unit di luar stall (ditandai 📍)`:""}</p>
-      ${(()=>{ const nb=filledSlots.filter(e=>e[1].batam).length; return nb && canKeluarkanCC() && !isViewer() ? `<button type="button" class="btn btn-outline" style="margin-bottom:10px;color:#C9661A;border-color:#E8833A;font-weight:800;" onclick="btmOpen()">🚢 Muat ke CC Batam · scan surat jalan (${nb} unit Batam)</button>` : ""; })()}
+      ${(()=>{ const nb=filledSlots.filter(e=>e[1].batam).length; return nb && canKeluarkanCC() && !isViewer() ? `<button type="button" class="btn btn-outline" style="margin-bottom:10px;color:#C9661A;border-color:#E8833A;font-weight:800;" onclick="btmOpen()">🚢 Muat ke CC Batam · scan / PDF surat jalan (${nb} unit Batam)</button>` : ""; })()}
       ${filledSlots.length===0 ? `<div class="emptystate">Belum ada unit terparkir.</div>` : `<div class="unitlist">${unitRows}</div>`}
       ${filledSlots.length?`<div style="display:flex;gap:8px;margin-top:10px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="dlCopyFrames(this)" ${deliverySelUnits.length?"":"disabled"}>📋 Salin No. Rangka (${deliverySelUnits.length} unit)</button>${deliverySelUnits.length?`<button type="button" class="btn btn-outline" style="width:auto;flex:0 0 auto;" onclick="dlSelClear()">✖ Hapus centang</button>`:""}</div>`:""}
     </div>
@@ -5784,7 +5929,7 @@ function createILS(ccNum, slots){
   const units = slots.filter(slot=>data.units[slot] && !data.units[slot].ilsId).map(slot=>({slot, loc:data.units[slot].loc||"", frame:data.units[slot].frame, model:data.units[slot].model, batam:!!data.units[slot].batam, prio:!!data.units[slot].prio, ts:data.units[slot].ts||0, line:data.units[slot].line||"", by:data.units[slot].driver||""}));
   if(!units.length){ alert("Unit sudah tidak tersedia."); return false; }
   const _arm=armadaOf(data, ccInfo.plat), _cap=ccCapOf(data, ccInfo.plat);
-  if(units.length>_cap){ alert(ccInfo.plat+" adalah "+armadaName(_arm)+" — muatan maksimal "+_cap+" unit. ILS ini berisi "+units.length+" unit; pilih 1 unit saja."); return false; }
+  if(units.length>_cap){ alert(ccInfo.plat+" adalah "+armadaName(_arm)+" — muatan maksimal "+_cap+" unit. ILS ini berisi "+units.length+" unit; pilih maksimal "+_cap+" unit."); return false; }
   const _dupI=(data.ils||[]).find(b=>b && b.status==="open" && !b.outTs && normPlat(b.ccPlat)===normPlat(ccInfo.plat));
   if(_dupI){ alert("Plat "+ccInfo.plat+" sudah punya ILS #"+_dupI.id+" yang masih aktif di Stall "+ccLbl(_dupI.ccNum)+(_dupI.mp?" (dibuat oleh "+_dupI.mp+")":"")+". Satu CC hanya boleh punya satu ILS aktif. Selesaikan atau batalkan ILS itu dulu."); return false; }
   { const _dupS=(data.ils||[]).find(b=>b && b.status==="open" && !b.outTs && b.ccNum==ccNum);   // stall CC terkunci: 1 stall = 1 plat = 1 ILS aktif
@@ -5817,7 +5962,7 @@ function createILS(ccNum, slots){
     _ilsNewId=id;
     d.ils.push({id, ccNum, ccPlat: platFmt(ccInfo.plat), lp: ccInfo.lp, drvCode: resolveDrvCode(DB.get(), ccInfo.plat, ccInfo.drvCode), units, batam: units.every(u=>u.batam), drvName: ccDriverAny(ccInfo.plat)||"", mp: currentUser.name, shift:(currentUser.shift||""), ts: Date.now(), ccIn: ccInfo.ts||0, ccAbs: ccInfo.absenTs||0, status:"open", dv: _cdv, dp: _cdp});
     if(_cvia) d.ils[d.ils.length-1].via=_cvia;
-    if(_arm!=="CC"){ d.ils[d.ils.length-1].moda="SC"; d.ils[d.ils.length-1].armada=_arm; }   /* 25 Nov: Single Carrier / towing → Moda TLS "SC" */
+    if(_arm!=="CC"){ d.ils[d.ils.length-1].moda=armadaModa(_arm); d.ils[d.ils.length-1].armada=_arm; }   /* 25 Nov: Single Carrier / towing → Moda TLS "SC"; 9 Des: Double → "CC2", Triple → "CC3" */
     units.forEach(u=>{ if(d.units[u.slot] && !d.units[u.slot].ilsId) d.units[u.slot].ilsId = id; });
   }); } finally { _wqTag=""; }
   notifyILSCreated(ccInfo.plat, units.length);
@@ -5996,25 +6141,39 @@ function generateILS0(){
    Jenis armada plat dibaca dari kolom "CC Model" di DCCP (SINGLE CARRIER / SC / TOWING / DEREK / SELF LOADER), atau diatur
    Delivery/Admin di ✏️ Edit CC Terjadwal → "Jenis armada" (tersimpan permanen per plat di d.armada, berlaku untuk jadwal berikutnya). */
 const SC_RE=/single|^\s*sc\b|\bsc\s*$|towing|\btow\b|derek|self\s*load/i;
+/* 9 Des 2026: DSCP (jadwal Single & Double Carrier) — Double Carrier isi 2 unit, Triple Carrier isi 3. Alurnya sama seperti Single Carrier
+   (unit diambil urut FIFO), bedanya muatan 2/3 unit dan unit kedua diutamakan dari STALL YANG SAMA dengan unit pertama. Moda TLS: CC2 / CC3. */
+const DC_RE=/double|\bdc\b|isi\s*2\b|\bcc\s*2\b/i, TC_RE=/triple|\btc\b|isi\s*3\b|\bcc\s*3\b/i;
+const ARM_CAP={SC:1, TOW:1, DC:2, TC:3};
+const ARM_MODA={SC:"SC", TOW:"SC", DC:"CC2", TC:"CC3"};
+const ARM_NAME={TOW:"Towing", SC:"Single Carrier", DC:"Double Carrier", TC:"Triple Carrier", CC:"Car Carrier"};
+const ARM_SHORT={TOW:"TOW", SC:"SC", DC:"DC", TC:"TC"};
+const ARM_BIG={TOW:"TOWING", SC:"SINGLE", DC:"DOUBLE", TC:"TRIPLE"};
+function armadaFromModel(m){ m=String(m||""); if(!m) return "CC"; if(SC_RE.test(m)) return /tow|derek/i.test(m) ? "TOW" : "SC"; if(DC_RE.test(m)) return "DC"; if(TC_RE.test(m)) return "TC"; return "CC"; }
 function armadaOf(d, plat){
   const k=normPlat(plat); if(!k) return "CC";
   const m=(d && d.armada && typeof d.armada==="object") ? d.armada[k] : null;
-  if(m && (m.t==="SC" || m.t==="TOW" || m.t==="CC")) return m.t;
+  if(m && (ARM_CAP[m.t] || m.t==="CC")) return m.t;
   const chk=r=>r && r.model && normPlat(r.police)===k;
   let r=(d.dccpSchedule||[]).find(chk);
   if(!r){ const S=d.dccpStore||{}; for(const sh of Object.keys(S)){ r=((S[sh]&&S[sh].rows)||[]).find(chk); if(r) break; } }
-  if(r && SC_RE.test(r.model)) return /tow|derek/i.test(r.model) ? "TOW" : "SC";
-  return "CC";
+  return r ? armadaFromModel(r.model) : "CC";
 }
-function ccIsSC(d, plat){ return armadaOf(d, plat)!=="CC"; }
-function ccCapOf(d, plat){ return ccIsSC(d, plat) ? 1 : CONFIG.MAX_LOAD_PER_CC; }
-function armadaName(t){ return t==="TOW" ? "Towing" : t==="SC" ? "Single Carrier" : "Car Carrier"; }
-function armadaTag(d, plat){ const t=armadaOf(d, plat); return t==="CC" ? "" : `<span class="armtag" title="${armadaName(t)} · 1 unit per rit">${t==="TOW"?"TOW":"SC"} · 1 unit</span>`; }
-function unitPerOf(plat, model){ try{ const m=(DB.get().armada||{})[normPlat(plat)]; if(m && m.t) return m.t==="CC" ? 6 : 1; }catch(e){} return SC_RE.test(model||"") ? 1 : 6; }
-function rowUnitPer(r, d){ try{ return ccIsSC(d||DB.get(), r && r.police) ? 1 : 6; }catch(e){ return 6; } }   /* unit per rit untuk plan default */
+function ccIsSC(d, plat){ return armadaOf(d, plat)!=="CC"; }   /* "armada kecil": Single/Towing/Double/Triple — unit diambil FIFO, bukan 1 stall penuh */
+function armadaCap(t){ return ARM_CAP[t] || CONFIG.MAX_LOAD_PER_CC; }
+function ccCapOf(d, plat){ return armadaCap(armadaOf(d, plat)); }
+function armadaName(t){ return ARM_NAME[t] || "Car Carrier"; }
+function armadaModa(t){ return ARM_MODA[t] || "CC"; }
+function armadaTag(d, plat){ const t=armadaOf(d, plat); return t==="CC" ? "" : `<span class="armtag" title="${armadaName(t)} · ${armadaCap(t)} unit per rit">${ARM_SHORT[t]||t} · ${armadaCap(t)} unit</span>`; }
+function armadaStallTag(d, plat){ const t=armadaOf(d, plat); return t==="CC" ? "" : `<div class="lp" style="color:#5B3FA8;font-weight:800;">${ARM_BIG[t]||t} · ${armadaCap(t)} unit</div>`; }
+function unitPerOf(plat, model){ try{ const m=(DB.get().armada||{})[normPlat(plat)]; if(m && m.t) return armadaCap(m.t); }catch(e){} return armadaCap(armadaFromModel(model)); }
+function rowUnitPer(r, d){ try{ return ccCapOf(d||DB.get(), r && r.police); }catch(e){ return 6; } }   /* unit per rit untuk plan default */
 /* 25 Nov 2026: Moda SC di TLS punya Tipe Pengiriman sendiri — SCUT (Single Carrier Unit Reguler), sesuai pilihan Khairul. */
-function tlsTipeOf(d, b){ return tlsModaOf(d, b)==="SC" ? "SCUT" : tlsCfg().tipe; }
-function tlsModaOf(d, b){ return (b && b.moda) || (b && ccIsSC(d, b.ccPlat) ? "SC" : "CC"); }
+/* 9 Des 2026: Tipe Pengiriman ikut Moda (pilihan Tipe di TLS berubah sesuai Moda). Moda CC2 → CC2UT "CAR CARRIER 2 BY UNIT" (dicek Khairul di TLS).
+   CC3–CC5 diasumsikan pola sama (CC3UT …), belum dicek di TLS. Moda CC → Tipe ILS reguler dari Admin. */
+function tlsTipeOf(d, b){ const m=tlsModaOf(d, b); if(m==="SC") return "SCUT"; const k=/^CC([2-5])$/.exec(m||""); return k ? "CC"+k[1]+"UT" : tlsCfg().tipe; }
+function tlsTipeNama(t){ if(t==="SCUT") return "SINGLE CARRIER UNIT (REGULER)"; const k=/^CC([2-5])UT$/.exec(t||""); if(k) return "CAR CARRIER "+k[1]+" BY UNIT"; const x=TLS_TIPE.find(y=>y[0]===t); return x ? x[1] : tlsCfg().tipeNama; }
+function tlsModaOf(d, b){ return (b && b.moda) || (b ? armadaModa(b.armada || armadaOf(d, b.ccPlat)) : "CC"); }
 
 /* ===== DRAFT ILS OTOMATIS =====
    Aturan: 1 CC = 1 stall penuh (6 unit), urut FIFO (stall yang paling dulu penuh). Batam & reguler tidak dicampur.
@@ -6049,7 +6208,7 @@ function ccProposals(data){
     const row = (data.dccpSchedule||[]).find(r=>normPlat(r.police)===normPlat(c.plat));
     const wantB = wantBOf(n,c);
     const base = {n, plat:c.plat, lp:c.lp||"", driver:ccDriverAny(c.plat)||(row&&row.driver)||"", drvCode:resolveDrvCode(data, c.plat, c.drvCode), batam:wantB, ccTs:c.ts||0, dismissed:!!c.dismissed, waiting:!!c.waiting, manualStall:!!manual[n]};
-    if(ccIsSC(data, c.plat)){ base.sc=armadaOf(data, c.plat); base.cap=1; if(!c.dismissed && !(manual[n] && manual[n].none)){ scQ.push({n, base, wantB, man:manual[n]||null}); continue; } }
+    if(ccIsSC(data, c.plat)){ base.sc=armadaOf(data, c.plat); base.cap=armadaCap(base.sc); if(!c.dismissed && !(manual[n] && manual[n].none)){ scQ.push({n, base, wantB, man:manual[n]||null}); continue; } }
     if(c.dismissed){ out.push({...base, ready:false, stall:null, units:[], have:0, cands:[]}); continue; }
     if(manual[n] && manual[n].none){ out.push({...base, ready:false, stall:null, units:[], have:0, noStall:true}); continue; }
     let pick = manual[n] || null;
@@ -6076,8 +6235,16 @@ function ccProposals(data){
         const lt=(A,B)=>{ for(let i=0;i<3;i++){ if(A[i]<B[i]) return true; if(A[i]>B[i]) return false; } return String(A[3])<String(B[3]); };
         if(!best || lt(key, best.key)) best={k, st, key}; }); });
       return best; };
-    const best = man ? scan([man]) : (scan(stats.filter(x=>!used.has(x.stall))) || scan(stats.filter(x=>used.has(x.stall) && !readyStall.has(String(x.stall)))));
-    if(best){ scTaken.add(best.k); out.push({...base, ready:true, stall:best.st.stall, units:[best.k], have:1}); }
+    /* 9 Des: Double/Triple Carrier — unit pertama = unit paling lama (FIFO); unit berikutnya diutamakan dari STALL YANG SAMA (paling lama dulu),
+       baru kalau stall itu habis diambil dari unit paling lama berikutnya di stall lain. Kurang dari kapasitas → kartu "belum penuh" (bisa Tetap Buat ILS). */
+    const pools = man ? [[man]] : [stats.filter(x=>!used.has(x.stall)), stats.filter(x=>used.has(x.stall) && !readyStall.has(String(x.stall)))];
+    const scanP = ()=>{ for(const pl of pools){ const b=scan(pl); if(b) return b; } return null; };
+    const cap = base.cap||1, got = [];
+    const first = scanP();
+    if(first){ got.push(first); scTaken.add(first.k);
+      while(got.length<cap){ const nx = scan([first.st]) || scanP(); if(!nx) break; got.push(nx); scTaken.add(nx.k); } }
+    if(got.length){ const sts=[...new Set(got.map(g=>String(g.st.stall)))];
+      out.push({...base, ready:got.length>=cap, stall:first.st.stall, stalls:sts, units:got.map(g=>g.k), have:got.length}); }
     else out.push({...base, ready:false, stall:null, units:[], have:0});
   });
   out.sort((a,b)=>(a.ccTs||0)-(b.ccTs||0));
@@ -6102,7 +6269,7 @@ function draftOffToggle(n, k){
   else{
     if(draftOffTaken(n).has(k)){ alert("Unit ini sudah dicentang untuk CC lain. Hapus centangnya di kartu CC itu dulu."); return; }
     const cap=p.cap||CONFIG.MAX_LOAD_PER_CC;
-    if(s.length>=cap){ alert(cap===1 ? `${p.plat} adalah ${armadaName(p.sc)} — maksimal 1 unit.` : `Maksimal ${cap} unit per Car Carrier.`); return; }
+    if(s.length>=cap){ alert(p.sc ? `${p.plat} adalah ${armadaName(p.sc)} — maksimal ${cap} unit.` : `Maksimal ${cap} unit per Car Carrier.`); return; }
     s.push(k);
   }
   if(s.length) draftOff[n]=s; else delete draftOff[n];
@@ -6130,7 +6297,7 @@ function draftSendRest0(n, noConfirm, k){
   draftSaveDrvInput(n);
   const p = ccProposals(DB.get()).find(x=>x.n===n);
   if(!p || !p.units.length){ alert("Tidak ada unit tersisa untuk jenis ini."); return; }
-  if(!noConfirm && !confirm(`Kirim ${p.units.length} unit dari stall ${p.stall} (kurang dari ${CONFIG.SLOTS_PER_STALL}) ke CC ${p.plat}?`)) return;
+  if(!noConfirm && !confirm(`Kirim ${p.units.length} unit dari stall ${(p.stalls||[p.stall]).join(" + ")} (kurang dari ${p.sc?p.cap:CONFIG.SLOTS_PER_STALL}) ke ${p.sc?armadaName(p.sc):"CC"} ${p.plat}?`)) return;
   _ilsRetry=ilsRetryFor(n, ()=>draftSendRest(n, true, k));
   if(createILS(n, p.units)){ delete draftType[n]; delete draftStall[n]; delete draftOff[n]; render(); }
 }
@@ -6177,17 +6344,17 @@ function draftCardsHtml(data){
       </div></div>`;
     if(p.dismissed) return `<div class="card" style="opacity:.75;"><div style="font-size:13px;">🚚 ${who} — dilewati sementara (stall-nya tidak ditahan).</div><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="draftDismiss(${p.n},false)">↺ Tampilkan lagi</button>${canKeluarkanCC()?`<button class="btn btn-outline btn-sm" style="margin:8px 0 0 8px;color:var(--red);border-color:var(--red);" onclick="keluarkanCC(${p.n})">🚪 Keluarkan CC</button>`:""}</div>`;
     if(p.ready) return `<div class="card" style="border:2px solid var(--green);background:#F3FBF6;">
-      <h3 style="color:var(--green);">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — 1 unit (urut FIFO)":"CC Siap Loading — Draft ILS"}</h3>
-      <div style="font-size:14px;line-height:1.5;">${who}<br>Siap loading unit di <b style="font-size:17px;">Stall ${p.stall}</b> · ${p.units.length} unit${p.batam?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:800;">BATAM</span>`:""}</div>
+      <h3 style="color:var(--green);">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.cap||1)+" unit (urut FIFO)":"CC Siap Loading — Draft ILS"}</h3>
+      <div style="font-size:14px;line-height:1.5;">${who}<br>Siap loading unit di <b style="font-size:17px;">Stall ${(p.stalls&&p.stalls.length>1)?p.stalls.join(" + "):p.stall}</b> · ${p.units.length} unit${p.batam?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:800;">BATAM</span>`:""}</div>
       ${typeSw(p)}${stallSel(p)}${drvRow(p)}<div class="dchips">${chips(p)}</div>${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button class="btn btn-primary" style="flex:2;" onclick="draftGo(${p.n},'${escH(normPlat(p.plat))}')">✔ Lanjutkan — Buat ILS</button>
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftDismiss(${p.n},true)">⏭ Lewati dulu</button>
         ${outBtn(p)}
       </div></div>`;
-    const info = p.sc ? `Belum ada unit ${p.batam?"Batam":"reguler"} yang bisa diambil (semua stall sedang dipakai CC lain / kosong).` : p.units.length ? `Stall <b>${p.stall}</b> baru <b>${p.have}/${CONFIG.SLOTS_PER_STALL}</b> unit.` : `Belum ada unit ${p.batam?"Batam":"reguler"} yang siap (stall masih kosong).`;
+    const info = p.sc ? (p.units.length ? `Baru ada <b>${p.have}/${p.cap}</b> unit ${p.batam?"Batam":"reguler"} yang bisa diambil (Stall ${(p.stalls||[p.stall]).join(" + ")}). Tunggu unit berikutnya, atau Tetap Buat ILS.` : `Belum ada unit ${p.batam?"Batam":"reguler"} yang bisa diambil (semua stall sedang dipakai CC lain / kosong).`) : p.units.length ? `Stall <b>${p.stall}</b> baru <b>${p.have}/${CONFIG.SLOTS_PER_STALL}</b> unit.` : `Belum ada unit ${p.batam?"Batam":"reguler"} yang siap (stall masih kosong).`;
     if(!p.waiting) return `<div class="card" style="border:2px solid #E8833A;background:#FFF8EF;">
-      <h3 style="color:#C9661A;">🚚 CC Siap Loading — Stall Belum Penuh</h3>
+      <h3 style="color:#C9661A;">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.units.length?"unit belum "+p.cap:"belum ada unit"):"CC Siap Loading — Stall Belum Penuh"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>${info}</div>
       ${typeSw(p)}${stallSel(p)}${drvRow(p)}${p.units.length?`<div class="dchips">${chips(p)}</div>`:""}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
@@ -6197,8 +6364,8 @@ function draftCardsHtml(data){
         ${outBtn(p)}
       </div></div>`;
     return `<div class="card" style="border:2px dashed var(--gold-dim);">
-      <h3>⏳ Menunggu Stall Penuh</h3>
-      <div style="font-size:14px;line-height:1.5;">${who}<br>${info} Kamu akan diberi notifikasi lagi begitu stall penuh.</div>
+      <h3>⏳ ${p.sc?"Menunggu Unit ("+armadaName(p.sc)+")":"Menunggu Stall Penuh"}</h3>
+      <div style="font-size:14px;line-height:1.5;">${who}<br>${info} Kamu akan diberi notifikasi lagi begitu ${p.sc?"unitnya lengkap":"stall penuh"}.</div>
       ${typeSw(p)}${stallSel(p)}${drvRow(p)}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
         ${p.units.length?`<button class="btn btn-outline btn-sm" style="flex:1;" onclick="draftSendRest(${p.n})">Tetap buat sekarang (${p.units.length})</button>`:""}
@@ -6554,7 +6721,7 @@ function openTLS(id){
     <p style="font-size:12px;color:var(--text-dim);margin:0 0 10px;">Di TLS (halaman Pembuatan ILS / SJKB): ketuk <b>kotak alamat</b>, ketik <b>javascript:</b> lalu <b>tempel</b>, tekan <b>Enter / Go</b>.</p>
     <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin:0 0 10px;" onclick="tlsCopyPackage(this)">Salin paket (cara bookmark)</button>
     <p style="font-size:12px;color:var(--text-dim);margin:0 0 8px;">ILS #${b.id} · ${b.units.length} unit. Kalau script tidak jalan, isian di bawah bisa disalin satu per satu ke TLS. Simpan tetap ditekan sendiri di TLS.</p>
-    ${head("vendor","Vendor / LP",tlsVendor(b.lp),"vendor")}<div class="tlsrow"><div class="k">Kode driver</div><div class="v" style="display:flex;gap:6px;"><input id="tlsDrvIn" type="text" value="${escH(tlsDriver(b))}" placeholder="KMDCCDRV302" style="flex:1;min-width:0;text-transform:uppercase;padding:6px 8px;border:1px solid var(--border,#ccd);border-radius:8px;"><button type="button" class="tlscp" onclick="tlsSaveDrv(${b.id},this)">Simpan</button></div></div><div class="tlsrow"><div class="k">Moda</div><div class="v" style="display:flex;gap:6px;flex-wrap:wrap;">${(()=>{ const md=tlsModaOf(data,b); return [["CC","CC - Car Carrier"],["CC2","CC2"],["CC3","CC3"],["CC4","CC4"],["CC5","CC5"],["SC","SC - Single Carrier (1 unit)"]].map(([k,l])=>`<button type="button" class="tlscp ${md===k?'ok':''}" onclick="setTlsModa(${b.id},'${k}')">${l}</button>`).join(""); })()}${ccIsSC(data,b.ccPlat)?`<div style="width:100%;font-size:11px;color:var(--text-dim);">${escH(b.ccPlat)} terdaftar ${armadaName(armadaOf(data,b.ccPlat))} → otomatis SC.</div>`:""}</div></div>${head("plat","No. Polisi",b.ccPlat,"plat")}${tlsDriver(b)?head("driver","Driver",tlsDriver(b),"driver"):`<div class="tlsrow"><div class="k">Driver</div><div class="v" style="color:#c0392b;font-size:13px;">Belum ada di jadwal DCCP</div></div>`}${head("tipe","Tipe Pengiriman",(()=>{ const t=tlsTipeOf(data,b); return t==="SCUT" ? "SCUT - SINGLE CARRIER UNIT (REGULER)" : t+" - "+tlsCfg().tipeNama; })(),"")}${head("tujuan","Tujuan",tlsCfg().tujuan+" - "+tlsCfg().tujuanNama,"")}
+    ${head("vendor","Vendor / LP",tlsVendor(b.lp),"vendor")}<div class="tlsrow"><div class="k">Kode driver</div><div class="v" style="display:flex;gap:6px;"><input id="tlsDrvIn" type="text" value="${escH(tlsDriver(b))}" placeholder="KMDCCDRV302" style="flex:1;min-width:0;text-transform:uppercase;padding:6px 8px;border:1px solid var(--border,#ccd);border-radius:8px;"><button type="button" class="tlscp" onclick="tlsSaveDrv(${b.id},this)">Simpan</button></div></div><div class="tlsrow"><div class="k">Moda</div><div class="v" style="display:flex;gap:6px;flex-wrap:wrap;">${(()=>{ const md=tlsModaOf(data,b); return [["CC","CC - Car Carrier"],["CC2","CC2"],["CC3","CC3"],["CC4","CC4"],["CC5","CC5"],["SC","SC - Single Carrier (1 unit)"]].map(([k,l])=>`<button type="button" class="tlscp ${md===k?'ok':''}" onclick="setTlsModa(${b.id},'${k}')">${l}</button>`).join(""); })()}${ccIsSC(data,b.ccPlat)?`<div style="width:100%;font-size:11px;color:var(--text-dim);">${escH(b.ccPlat)} terdaftar ${armadaName(armadaOf(data,b.ccPlat))} → otomatis ${armadaModa(armadaOf(data,b.ccPlat))}.</div>`:""}</div></div>${head("plat","No. Polisi",b.ccPlat,"plat")}${tlsDriver(b)?head("driver","Driver",tlsDriver(b),"driver"):`<div class="tlsrow"><div class="k">Driver</div><div class="v" style="color:#c0392b;font-size:13px;">Belum ada di jadwal DCCP</div></div>`}${head("tipe","Tipe Pengiriman",(()=>{ const t=tlsTipeOf(data,b); return t+" - "+tlsTipeNama(t); })(),"")}${head("tujuan","Tujuan",tlsCfg().tujuan+" - "+tlsCfg().tujuanNama,"")}
     <div style="display:flex;gap:8px;margin:12px 0 2px;"><button type="button" class="tlscp" style="flex:1;padding:10px;" onclick="tlsCopy(tlsVal(0,'all-frame'),this)">Salin semua Frame No.</button></div>
     <table class="tlstb"><thead><tr><th>No</th><th>Frame No.</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <p style="font-size:11px;color:var(--text-dim);margin:10px 0 0;">Di TLS cukup isi No. Rangka lalu Enter; kolom lain terisi otomatis. Kolom Stall TLS tidak perlu diisi.</p>
@@ -7299,7 +7466,7 @@ async function sjStore(id,name,b64,mime){
   }
   const _ck=window._sjChk||""; window._sjChk="";
   const _sdv=devCode(), _sdp=devPlat(), _sby=(currentUser && currentUser.name)?String(currentUser.name):"";
-  DB.set(d=>{ const b=(d.ils||[]).find(x=>x.id===id); if(b){ b.sj={name:name||"surat-jalan.pdf", size, ts, dv:_sdv, dp:_sdp}; if(_sby) b.sj.by=_sby; if(_ck) b.sj.chk=_ck; if(!b.tlsTs){ b.tlsTs=ts; b.tlsBy=((currentUser&&currentUser.name)||"")+" (otomatis, PDF masuk)"; } } });   // PDF dari TLS sudah ada = ILS sudah di TLS
+  DB.set(d=>{ const b=(d.ils||[]).find(x=>x.id===id); if(b){ b.sj={name:name||"surat-jalan.pdf", size, ts, dv:_sdv, dp:_sdp}; if(_sby) b.sj.by=_sby; if(_ck) b.sj.chk=_ck; if(!b.tlsTs && !b.batam){ b.tlsTs=ts; b.tlsBy=((currentUser&&currentUser.name)||"")+" (otomatis, PDF masuk)"; } } });   // PDF dari TLS sudah ada = ILS sudah di TLS
   sjIndex(id,b64);   // baca No. SJKB & Cabang di latar belakang (untuk manifest)
   return true;
 }
@@ -7331,6 +7498,7 @@ async function sjPickStore(name,b64,showAll){
   let flat=""; try{ flat=await sjPdfFlat(b64); }catch(e){}
   const m=flat?sjMatchIls(flat):null;
   if(m && !m.b.sj){ await sjPickDo(m.b.id); return; }      // nomor rangka di PDF cocok dengan satu ILS: simpan otomatis
+  if(!m && typeof btmPdfIsBatam==="function" && btmPdfIsBatam(flat)){ _sjPick=null; btmFromPdf(name,b64); return; }   /* 9 Des: surat jalan Batam → alur Muat CC Batam */
   /* 17 Nov 19.30: PDF ini milik ILS yang SUDAH punya surat jalan → jangan ditawarkan ke ILS lain (dulu bisa nyasar ke CC lain) */
   if(m && m.b.sj){ _sjPick=null; alert("PDF ini berisi No. Rangka ILS "+m.b.ccPlat+" (LP "+(m.b.lp||"-")+") yang SUDAH punya surat jalan.\n\nTidak disimpan ke ILS lain. Kalau memang mau mengganti PDF ILS itu, buka ILS "+m.b.ccPlat+" lalu unggah ulang di sana."); return; }
   const now=Date.now(), me=(currentUser&&currentUser.name)||"";
@@ -8672,7 +8840,7 @@ async function esjCollect(id, picUser){
   const ts=esjTgl(H.tgl)||b.esjTs||b.valTs||Date.now();
   return { id, b, parseNote, units, ts, shift,
     sjkb, pembuat:H.pembuat||cfg.pembuat, pengirim:H.pengirim||cfg.pengirim, tujuan:H.tujuan||tc.tujuanNama, ket:H.ket||"",
-    nopol:H.nopol||b.ccPlat||"", driver:H.driver||((cc&&cc.name)||(dc&&dc.driver)||"").toUpperCase(), moda:H.moda||esjTitle(tc.tipeNama),
+    nopol:H.nopol||b.ccPlat||"", driver:H.driver||((cc&&cc.name)||(dc&&dc.driver)||"").toUpperCase(), moda:H.moda||esjTitle(tlsTipeNama(tlsTipeOf(data,b))),
     vendor:H.vendor||ESJ_VENDOR[lpKey(b.lp)]||b.lp||"",
     line:{name:sigName("line_main"), sig:sigGet("line","main")},
     gh:{name:sigName("gh_"+shift), sig:sigGet("gh",shift)},
@@ -9250,7 +9418,12 @@ let _ccCallTimer=null, _ccCallId=null, _ccCallNat=0, _ccCallFg=true, _ccCallWn=0
 /* APK: dering alarm bawaan HP (jalur ALARM, volume penuh + getar), baik aplikasi terbuka, di latar, maupun layar mati.
    Dulu alarm ini hanya dipakai kalau aplikasi sedang di latar saat dipanggil; kalau saat itu RADAR terbuka lalu layar dikunci, atau volume MEDIA HP kecil, driver tidak mendengar apa-apa. */
 function ccCallNative(c){
-  try{ if(!quietRole() && window.AndroidTLS && AndroidTLS.alarmStart){ AndroidTLS.alarmStart("🅿️ Giliran parkir — Stall "+ccLbl(c.stall), platFmt(c.plat)+": segera masuk ke stall "+ccLbl(c.stall)+". Buka RADAR lalu tekan OK."); _ccCallNat=Date.now(); return true; } }catch(e){}
+  try{ if(!quietRole() && window.AndroidTLS && AndroidTLS.alarmStart){
+    const ti="🅿️ Giliran parkir — Stall "+ccLbl(c.stall), bd=platFmt(c.plat)+": segera masuk ke stall "+ccLbl(c.stall)+". Buka RADAR lalu tekan OK.";
+    /* 9 Des: APK v73 → dering giliran memakai nada RADAR pilihanmu (berulang sampai OK), lewat jalur alarm (tetap bunyi walau HP senyap) */
+    if(typeof AndroidTLS.alarmStartTone==="function") sndWav(sndTone("giliran"), 0.9).then(b=>{ if(_ccCallId===c.id) AndroidTLS.alarmStartTone(ti, bd, b); }).catch(()=>{ if(_ccCallId===c.id) AndroidTLS.alarmStart(ti, bd); });
+    else AndroidTLS.alarmStart(ti, bd);
+    _ccCallNat=Date.now(); return true; } }catch(e){}
   return false;
 }
 /* Web (Chrome, tanpa APK): new Notification() tidak jalan di Chrome Android; notifikasi harus lewat service worker. Getar diulang selama halaman di latar. */
@@ -9276,14 +9449,16 @@ function ccCallShow(c, viewer){
   ccCallClose(); _ccCallId=c.id; try{ ccEvClose(); }catch(e){}   // perintah masuk stall menggantikan kabar lain yang masih terbuka
   const o=document.createElement("div"); o.id="ccCallOv";
   o.innerHTML=`<div class="box"><div style="font-size:13px;font-weight:800;color:#1a7f3c;letter-spacing:.08em;">🅿️ GILIRAN KAMU PARKIR</div><div class="big">STALL ${ccLbl(c.stall)}</div><div class="row" style="font-size:17px;margin-top:10px;"><b>${escH(c.plat)}</b></div><div class="row">Segera masuk ke stall ${ccLbl(c.stall)}.<br>Alarm berbunyi sampai OK ditekan.</div><button type="button" class="okbtn" onclick="ccCallOk('${escH(c.id)}')">✔ OK, saya menuju stall</button></div>`;
-  document.body.appendChild(o); o.dataset.sk="giliran"; vwHearBtn(o, '[onclick^="ccCallOk"]');
+  document.body.appendChild(o); o.dataset.sk="giliran"; vwHearBtn(o, '[onclick^="ccCallOk"]'); ttsOv(o, 1500);
   _ccCallFg=!appBg();
   /* Driver: APK selalu alarm native. Pengamat: alarm native hanya kalau aplikasinya di latar (seperti sebelumnya). */
   if(!((!viewer || !_ccCallFg) && ccCallNative(c))) soundEv('giliran');
   try{ navigator.vibrate && navigator.vibrate([600,200,600,200,600]); }catch(e){}
   if(!window.AndroidTLS && (document.hidden || viewer!==true)) setTimeout(()=>{ if(_ccCallId===c.id) ccCallWebNotify(c); }, 600);   // jeda: tunggu notifikasi lama selesai ditutup
   _ccCallTimer=setInterval(()=>{
-    if(!document.getElementById("ccCallOv")){ clearInterval(_ccCallTimer); _ccCallTimer=null; return; }
+    const _ov=document.getElementById("ccCallOv");
+    if(!_ov){ clearInterval(_ccCallTimer); _ccCallTimer=null; return; }
+    ttsOvRepeat(_ov, 15000, 8);   /* 9 Des: perintah dibacakan ulang tiap 15 detik (maks. 8x) sampai OK */
     const fg=!appBg(), back=fg && !_ccCallFg; _ccCallFg=fg;
     if(_ccCallNat){
       /* APK menghentikan dering saat aplikasi dibuka, dan alarm native berhenti sendiri setelah 5 menit: nyalakan lagi sampai OK ditekan */
@@ -9291,12 +9466,14 @@ function ccCallShow(c, viewer){
       return;
     }
     if(viewer && !fg && ccCallNative(c)) return;
+    if(ttsBusy()) return;   /* sirene web menunggu kalimat selesai dibacakan */
     soundEv('giliran');
     if(!window.AndroidTLS && document.hidden && Date.now()-_ccCallWn>15000) ccCallWebNotify(c);   // web di latar: getar + notifikasi diulang tiap 15 detik
   }, 2400);
 }
 const _ccCallSeenMe=seenSet("radar_callok", 100);   /* HP driver: panggilan yang sudah di-OK tidak muncul lagi walau tanda OK belum sampai ke server */
 function ccCallOk(id){
+  try{ ttsStop(); }catch(e){}
   ccCallClose(); if(isViewer()){ _vwCallSeen.add(id); return; }
   _ccCallSeenMe.add(id);
   try{ DB.set(d=>{ const a=ccCallsList(d).slice(); const x=a.find(y=>y&&y.id===id); if(x) x.ack=Date.now(); d.ccCalls=a; }); }catch(e){}
@@ -9461,10 +9638,12 @@ function ccEvShow(ev, d){
   const sk=ev.kind==="out"?"keluar":ev.kind==="abs"?"absen":"izinmasuk"; o.dataset.sk=sk; vwHearBtn(o, '[onclick^="ccEvOk"]');
   const txt=tx(".ttl")+" — "+tx(".big")+(ev.kind==="out"?". Alasan: "+tx(".why").replace(/^Alasan\s*/i,""):"")+(ev.where&&ev.where.queue?" — JANGAN MASUK KE STALL DULU, di dalam masih ada CC":"");
   soundEv(sk, txt); try{ navigator.vibrate && navigator.vibrate([400,150,400,150,400]); }catch(e){}
-  let n=(wait && ev.where.hold)?99:0; _ccEvTimer=setInterval(()=>{ if(!document.getElementById("ccEvOv") || ++n>6){ clearInterval(_ccEvTimer); _ccEvTimer=null; return; } soundEv(sk, txt); try{ navigator.vibrate && navigator.vibrate([400,150,400]); }catch(e){} }, 10000);
+  ttsOv(o, Math.max(1200, sndDurMs(sndTone(sk))+500));   /* 9 Des: isi pop up dibacakan sesudah nadanya selesai */
+  let n=(wait && ev.where.hold)?99:0; _ccEvTimer=setInterval(()=>{ const _o=document.getElementById("ccEvOv"); if(!_o || ++n>6){ clearInterval(_ccEvTimer); _ccEvTimer=null; return; } if(ttsBusy()) return; soundEv(sk, txt); try{ navigator.vibrate && navigator.vibrate([400,150,400]); }catch(e){} if(n%2===0 && (_o._ttsN||0)<3) setTimeout(()=>ttsOvSay(_o), Math.max(1200, sndDurMs(sndTone(sk))+500)); }, 10000);
   try{ if(!window.AndroidTLS && 'Notification' in window && Notification.permission==='granted') new Notification(tx(".ttl"), {body:txt}); }catch(e){}
 }
 function ccEvOk(){
+  try{ ttsStop(); }catch(e){}
   const id=_ccEvId; ccEvClose(); if(!id) return; ccEvSeenAdd(id);
   const m=/^out\|(\d+)\|(.+)$/.exec(id);
   if(m && !isViewer()){ try{ DB.set(d=>{ const x=(d.ccOutLog||[]).find(y=>y && y.ts===+m[1] && normPlat(y.plat)===m[2]); if(x && !x.ack){ x.ack=Date.now(); x.ackBy=(currentUser&&currentUser.name)||""; } }); }catch(e){} }
@@ -10032,14 +10211,16 @@ function handleDccpFile(evt, slot){
   rd.onload = e=>{
     try{
       const wb = XLSX.read(new Uint8Array(e.target.result), {type:"array"});
-      const ws = wb.Sheets["DCCP"] || wb.Sheets[wb.SheetNames[0]];
+      const dsN = wb.SheetNames.find(n=>/^\s*dscp\s*$/i.test(n));
+      const ws = wb.Sheets["DCCP"] || (dsN ? wb.Sheets[dsN] : null) || wb.Sheets[wb.SheetNames[0]];
       const grid = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
       const known = dccpKnownLp(DB.get());
       let R = dccpParse(grid, {known}), fmt = ((DB.get().dccpFmt)||{})[dccpFmtKey(R.sig)], fmtUsed=false;
       if(fmt && fmt.c){ const R2 = dccpParse(grid, {known, ov:fmt.c}); if(R2.rows.length){ R=R2; fmtUsed=true; } }   /* 27 Nov: format kolom yang pernah dibetulkan manual */
       const rows = R.rows;
       if(!rows.length){ msg.innerHTML = `<div class="msg err">Bagian "EAST KARAWANG PLANT OPERATION" tidak ditemukan / tidak ada truk.</div>`; return; }
-      dccpParsedPreview = {slot:slot||"", fileName:f.name, rows, shift:dccpDetectShift(grid, f.name), shiftFile:dccpDetectShift([], f.name), gapMin:dccpGapFrom(rows),
+      const src = dccpSrcDetect(!!wb.Sheets["DCCP"], !!dsN, f.name, rows);
+      dccpParsedPreview = {slot:slot||"", fileName:f.name, src, srcAuto:src, rows, shift:dccpDetectShift(grid, f.name), shiftFile:dccpDetectShift([], f.name), gapMin:dccpGapFrom(rows),
         grid, hr:R.hr, cols:R.cols, maxCol:R.maxCol, sig:R.sig, ov:fmtUsed?Object.assign({},fmt.c):{}, fmtUsed, known:[...known]};
       render();
     }catch(err){ msg.innerHTML = `<div class="msg err">Gagal membaca file: ${err.message}</div>`; }
@@ -10086,7 +10267,7 @@ function dccpShiftLabel(sh){ return sh==="night"?"NIGHT SHIFT (20:00–07:00)":s
              kalau tidak ada → judul LP/Transporter/Vendor; kalau tidak ada → kolom berhuruf di kiri plat (bukan kolom "No")
    • Baris KOORDINATOR / TOTAL / kosong dilewati. Kode driver/asisten (mis. KMD014-…) dipakai untuk cek silang LP.
    • Kalau tebakan salah, kolom bisa dipilih manual di pratinjau dan diingat untuk file dengan susunan judul yang sama (d.dccpFmt). */
-const DCCP_LP_DEF=["KMD","KMDI","TOP","PAM","PNJ","KPL","KPLM","ANG","ACT"];
+const DCCP_LP_DEF=["KMD","KMDI","TOP","PAM","PNJ","KPL","KPLM","ANG","ACT","HSP","INL"];   /* 9 Des: HSP & INL muncul di DSCP EKY */
 const DCCP_NOT_LP=/^(koordinator|koord\b|coordinator|korlap|sub\s*total|total|jumlah|grand\s*total)/i;
 function dccpIsPlat(v){ const t=String(v==null?"":v).trim().toUpperCase(); return /^[A-Z]{1,2}\s*-?\s*\d{1,4}\s*-?\s*[A-Z]{0,3}$/.test(t); }
 function dccpKnownLp(d){
@@ -10177,7 +10358,7 @@ function dccpPvWarnAll(pv){ const K=new Set(pv.known||DCCP_LP_DEF); return pv.ro
 function dccpPvSummary(pv, sh){
   const W=dccpPvWarnAll(pv), bad=W.filter(w=>w.length).length, out=[];
   if(bad) out.push(`${bad} dari ${pv.rows.length} truk bertanda merah — cek kolom & isinya sebelum disimpan.`);
-  try{ const prev=(((DB.get().dccpStore||{})[sh]||{}).rows||[]).length; if(prev>=4 && Math.abs(pv.rows.length-prev)/prev>0.5) out.push(`Jumlah truk ${pv.rows.length}, jauh beda dari DCCP ${sh==="day"?"Day":"Night"} sebelumnya (${prev} truk).`); }catch(e){}
+  try{ const src=pv.src==="DSCP"?"DSCP":"DCCP", prev=((((DB.get().dccpStore||{})[sh]||{}).rows)||[]).filter(r=>dccpSrcOf(r)===src).length; if(prev>=4 && Math.abs(pv.rows.length-prev)/prev>0.5) out.push(`Jumlah truk ${pv.rows.length}, jauh beda dari ${src} ${sh==="day"?"Day":"Night"} sebelumnya (${prev} truk).`); }catch(e){}
   return out;
 }
 function dccpColOpts(pv, key){
@@ -10215,6 +10396,70 @@ function dccpActivate(d, sh){
   d.swapLog = [];
   try{ ccQueueSort(d); }catch(e){}
 }
+/* ===== DCCP + DSCP DALAM SATU SHIFT (9 Des 2026, permintaan Khairul) =====
+   DSCP = jadwal Single/Double Carrier, formatnya sama dengan DCCP (bagian B. EAST KARAWANG PLANT OPERATION). Keduanya bisa jalan di shift yang sama,
+   jadi jadwal satu shift = gabungan baris DCCP + baris DSCP. Tiap baris diberi src ("DCCP"/"DSCP"; baris lama tanpa src = DCCP).
+   Upload DCCP hanya mengganti baris DCCP, upload DSCP hanya mengganti baris DSCP — file yang lain tetap. Plat yang ada di keduanya: baris file terbaru
+   yang dipakai. Baris file lain yang tanggalnya beda (jadwal kemarin) tidak ikut digabung. */
+function dccpSrcOf(r){ return r && r.src==="DSCP" ? "DSCP" : "DCCP"; }
+function dccpSrcDetect(hasDccpSheet, hasDscpSheet, fileName, rows){
+  if(hasDccpSheet) return "DCCP";
+  if(hasDscpSheet || /dscp/i.test(String(fileName||""))) return "DSCP";
+  const n=(rows||[]).length, small=(rows||[]).filter(r=>armadaFromModel(r.model)!=="CC").length;
+  return (n && small*2>n) ? "DSCP" : "DCCP";
+}
+function dccpSetSrc(v){ const pv=dccpParsedPreview; if(!pv) return; pv.src=(v==="DSCP")?"DSCP":"DCCP"; render(); }
+function dccpBaseOf(d, sh){
+  const act=((d.dccpMeta||{}).shift||"");
+  if(act===sh && (d.dccpSchedule||[]).length) return {rows:d.dccpSchedule, meta:d.dccpMeta||{}, live:true};
+  const st=(d.dccpStore||{})[sh]; return {rows:(st&&st.rows)||[], meta:(st&&st.meta)||{}, live:false};
+}
+function dccpFilesOf(meta, rows){
+  if(meta && meta.files && typeof meta.files==="object") return meta.files;
+  if(rows && rows.length && meta && meta.fileName) return {DCCP:{name:meta.fileName, at:+meta.uploadedAt||0, by:meta.uploadedBy||"", dateTs:meta.dateTs||null, n:rows.length}};   /* jadwal lama: semuanya DCCP */
+  return {};
+}
+function dccpMergePlan(d, sh, pv){
+  const src=pv.src==="DSCP"?"DSCP":"DCCP", oth=src==="DSCP"?"DCCP":"DSCP";
+  const B=dccpBaseOf(d, sh), files=dccpFilesOf(B.meta, B.rows), of=files[oth]||null;
+  let keep=(B.rows||[]).filter(r=>r && dccpSrcOf(r)===oth), why="";
+  if(keep.length){
+    const nd=dccpFileDate(pv.fileName), od=of ? (of.dateTs||dccpFileDate(of.name)) : null, at=of ? +of.at||0 : +B.meta.uploadedAt||0;
+    if(nd && od){ if(new Date(nd).toDateString()!==new Date(od).toDateString()) why="tanggalnya beda ("+new Date(od).toLocaleDateString('id-ID',{day:'numeric',month:'short'})+")"; }
+    else if(at && Date.now()-at>20*3600000) why="diunggah lebih dari 20 jam lalu";
+  }
+  const drop = why ? {n:keep.length, name:(of&&of.name)||"", why} : null;
+  if(why) keep=[];
+  const newK=new Set((pv.rows||[]).map(r=>normPlat(r.police)).filter(Boolean));
+  const dup=keep.filter(r=>newK.has(normPlat(r.police))).map(r=>platFmt(r.police));
+  keep=keep.filter(r=>!newK.has(normPlat(r.police)));
+  return {src, oth, keep, drop, dup, other:keep.length?of:null, total:keep.length+(pv.rows||[]).length, files};
+}
+function dccpMergeHtml(pv, sh){
+  let P; try{ P=dccpMergePlan(DB.get(), sh, pv); }catch(e){ return ""; }
+  const sw=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px;font-size:12px;"><span style="color:var(--text-dim);">Jenis file:</span>
+    <button type="button" class="linechip ${P.src==="DCCP"?"on":""}" style="padding:4px 10px;font-size:12px;" onclick="dccpSetSrc('DCCP')">DCCP (Car Carrier)</button>
+    <button type="button" class="linechip ${P.src==="DSCP"?"on":""}" style="padding:4px 10px;font-size:12px;" onclick="dccpSetSrc('DSCP')">DSCP (Single / Double Carrier)</button>
+    ${pv.srcAuto && pv.srcAuto!==P.src?`<span style="color:#B45309;font-weight:700;">diubah manual</span>`:""}</div>`;
+  const L=[];
+  if(P.keep.length) L.push(`🔗 <b>Digabung</b> dengan ${P.oth} yang sudah ada${P.other&&P.other.name?` (${escH(P.other.name)})`:""}: ${P.keep.length} truk ${P.oth} tetap + ${pv.rows.length} truk ${P.src} ini = <b>${P.total} truk</b>.`);
+  else if(P.drop) L.push(`${P.oth} lama${P.drop.name?` (${escH(P.drop.name)})`:""} <b>tidak ikut digabung</b> karena ${P.drop.why}. Upload ${P.oth} untuk shift ini kalau ada.`);
+  else L.push(`Belum ada ${P.oth} di shift ini. Kalau nanti ${P.oth} diupload, otomatis digabung (tidak saling menimpa).`);
+  if(P.dup.length) L.push(`⚠ Plat ada di DCCP dan DSCP: <b>${P.dup.map(escH).join(", ")}</b> — yang dipakai baris dari file ini.`);
+  return sw+`<div class="msg ${P.dup.length?"err":"info"}" style="margin-bottom:8px;font-size:12px;">${L.join("<br>")}</div>`;
+}
+function dccpDropSrc(sh, src){
+  if(!(currentUser&&["delivery","admin"].includes(currentUser.role))) return;
+  if(!confirm("Hapus semua baris "+src+" dari jadwal "+dccpShiftLabel(sh)+"?\n\nBaris "+(src==="DSCP"?"DCCP":"DSCP")+" tetap.")) return;
+  DB.set(d=>{
+    const B=dccpBaseOf(d, sh); const rows=(B.rows||[]).filter(r=>r && dccpSrcOf(r)!==src);
+    const meta=Object.assign({}, B.meta||{}), files=Object.assign({}, dccpFilesOf(B.meta, B.rows)); delete files[src];
+    meta.files=files; meta.fileName=["DCCP","DSCP"].filter(k=>files[k]).map(k=>files[k].name).join(" + ");
+    if(B.live){ d.dccpSchedule=rows; d.dccpMeta=meta; try{ ccQueueSort(d); }catch(e){} }
+    d.dccpStore=d.dccpStore||{}; d.dccpStore[sh]={rows:cloneJ(rows), meta:cloneJ(meta)};
+  });
+  render();
+}
 function saveDccpSchedule(){
   if(!dccpParsedPreview) return;
   const p = dccpParsedPreview, sh = p.slot || p.shift || dccpShiftNow();
@@ -10224,11 +10469,19 @@ function saveDccpSchedule(){
     if(saveFmt){ d.dccpFmt=(d.dccpFmt&&typeof d.dccpFmt==="object")?d.dccpFmt:{}; d.dccpFmt[dccpFmtKey(p.sig)]={c:Object.assign({},p.ov), ts:Date.now(), by:(currentUser&&currentUser.name)||"", f:String(p.fileName||"").slice(0,80)};
       const ks=Object.keys(d.dccpFmt).sort((a,b)=>(d.dccpFmt[b].ts||0)-(d.dccpFmt[a].ts||0)); ks.slice(30).forEach(k=>delete d.dccpFmt[k]); }   /* format kolom diingat (maks. 30) */
     d.dccpStore = d.dccpStore||{};
-    const meta = {fileName:p.fileName, uploadedAt:Date.now(), uploadedBy:(currentUser&&currentUser.name)||"", shift:sh, dateTs:dccpFileDate(p.fileName)||null, gapMin:p.gapMin||52};
+    const P = dccpMergePlan(d, sh, p), now = Date.now(), by = (currentUser&&currentUser.name)||"";
+    const files = {}; if(P.keep.length && P.other) files[P.oth]=Object.assign({}, P.other, {n:P.keep.length});
+    files[P.src] = {name:p.fileName, at:now, by, dateTs:dccpFileDate(p.fileName)||null, n:p.rows.length};
+    const newRows = p.rows.map(r=>Object.assign({}, r, {src:P.src}));
+    const merged = P.src==="DCCP" ? newRows.concat(P.keep) : P.keep.concat(newRows);   /* urutan: DCCP dulu, lalu DSCP */
+    const keepGap = P.src==="DSCP" && P.keep.length && P.other;   /* jarak rit umum diambil dari DCCP (CC biasa) kalau ada */
+    const meta = {fileName:["DCCP","DSCP"].filter(k=>files[k]).map(k=>files[k].name).join(" + "), files, uploadedAt:now, uploadedBy:by, shift:sh,
+      dateTs:files[P.src].dateTs || (files[P.oth]&&files[P.oth].dateTs) || null,
+      gapMin:(keepGap && dccpBaseOf(d, sh).meta.gapMin) || p.gapMin || 52};
     const act = (d.dccpMeta&&d.dccpMeta.shift)||"", old = d.dccpMeta||{};
     /* 27 Nov: upload ulang jadwal yang sedang aktif → status "Jalankan sekarang", nomor urut & riwayat ganti tetap (dulu hilang → dikembalikan otomatis ke shift lain) */
     if(act===sh) ["playTs","playBy","swIdx","swLog","autoTs","autoFrom","autoBy"].forEach(k=>{ if(old[k]!=null) meta[k]=cloneJ(old[k]); });
-    d.dccpStore[sh] = {rows:p.rows, meta};
+    d.dccpStore[sh] = {rows:merged, meta};
     const otherPlayed = act && act!==sh && (d.dccpSchedule||[]).length && dccpPlayedLive(old);   /* shift lain sedang dijalankan manual: jangan diambil alih */
     if(act===sh || !(d.dccpSchedule||[]).length || (sh===dccpShiftNow() && !otherPlayed)){ dccpActivate(d, sh); if(act!==sh) dccpSwNote(d, act, sh, "upload"); }
   });
@@ -10734,7 +10987,7 @@ function dccpEditForm(data){
       <label>Plat CC<input id="dfPolice" value="${r.police}" placeholder="B 1234 ABC" ${idx!==-1?'readonly style="background:#F1F3F6;color:#555;"':""}>${idx!==-1?'<span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Ganti plat lewat 🔁 CC Pengganti</span>':""}</label>
       <label>LP<input id="dfLP" list="dfLPlist" value="${r.lp}"><datalist id="dfLPlist">${lpOpts}</datalist></label>
       <label>Model<input id="dfModel" value="${r.model||""}"></label>
-      ${(canKeluarkanCC()&&!isViewer())?(()=>{ const m=((DB.get().armada||{})[normPlat(r.police)]||{}).t||""; return `<label>Jenis armada<select id="dfArmada"><option value="" ${!m?"selected":""}>Ikuti DCCP (kolom CC Model)</option><option value="CC" ${m==="CC"?"selected":""}>Car Carrier (maks. 6 unit)</option><option value="SC" ${m==="SC"?"selected":""}>Single Carrier (1 unit)</option><option value="TOW" ${m==="TOW"?"selected":""}>Towing (1 unit)</option></select><span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Disimpan per plat, berlaku juga di jadwal berikutnya.</span></label>`; })():""}
+      ${(canKeluarkanCC()&&!isViewer())?(()=>{ const m=((DB.get().armada||{})[normPlat(r.police)]||{}).t||""; return `<label>Jenis armada<select id="dfArmada"><option value="" ${!m?"selected":""}>Ikuti DCCP / DSCP (kolom CC Model)</option><option value="CC" ${m==="CC"?"selected":""}>Car Carrier (maks. 6 unit)</option><option value="SC" ${m==="SC"?"selected":""}>Single Carrier (1 unit)</option><option value="TOW" ${m==="TOW"?"selected":""}>Towing (1 unit)</option><option value="DC" ${m==="DC"?"selected":""}>Double Carrier (2 unit)</option><option value="TC" ${m==="TC"?"selected":""}>Triple Carrier (3 unit)</option></select><span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Disimpan per plat, berlaku juga di jadwal berikutnya.</span></label>`; })():""}
       <label>Nama Driver<input id="dfDriver" value="${r.driver||""}"></label>
       ${canSetDrvCode()?`<label>Kode Driver (untuk TLS)<input id="dfDrvCode" value="${r.drvCode||""}" placeholder="KMDCCDRV302" style="text-transform:uppercase;"></label>`:""}
       <label>Jadwal (jam)<input id="dfTime" type="time" value="${r.schedTime||""}"></label>
@@ -10766,25 +11019,33 @@ function ccTripChipsHtml(r, data){
 /* Urutan tampilan jadwal: menurut jam ritase pertama (batch jam yang sama berkelompok), bukan per LP. Jam sama: urutan file asli. */
 function dccpFirstTs(r){ const t=dccpTripList(r); return t.length?ccTimeToTs(t[0],0):9e15; }
 function dccpSortedIdx(rows){ return rows.map((r,i)=>[r,i]).sort((a,b)=>(dccpFirstTs(a[0])-dccpFirstTs(b[0])) || (a[1]-b[1])); }
+function dccpFilesHtml(sh, info){
+  const rows = info.rows||[], F = dccpFilesOf(info.m, rows), can = currentUser&&["delivery","admin"].includes(currentUser.role);
+  const ks = ["DCCP","DSCP"].filter(k=>F[k]);
+  if(!ks.length) return escH(info.m.fileName||"-");
+  return ks.map(k=>{ const f=F[k], n=rows.filter(r=>dccpSrcOf(r)===k).length;
+    return `<div style="margin:2px 0;"><span class="srctag ${k==="DSCP"?"ds":""}">${k}</span> ${escH(f.name||"-")} · ${n} truk${f.at?" · "+new Date(+f.at).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+" oleh "+escH(f.by||"-"):""}${(can && ks.length>1)?` <button type="button" class="btn btn-sm" style="padding:1px 7px;font-size:11px;" onclick="dccpDropSrc('${sh}','${k}')">🗑 ${k}</button>`:""}</div>`; }).join("");
+}
 function dccpUpCard(sh, data, pv, meta){
   const st = (data.dccpStore||{})[sh];
   const isAct = ((meta||{}).shift||"")===sh && (data.dccpSchedule||[]).length>0;
-  const info = isAct ? {m:meta, n:(data.dccpSchedule||[]).length} : (st&&st.rows&&st.rows.length ? {m:st.meta||{}, n:st.rows.length} : null);
+  const info = isAct ? {m:meta, n:(data.dccpSchedule||[]).length, rows:data.dccpSchedule||[]} : (st&&st.rows&&st.rows.length ? {m:st.meta||{}, n:st.rows.length, rows:st.rows} : null);
   const mine = pv && pv.slot===sh;
   const canAct = currentUser&&["delivery","admin","koordinator"].includes(currentUser.role);
   const col = sh==="day" ? "#E8A317" : "#2F4E8F";
   return `<div style="border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:12px;margin-bottom:10px;background:var(--panel);">
-    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><b>${sh==="day"?"☀️ Upload DCCP Day (07:00–20:00)":"🌙 Upload DCCP Night (20:00–07:00)"}</b>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><b>${sh==="day"?"☀️ Upload DCCP / DSCP Day (07:00–20:00)":"🌙 Upload DCCP / DSCP Night (20:00–07:00)"}</b>
       ${isAct?`<span style="background:#1E9E5A;color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;">AKTIF SEKARANG</span>`:(info?`<span style="background:#E8833A;color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;">⏳ MENUNGGU SHIFT</span>`:`<span style="font-size:11px;color:var(--text-dim);">belum ada file</span>`)}</div>
-    ${info?`<div style="font-size:12px;color:var(--text-dim);margin:6px 0;">${info.m.fileName||"-"} · ${info.n} truk${info.m.uploadedAt?" · diunggah "+new Date(info.m.uploadedAt).toLocaleString('id-ID')+" oleh "+(info.m.uploadedBy||"-"):""}${(isAct && info.m.autoTs)?` · 🔄 aktif otomatis ${new Date(+info.m.autoTs).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} (jam server) dari HP ${xlEsc(info.m.autoBy||"-")}`:""}${(canAct && (!isAct || !dccpCurrentOk(data)))?` <button class="btn btn-sm" onclick="dccpActivateNow('${sh}')">▶ Jalankan sekarang</button>`:""}${(isAct && dccpPlayedLive(meta))?`<div style="margin-top:4px;color:#17803d;font-weight:700;">▶ Dijalankan ${new Date(+meta.playTs).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${meta.playBy?" oleh "+escH(meta.playBy):""}</div>`:""}</div>`:""}
+    ${info?`<div style="font-size:12px;color:var(--text-dim);margin:6px 0;">${dccpFilesHtml(sh, info)} · total <b>${info.n} truk</b>${(isAct && info.m.autoTs)?` · 🔄 aktif otomatis ${new Date(+info.m.autoTs).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} (jam server) dari HP ${xlEsc(info.m.autoBy||"-")}`:""}${(canAct && (!isAct || !dccpCurrentOk(data)))?` <button class="btn btn-sm" onclick="dccpActivateNow('${sh}')">▶ Jalankan sekarang</button>`:""}${(isAct && dccpPlayedLive(meta))?`<div style="margin-top:4px;color:#17803d;font-weight:700;">▶ Dijalankan ${new Date(+meta.playTs).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${meta.playBy?" oleh "+escH(meta.playBy):""}</div>`:""}</div>`:""}
     <input type="file" accept=".xlsx,.xls" onchange="handleDccpFile(event,'${sh}')">
     <div id="dccpMsg_${sh}" style="margin-top:8px;"></div>
-    ${mine?`<h4 style="margin:12px 0 6px;">Pratinjau — ${pv.fileName} (${pv.rows.length} truk)</h4>
+    ${mine?`<h4 style="margin:12px 0 6px;">Pratinjau ${pv.src==="DSCP"?"DSCP":"DCCP"} — ${escH(pv.fileName)} (${pv.rows.length} truk)</h4>
       <div class="msg ${(pv.shift&&pv.shift!==sh)?"err":"info"}" style="margin-bottom:8px;"><b>Akan disimpan sebagai: ${dccpShiftLabel(sh)}</b>${(pv.shift&&pv.shift!==sh)?`<br><span style="font-size:12px;">⚠ Isi/nama file terbaca <b>${dccpShiftLabel(pv.shift)}</b>, tapi kamu upload di kotak ${sh==="day"?"Day":"Night"}. Pastikan file yang benar.</span>`:""}</div>
+      ${dccpMergeHtml(pv, sh)}
       ${dccpColsHtml(pv)}
       ${(()=>{ const S=dccpPvSummary(pv, sh); return S.length?`<div class="msg err" style="margin-bottom:8px;font-size:12px;">⚠ ${S.join("<br>⚠ ")}</div>`:`<div class="msg ok" style="margin-bottom:8px;font-size:12px;">✔ Semua truk terbaca lengkap (LP, plat, driver, jam rit).</div>`; })()}
       ${dccpPreviewTbl(pv.rows, pv)}
-      <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn" onclick="saveDccpSchedule()">✔ Simpan Jadwal ${sh==="day"?"Day":"Night"}</button><button class="btn btn-sm" onclick="clearDccpPreview()">Batal</button></div>`:""}
+      <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn" onclick="saveDccpSchedule()">✔ Simpan ${pv.src==="DSCP"?"DSCP":"DCCP"} ${sh==="day"?"Day":"Night"}</button><button class="btn btn-sm" onclick="clearDccpPreview()">Batal</button></div>`:""}
   </div>`;
 }
 /* 27 Nov: riwayat ganti jadwal Day/Night — siapa (HP/akun), kapan (jam server), cara (otomatis / ▶ Jalankan / upload), dan selisih jam HP-nya */
@@ -10810,17 +11071,17 @@ function renderDccpUpload(){
       ${dccpSortedIdx(rows).map(([r,ri])=>{
         const a = withActual ? findActualArrival(r.police,data) : null;
         if(withActual && !lpMine(r.lp)) return "";
-        return `<tr${csRowPaused(data, r.police)?` style="background:#FAF7FF;"`:""}><td>${r.lp}</td><td><b>${platFmt(r.police)}</b>${csPausedBadge(data, r.police)}${(withActual&&currentUser&&currentUser.role==="koordinator")?`<div><button class="btn btn-sm" style="margin-top:4px;" onclick="dccpOpenEdit(${ri})">✏️ Edit</button></div>`:""}${(withActual&&currentUser&&["koordinator","delivery","admin"].includes(currentUser.role))?`<div><button class="btn btn-sm" style="margin-top:4px;background:#fff4d6;color:#8a5a00;border:1px solid #e7c76a;" onclick="dccpAddRit(${ri})">➕ +1 Rit</button>${(r.addRit>0)?` <button class="btn btn-sm" style="margin-top:4px;background:#fdecec;color:#b02a2a;border:1px solid #e9a3a3;" onclick="dccpSubRit(${ri})">➖ Hapus rit tambahan</button>`:""}</div>`:""}${r.extra?` <span style="background:#E60012;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">SPOT</span>`:""}${r.pengganti?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">PENGGANTI</span>`:""}${r.gantiDari?`<div style="font-size:10px;color:var(--text-dim);">mengganti ${r.gantiDari}</div>`:""}${(r.gantiLog||[]).map(g=>`<div style="font-size:10px;color:#C9661A;">rit ${g.trips.join(", ")} diganti → ${g.to}</div>`).join("")}${(r.origPolice&&!r.tukar)?`<div style="font-size:10px;color:var(--text-dim);">ganti dari ${r.origPolice}</div>`:""}${r.tukar?`<div style="font-size:10px;color:#2F6FB5;">⇄ tukar dgn ${r.tukar}</div>`:""}${dccpNoteTxt(r)?`<div style="font-size:10px;color:var(--text-dim);">${dccpNoteTxt(r)}</div>`:""}</td><td>${r.model}</td><td>${r.driver}</td><td>${withActual ? ccTripChipsHtml(r,data) : (r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-"))}${(!withActual && r.planTrip && r.trips && r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${r.dest||"-"}</td>
+        return `<tr${csRowPaused(data, r.police)?` style="background:#FAF7FF;"`:""}><td>${r.lp}</td><td><b>${platFmt(r.police)}</b>${csPausedBadge(data, r.police)}${(withActual&&currentUser&&currentUser.role==="koordinator")?`<div><button class="btn btn-sm" style="margin-top:4px;" onclick="dccpOpenEdit(${ri})">✏️ Edit</button></div>`:""}${(withActual&&currentUser&&["koordinator","delivery","admin"].includes(currentUser.role))?`<div><button class="btn btn-sm" style="margin-top:4px;background:#fff4d6;color:#8a5a00;border:1px solid #e7c76a;" onclick="dccpAddRit(${ri})">➕ +1 Rit</button>${(r.addRit>0)?` <button class="btn btn-sm" style="margin-top:4px;background:#fdecec;color:#b02a2a;border:1px solid #e9a3a3;" onclick="dccpSubRit(${ri})">➖ Hapus rit tambahan</button>`:""}</div>`:""}${r.extra?` <span style="background:#E60012;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">SPOT</span>`:""}${r.pengganti?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">PENGGANTI</span>`:""}${r.gantiDari?`<div style="font-size:10px;color:var(--text-dim);">mengganti ${r.gantiDari}</div>`:""}${(r.gantiLog||[]).map(g=>`<div style="font-size:10px;color:#C9661A;">rit ${g.trips.join(", ")} diganti → ${g.to}</div>`).join("")}${(r.origPolice&&!r.tukar)?`<div style="font-size:10px;color:var(--text-dim);">ganti dari ${r.origPolice}</div>`:""}${r.tukar?`<div style="font-size:10px;color:#2F6FB5;">⇄ tukar dgn ${r.tukar}</div>`:""}${dccpNoteTxt(r)?`<div style="font-size:10px;color:var(--text-dim);">${dccpNoteTxt(r)}</div>`:""}</td><td>${r.model}${r.src==="DSCP"?` <span class="srctag ds">DSCP</span>`:""}</td><td>${r.driver}</td><td>${withActual ? ccTripChipsHtml(r,data) : (r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-"))}${(!withActual && r.planTrip && r.trips && r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${r.dest||"-"}</td>
         ${withActual?`<td>${a?new Date(a.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+(a.stall?` (Stall ${ccLbl(a.stall)})`:" (antri)")+" "+dccpDelayBadge(r.trips&&r.trips.length?r.trips:r.schedTime,a):"<span style='color:var(--text-dim)'>belum</span>"}</td><td style="white-space:nowrap;"><button class="btn btn-sm" onclick="dccpOpenEdit(${ri})">✏️</button> <button class="btn btn-sm" onclick="dccpGantiOpen(${ri})">🔁 Ganti</button> ${canTukarJam()?`<button class="btn btn-sm" onclick="tukarOpen(${ri})">🔄 Tukar Jam</button>`:""} ${canKeluarkanCC()?`<button class="btn btn-sm" onclick="earlyOne('${xlEsc(r.police)}',true)">🔓 Izin masuk awal</button>`:""} <button class="btn-danger btn btn-sm" onclick="dccpDelete(${ri})">🗑</button></td>`:""}</tr>`;
       }).join("")}
     </table></div>`;
   return `
     ${dccpEditIdx!==null ? dccpEditForm(data) : ""}
     ${swapLogHtml(data)}
-    ${(currentUser&&currentUser.role==="koordinator")?`<div class="card" style="border-left:5px solid #2F6FB5;"><h3 style="margin:0 0 4px;">📋 Jadwal DCCP hari ini</h3><div style="font-size:13px;color:var(--text-dim);">${myKoordLP()?`Menampilkan CC <b>LP ${myKoordLP()}</b>. `:''}Koordinator boleh <b>mengubah</b> plat, driver, atau jam bila CC diganti tidak sesuai jadwal (tombol ✏️), dan menambah <b>Spot Order</b>. Koordinator juga boleh <b>mengunggah file DCCP baru</b> (menimpa jadwal semua LP dan membersihkan log tukar).</div></div>`:""}
+    ${(currentUser&&currentUser.role==="koordinator")?`<div class="card" style="border-left:5px solid #2F6FB5;"><h3 style="margin:0 0 4px;">📋 Jadwal DCCP hari ini</h3><div style="font-size:13px;color:var(--text-dim);">${myKoordLP()?`Menampilkan CC <b>LP ${myKoordLP()}</b>. `:''}Koordinator boleh <b>mengubah</b> plat, driver, atau jam bila CC diganti tidak sesuai jadwal (tombol ✏️), dan menambah <b>Spot Order</b>. Koordinator juga boleh <b>mengunggah file DCCP / DSCP baru</b> (DCCP baru menimpa baris DCCP semua LP, DSCP baru menimpa baris DSCP; log tukar dibersihkan).</div></div>`:""}
     <div class="card">
-      <h3>📋 Upload Jadwal DCCP</h3>
-      <p style="font-size:13px;color:var(--text-dim);margin:6px 0 12px;">Upload <b>Day</b> dan <b>Night</b> terpisah, jadi tidak saling menimpa. Hanya bagian <b>B. EAST KARAWANG PLANT OPERATION</b> yang dibaca. Jadwal shift berikutnya otomatis aktif saat shift mulai (Day 07:00 · Night 20:00).</p>
+      <h3>📋 Upload Jadwal DCCP / DSCP</h3>
+      <p style="font-size:13px;color:var(--text-dim);margin:6px 0 12px;">Upload <b>Day</b> dan <b>Night</b> terpisah, jadi tidak saling menimpa. <b>DCCP</b> (Car Carrier) dan <b>DSCP</b> (Single / Double Carrier) di shift yang sama <b>digabung</b>: upload DSCP tidak menghapus DCCP, dan sebaliknya. Hanya bagian <b>B. EAST KARAWANG PLANT OPERATION</b> yang dibaca. Jadwal shift berikutnya otomatis aktif saat shift mulai (Day 07:00 · Night 20:00).</p>
       ${["day","night"].map(sh=>dccpUpCard(sh,data,pv,meta)).join("")}
       ${dccpSwLogHtml(meta)}
     </div>
@@ -14199,6 +14460,14 @@ function uiCssExtra(){
   .urep-l{min-width:0;flex:1;} .urep-l b{word-break:break-all;} .urep-r{text-align:right;flex:none;max-width:42%;}
   .urep-dim{font-size:11px;color:var(--text-dim);margin-top:2px;} .urep-st{font-weight:800;font-size:12px;white-space:nowrap;}
   .urep-st.ok{color:#047857;} .urep-st.no{color:#BE123C;}
+  .urn{border-left:5px solid #F59E0B;} .urn>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;}
+  .urn>summary::-webkit-details-marker{display:none;} .urn[open]>summary{margin-bottom:8px;}
+  .urn-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#FEF3C7,#FDE68A);flex:none;}
+  .urn-t{flex:1;min-width:0;} .urn-t b{display:flex;align-items:center;gap:8px;font-size:15px;}
+  .urn-t b i{font-style:normal;background:#B45309;color:#fff;border-radius:999px;padding:1px 9px;font-size:13px;}
+  .urn-t small{display:block;color:var(--text-dim);font-size:12px;margin-top:2px;}
+  .urn-chev{color:var(--text-dim);transition:transform .2s;} .urn[open] .urn-chev{transform:rotate(180deg);}
+  .urn-note{font-size:12px;color:var(--text-dim);margin-bottom:2px;}
   .dl-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);} .dl-row:first-of-type{border-top:0;}
   .dl-ico{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,#EEF2FF,#FCE7F3);}
   .dl-tx{flex:1;min-width:0;} .dl-tx b{display:block;font-size:14px;} .dl-tx span{font-size:12px;color:var(--text-dim);}
@@ -14240,6 +14509,27 @@ function urepRange(per){ const t0=prodDayStart(); if(per==="today") return [t0, 
 function urepPerLbl(per){ return per==="today"?"Hari ini":per==="7"?"7 hari":"30 hari"; }
 function urepDur(a,b){ const m=Math.max(0,Math.round((b-a)/60000)); return m<60?m+" mnt":(m<48*60?(Math.round(m/6)/10).toString().replace(".",",")+" jam":Math.round(m/1440)+" hari"); }
 function urepFrom(x){ return x.from==="luar"?("Parkir luar"+(x.slot&&!/^OFF-/.test(x.slot)?" · "+x.slot:"")):(x.slot?"Stall "+x.slot:"-"); }
+/* 9 Des (Khairul): "biar mudah lihat bahwa ada unit yang sedang di-repair" — kartu ringkas di halaman Delivery & Scan Unit:
+   unit yang dihapus dari stall dengan alasan 🔧 Repair dan No. Rangka-nya BELUM diinput lagi. Bawaan tertutup (1 baris ringkasan),
+   ketuk untuk melihat daftar. Hilang sendiri saat No. Rangka yang sama diinput lagi oleh dispatcher. */
+let _urnOpen=null;
+function urepNowHtml(data){
+  let L=[]; try{ L=urepList(data).filter(x=>x && !x.back); }catch(e){ return ""; }
+  if(!L.length) return "";
+  const now=Date.now(), old=L.reduce((m,x)=>Math.min(m,+x.ts||now),now), nB=L.filter(x=>x.batam).length;
+  const M={}; L.forEach(x=>{ const m=String(x.model||"-").trim().toUpperCase()||"-"; M[m]=(M[m]||0)+1; });
+  const ms=Object.entries(M).sort((a,b)=>b[1]-a[1]).map(([m,n])=>m.charAt(0)+m.slice(1).toLowerCase()+" "+n).join(" · ");
+  const canRep=!!(currentUser && (TABS_BY_ROLE[currentUser.role]||[]).some(t=>t.key==="ekyrep"));
+  return `<details class="card urn" ${_urnOpen?"open":""} ontoggle="if(event.isTrusted)_urnOpen=this.open">
+    <summary><span class="urn-ic">🔧</span><span class="urn-t"><b>Unit sedang repair <i>${L.length}</i></b><small>${escH(ms)}${nB?` · ${nB} Batam`:""} · terlama ${urepDur(old,now)}</small></span><span class="urn-chev">▾</span></summary>
+    <div class="urn-note">Dihapus dari stall dengan alasan 🔧 Repair dan No. Rangka-nya belum diinput lagi. Otomatis hilang dari daftar ini saat dispatcher menginput No. Rangka yang sama.</div>
+    ${L.slice(0,30).map(x=>`<div class="urep-row"><div class="urep-l"><b class="mono">${escH(x.frame)}</b> <span class="urep-dim">${escH(x.model||"")}${x.batam?" · Batam":""}</span>
+      <div class="urep-dim">keluar ${xlTime(x.ts)} · ${escH(urepFrom(x))}${x.by?" · "+escH(x.by):""}</div></div>
+      <div class="urep-r"><span class="urep-st no">⏳ ${urepDur(x.ts,now)}</span></div></div>`).join("")}
+    ${L.length>30?`<div class="urep-dim" style="margin-top:6px;">Tampil 30 terbaru dari ${L.length}.</div>`:""}
+    ${canRep?`<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="ekyRepTab='repair';_urepPer='30';switchTab('ekyrep')">📊 Rekap &amp; Excel: Laporan EKY → Unit Repair</button>`:""}
+  </details>`;
+}
 function urepCardHtml(data){
   const all=urepList(data), [a,b]=urepRange(_urepPer), L=all.filter(x=>x.ts>=a && x.ts<b), back=L.filter(x=>x.back).length, open=L.length-back;
   const openAll=all.filter(x=>!x.back).length, sh=x=>wibShiftAt(x.ts)==="day"?"Day":"Night";
@@ -19272,7 +19562,7 @@ function ccBayRowHtml(data){
     if(!isOpen && !occ){
       html += `<div class="ccbay closed" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status" style="color:var(--text-dim);">${isEmergency?"TUTUP":"MATI"}</div></div>`;
     }else if(occ){
-      html += `<div class="ccbay filled" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${ccIsSC(data,occ.plat)?`<div class="lp" style="color:#5B3FA8;font-weight:800;">${armadaOf(data,occ.plat)==="TOW"?"TOWING":"SINGLE"} · 1 unit</div>`:""}</div>`;
+      html += `<div class="ccbay filled" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)}</div>`;
     }else{
       html += `<div class="ccbay empty" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div></div>`;
     }
@@ -23237,8 +23527,15 @@ setInterval(()=>{ try{
 /* =====================================================================================================
    DELIVERY: MUAT UNIT BATAM (scan surat jalan kertas → pilih CC T-BTM dari DCCP → masuk manifest)
 ===================================================================================================== */
-let _btm=null;   /* {sk, fr:Set, step, pick:-1, drv:"", plat:""} */
+let _btm=null;   /* {sk, fr:Set, step, pick:-1, drv:"", plat:"", pdf:{name,b64,r}|null, pdfMsg:""} */
 function btmUnits(d){ return Object.entries(d.units||{}).filter(([k,u])=>u && u.frame && u.batam && !u.ilsId); }
+/* 9 Des (Khairul): selain scan QR, Delivery bisa UNGGAH PDF surat jalan Batam seperti reguler. PDF dibaca (No. SJKB, No. Rangka, Nopol,
+   Driver) → unit tercentang otomatis, CC terpilih, tinggal Simpan. PDF ikut tersimpan di ILS Batam itu, jadi manifest & layar Security
+   mendapat model, warna dan urutan unit dari PDF. Unit yang tertulis di surat jalan tapi di RADAR tercatat reguler tetap bisa dimuat
+   (diberi tanda ⚠), karena surat jalan yang menentukan tujuannya. */
+function btmSel(d, B){ B=B||_btm; const fr=B?B.fr:new Set();
+  const pf=(B && B.pf) || new Set();
+  return Object.entries(d.units||{}).filter(([k,u])=>{ if(!u || !u.frame || u.ilsId) return false; const F=String(u.frame).toUpperCase(); return u.batam || fr.has(F) || pf.has(F); }); }
 function btmCcList(d){
   const rows=(d.dccpSchedule||[]).filter(r=>r && r.police);
   let L=rows.filter(r=>/BTM|BATAM|PTB|PATIMBAN/i.test(String(r.dest||"")));
@@ -23248,23 +23545,26 @@ function btmCcList(d){
 }
 function btmOpen(){
   if(!canKeluarkanCC() || isViewer()){ alert("Hanya Delivery / Admin."); return; }
-  _btm={sk:"", fr:new Set(), step:1, pick:-1, drv:"", plat:""}; btmShow();
+  _btm={sk:"", fr:new Set(), step:1, pick:-1, drv:"", plat:"", pdf:null, pdfMsg:""}; btmShow();
 }
 function btmClose(){ secCamStop(); _btm=null; closeModal(); render(); }
 function btmShow(){
   secCss(); const d=DB.get(), B=_btm; if(!B) return;
-  const U=btmUnits(d);
+  const U=btmSel(d,B);
+  const pdfBar=B.pdf?(()=>{ const r=B.pdf.r||{}, n=new Set(Object.keys(r.ord||{}).concat(Object.keys(r.cab||{}))).size;
+      return `<div class="btm-pdf"><span>📄 <b>${escH(B.pdf.name)}</b><small>${escH(r.sjkb||"No. SJKB tidak terbaca")} · ${n} no. rangka${r.tuj?" · "+escH(r.tuj):""}${r.pol?" · "+escH(platFmt(r.pol)):""}</small></span>${B.step===1?`<button type="button" title="Lepas PDF" onclick="btmPdfDrop()">✕</button>`:""}</div>`; })():"";
   let body="";
   if(B.step===1){
     U.sort((a,b)=>(B.fr.has(String(b[1].frame).toUpperCase())?1:0)-(B.fr.has(String(a[1].frame).toUpperCase())?1:0));
     const rows=U.map(([k,u])=>{ const f=String(u.frame).toUpperCase(), on=B.fr.has(f);
-      return `<label class="btm-u ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="btmTick('${escH(f)}',this.checked)"><span><b class="mono">${escH(f)}</b><small>${escH(u.model||"")} · ${escH(isOffKey(k)?"Luar stall":"Stall "+k)}</small></span>${on?`<i>✓</i>`:""}</label>`; }).join("");
+      return `<label class="btm-u ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="btmTick('${escH(f)}',this.checked)"><span><b class="mono">${escH(f)}</b><small>${escH(u.model||"")} · ${escH(isOffKey(k)?"Luar stall":"Stall "+k)}${u.batam?"":` · <em class="btm-rg">⚠ tercatat reguler</em>`}</small></span>${on?`<i>✓</i>`:""}</label>`; }).join("");
     const extra=[...B.fr].filter(f=>!U.some(([k,u])=>String(u.frame).toUpperCase()===f));
-    body=`<div class="btm-step">Langkah 1 dari 2 · scan surat jalan kertas</div>
+    body=`<div class="btm-step">Langkah 1 dari 2 · scan QR atau unggah PDF surat jalan</div>
       <div id="btmCam"></div>
-      <button type="button" class="btn btn-primary" onclick="btmScan()">📷 Scan QR surat jalan</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" class="btn btn-primary" onclick="btmScan()">📷 Scan QR surat jalan</button><button type="button" class="btn btn-outline" style="font-weight:800;" onclick="btmPdfPick()">📄 Unggah PDF surat jalan</button></div>
+      ${B.pdfMsg?`<div class="btm-pdf"><span>${escH(B.pdfMsg)}</span></div>`:pdfBar}
       <div style="display:flex;gap:6px;margin-top:8px;"><input id="btmSk" class="mono sec-in" placeholder="No. SJKB (atau scan)" value="${escH(B.sk)}" style="flex:1;" oninput="_btm.sk=this.value.trim().toUpperCase()"></div>
-      <div style="font-size:12px;color:var(--text-dim);margin:8px 0 4px;">Unit Batam di stall (${U.length}). Tercentang otomatis saat QR no. rangka di surat jalan ter-scan, atau centang manual.</div>
+      <div style="font-size:12px;color:var(--text-dim);margin:8px 0 4px;">Unit Batam di stall (${U.length}). Tercentang otomatis dari PDF atau saat QR no. rangka di surat jalan ter-scan, atau centang manual.</div>
       <div class="btm-list">${rows||`<div class="emptystate">Tidak ada unit Batam di stall.</div>`}</div>
       ${extra.length?`<div class="msg err" style="margin-top:6px;">No. rangka di surat jalan tapi tidak ada di stall RADAR: ${extra.map(escH).join(", ")}</div>`:""}
       <div class="sec-err" id="btmErr1"></div>
@@ -23272,11 +23572,11 @@ function btmShow(){
   }else{
     const C=btmCcList(d);
     body=`<div class="btm-step">Langkah 2 dari 2 · pilih CC Batam</div>
-      <div class="mono" style="font-size:13px;margin-bottom:6px;">${escH(B.sk)} · ${B.fr.size} unit</div>
+      <div class="mono" style="font-size:13px;margin-bottom:6px;">${escH(B.sk)} · ${B.fr.size} unit</div>${pdfBar}
       ${C.fb?`<div class="msg err" style="margin-bottom:8px;">Tidak ada rit <b>T-BTM</b> di DCCP shift ini. Ditampilkan CC ACT &amp; ANG — pastikan CC-nya benar.</div>`:`<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">CC dengan rit T-BTM di DCCP shift ini.</div>`}
       ${C.L.map((r,i)=>`<button type="button" class="btm-cc ${B.pick===i?"on":""}" onclick="btmPick(${i})"><b>${escH(platFmt(r.police))}</b><small>${escH(r.lp||"-")} · ${escH(r.driver||"-")}${(r.trips||[]).length?" · rit "+escH((r.trips||[]).join(" · ")):""}</small></button>`).join("")||`<div class="emptystate">DCCP shift ini belum ada / tidak ada CC ACT / ANG.</div>`}
       <div class="field" style="margin-top:8px;"><label>Plat CC</label><input id="btmPlat" value="${escH(B.plat)}" placeholder="B 1234 XX" oninput="_btm.plat=this.value"></div>
-      <div class="field"><label>Driver (otomatis dari DCCP, ganti kalau ada pengganti)</label><input id="btmDrv" value="${escH(B.drv)}" oninput="_btm.drv=this.value"></div>
+      <div class="field"><label>Driver (otomatis dari ${B.pdf?"surat jalan":"DCCP"}, ganti kalau ada pengganti)</label><input id="btmDrv" value="${escH(B.drv)}" oninput="_btm.drv=this.value"></div>
       <div class="sec-err" id="btmErr2"></div>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><button type="button" class="btn btn-outline" onclick="_btm.step=1;btmShow()">← Kembali</button><button type="button" class="btn btn-primary" style="background:#0E7A4F;border-color:#0E7A4F;" onclick="btmSave()">💾 Simpan · masuk manifest</button></div>`;
   }
@@ -23296,21 +23596,21 @@ function btmScan(){
 }
 function btmNext(){
   const B=_btm; if(!B) return; const e=document.getElementById("btmErr1");
-  const d=DB.get(), U=btmUnits(d), have=[...B.fr].filter(f=>U.some(([k,u])=>String(u.frame).toUpperCase()===f));
+  const d=DB.get(), U=btmSel(d,B), have=[...B.fr].filter(f=>U.some(([k,u])=>String(u.frame).toUpperCase()===f));
   if(!SEC_SK_RE.test(B.sk)){ if(e){ e.textContent="No. SJKB belum ada / formatnya salah. Scan QR besar surat jalan atau ketik lengkap."; e.style.display="block"; } return; }
   if(!have.length){ if(e){ e.textContent="Belum ada unit yang dipilih."; e.style.display="block"; } return; }
   if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))){ if(e){ e.textContent="No. SJKB "+B.sk+" sudah dipakai ILS lain di RADAR."; e.style.display="block"; } return; }
   secCamStop(); B.step=2; btmShow();
 }
 function btmPick(i){ const B=_btm; if(!B) return; const r=btmCcList(DB.get()).L[i]; if(!r) return; B.pick=i; B.plat=platFmt(r.police); B.drv=String(r.driver||"").trim(); btmShow(); }
-function btmSave(){
+async function btmSave(){
   const B=_btm; if(!B) return; const e=document.getElementById("btmErr2"); const err=t=>{ if(e){ e.textContent=t; e.style.display="block"; } };
   const plat=platFmt(B.plat); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)) return err("Pilih CC atau ketik plat yang benar.");
   const drv=String(B.drv||"").trim().toUpperCase(); if(drv.length<3) return err("Isi nama driver.");
   const d0=DB.get(), row=(d0.dccpSchedule||[]).find(r=>r && normPlat(r.police)===normPlat(plat)), lp=(row&&row.lp)||"";
-  const frs=new Set([...B.fr]);
-  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+"\n• "+[...frs].filter(f=>btmUnits(d0).some(([k,u])=>String(u.frame).toUpperCase()===f)).length+" unit keluar dari stall\n• Masuk manifest (BTM), siap dicek security")) return;
-  let made=0;
+  const frs=new Set([...B.fr]), S0=btmSel(d0,B).filter(([k,u])=>frs.has(String(u.frame).toUpperCase())), nReg=S0.filter(([k,u])=>!u.batam).length;
+  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+"\n• "+S0.length+" unit keluar dari stall"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan)":"")+"\n• Masuk manifest (BTM), siap dicek security"+(B.pdf?"\n• PDF surat jalan ikut disimpan":""))) return;
+  let made=0, nid=0;
   DB.set(d=>{
     if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))) return;
     const units=[];
@@ -23323,13 +23623,67 @@ function btmSave(){
     const x={id, ccNum:0, ccPlat:plat, lp, drvName:drv, units, batam:true, mp:(currentUser&&currentUser.name)||"", ts:now, status:"done", doneTs:now, outTs:now, outBy:(currentUser&&currentUser.name)||"", sjkb:B.sk, sjTuj:"PATIMBAN PORT", btmManual:true};
     d.ils=d.ils||[]; d.ils.push(x);
     d.manifest=d.manifest||[]; if(!d.manifest.some(m=>m.id===id)) d.manifest.push(mfRecord(d,x));
-    made=units.length;
+    made=units.length; nid=id;
   });
   if(!made){ alert("Tidak tersimpan: No. SJKB sudah dipakai atau unitnya sudah tidak ada di stall."); return; }
-  try{ mfaPush([DB.get().ils.slice(-1)[0].id]); }catch(x){}
-  secCamStop(); _btm=null; closeModal();
-  alert("✅ Surat jalan Batam tersimpan: "+made+" unit · "+plat+".\nSudah masuk manifest dan bisa di-scan security di gate.");
+  try{ mfaPush([nid]); }catch(x){}
+  const pdf=B.pdf; secCamStop(); _btm=null; closeModal();
+  let pn="";
+  if(pdf && nid){
+    /* data unit dari PDF (model, warna, urutan, nopol, driver) langsung dipakai manifest & Security, walau file PDF gagal tersimpan */
+    try{ sjApplyParsed(nid, pdf.r); }catch(x){}
+    let ok=false; try{ ok=await sjStore(nid, pdf.name, pdf.b64, "application/pdf"); }catch(x){}
+    pn=ok?"\nPDF surat jalan ikut tersimpan.":"\n⚠ File PDF belum tersimpan (lihat pesan sebelumnya). Data unit dari PDF tetap dipakai.";
+  }
+  alert("✅ Surat jalan Batam tersimpan: "+made+" unit · "+plat+".\nSudah masuk manifest dan bisa di-scan security di gate."+pn);
   render();
+}
+function btmPdfPick(){
+  if(!_btm) return;
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="application/pdf,.pdf";
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const rd=new FileReader();
+    rd.onload=()=>{ const u=String(rd.result); btmPdfLoad(f.name, u.substring(u.indexOf(",")+1)); }; rd.readAsDataURL(f); };
+  inp.click();
+}
+function btmPdfDrop(){ if(!_btm) return; _btm.pdf=null; _btm.pf=null; btmShow(); }
+async function btmPdfLoad(name, b64){
+  const B=_btm; if(!B || !b64) return;
+  const stop=(t)=>{ if(_btm===B){ B.pdfMsg=""; btmShow(); } if(t) alert(t); };
+  if(Math.floor(b64.length*3/4)>900000) return stop("PDF terlalu besar (maks ±900 KB).");
+  secCamStop(); B.pdfMsg="⏳ Membaca PDF surat jalan…"; btmShow();
+  let r=null; try{ r=await sjParsePdf(b64); }catch(e){ return stop("PDF tidak bisa dibaca: "+(e&&e.message||e)+"\nPakai 📷 Scan QR surat jalan."); }
+  if(_btm!==B) return;
+  const frs=[...new Set(Object.keys(r.ord||{}).concat(Object.keys(r.cab||{})))].map(f=>String(f).toUpperCase()).filter(f=>/^[A-HJ-NPR-Z0-9]{17}$/.test(f));
+  if(!r.sjkb && !frs.length) return stop("Isi PDF tidak terbaca (mungkin hasil scan / foto).\nPakai 📷 Scan QR surat jalan.");
+  const d=DB.get(), tj=String(r.tuj||"").trim();
+  if(r.sjkb){ const u=(d.ils||[]).find(b=>b && secNormSk(b.sjkb)===secNormSk(r.sjkb)); if(u) return stop("No. SJKB "+r.sjkb+" sudah dipakai ILS "+(u.ccPlat||"")+" di RADAR. PDF tidak dipakai."); }
+  if(tj && !secTujBtm(tj) && !confirm("Tujuan di PDF ini: "+tj+"\nBUKAN Patimban / Batam.\n\nYakin ini surat jalan Batam?")) return stop("");
+  B.pdf={name:String(name||"surat-jalan-batam.pdf"), b64, r}; B.pdfMsg="";
+  if(r.sjkb) B.sk=String(r.sjkb).toUpperCase();
+  if(frs.length){ B.fr=new Set(frs); B.pf=new Set(frs); }   /* isi surat jalan yang menentukan unit; pilihan scan sebelumnya diganti */
+  const pol=platFmt(r.pol||"");
+  if(/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(pol)){ const C=btmCcList(d), i=C.L.findIndex(x=>normPlat(x.police)===normPlat(pol));
+    B.plat=pol; B.pick=i; if(i>=0) B.drv=String(C.L[i].driver||"").trim(); }
+  if(String(r.drv||"").trim().length>=3) B.drv=String(r.drv).trim().toUpperCase();
+  /* semua no. rangka di PDF ada di stall & No. SJKB terbaca → langsung ke langkah 2 (cek CC lalu Simpan) */
+  const U=btmSel(d,B), miss=frs.filter(f=>!U.some(([k,u])=>String(u.frame).toUpperCase()===f));
+  if(SEC_SK_RE.test(B.sk) && frs.length && !miss.length) B.step=2;
+  try{ navigator.vibrate && navigator.vibrate(60); }catch(e){}
+  btmShow();
+}
+/* PDF Batam yang masuk lewat jalur surat jalan biasa ("Jadikan surat jalan" di APK, unggah PDF ILS di PC) tidak punya ILS (unit Batam
+   belum di-ILS-kan) → dibelokkan ke alur Muat CC Batam supaya tidak tersimpan ke ILS reguler. */
+function btmPdfIsBatam(flat){
+  if(!flat || !canKeluarkanCC() || isViewer()) return false;
+  const nf=f=>String(f||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const U=Object.values(DB.get().units||{}).filter(u=>u && u.frame && !u.ilsId);
+  const hitB=U.filter(u=>u.batam && flat.indexOf(nf(u.frame))>=0).length, hitAll=U.filter(u=>flat.indexOf(nf(u.frame))>=0).length;
+  return hitB>0 || (/TUJUAN:?(PATIMBAN|BATAM)/.test(flat) && hitAll>0);
+}
+function btmFromPdf(name, b64){
+  if(!canKeluarkanCC() || isViewer()) return;
+  if(!_btm) _btm={sk:"", fr:new Set(), step:1, pick:-1, drv:"", plat:"", pdf:null, pdfMsg:""};
+  _btm.step=1; btmShow(); btmPdfLoad(name, b64);
 }
 
 /* =====================================================================================================
@@ -23701,6 +24055,10 @@ function secCss(){
 .btm-u span{flex:1;min-width:0;}.btm-u b{display:block;font-size:13px;}.btm-u small{display:block;color:var(--text-dim);font-size:12px;}.btm-u i{font-style:normal;color:#0E7A4F;font-weight:900;}
 .btm-cc{display:block;width:100%;text-align:left;border:2px solid var(--border);background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer;color:inherit;}
 .btm-cc b{font-size:17px;}.btm-cc small{display:block;color:var(--text-dim);font-size:12px;}.btm-cc.on{border-color:#2563eb;background:#EEF4FF;}
+.btm-pdf{display:flex;gap:8px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:10px;background:#EEF4FF;border:1px solid #BFD3FB;font-size:13px;}
+.btm-pdf span{flex:1;min-width:0;word-break:break-word;}.btm-pdf small{display:block;color:var(--text-dim);font-size:12px;}
+.btm-pdf button{border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--text-dim);padding:2px 6px;}
+.btm-rg{font-style:normal;color:#B45309;font-weight:800;}
 `;
   document.head.appendChild(st);
 }
