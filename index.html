@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="09 Des 2026 21.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="10 Des 2026 12.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2811,6 +2811,7 @@ function presenceOn(force){
     const rec={u, n:String(currentUser.name||u).slice(0,40), r:currentUser.role||"", p:(window.AndroidTLS?"APK "+apkLevel():"Web"), cd:devCode(), b:RADAR_BUILD, since, ts:Date.now()};
     const m=devModel(); if(m) rec.m=m; if(currentUser.lp) rec.lp=String(currentUser.lp).slice(0,12);
     const av=devAndroid(); if(av) rec.av=av;
+    if(ttsRoleOn()){ try{ rec.tts=ttsWhy()||"ok"; }catch(e){} }
     ref.onDisconnect().remove().catch(()=>{});
     ref.set(rec).catch(()=>{});
     if(!_onKick || key!==_onKey){
@@ -2850,7 +2851,7 @@ function onlineCardHtml(){
     : rows.map(x=>{ const self=x.dk===devKeyOf(me) && x.u===currentUser.username;
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--border);padding:8px 0;">
           <div style="min-width:0;"><b>${escH(x.n||x.u)}</b> <span class="badge gold">${escH(roleLbl(x.r))}</span>${x.lp?` <span class="badge">LP ${escH(x.lp)}</span>`:""}${self?` <span class="badge" style="background:#E7F6EC;color:#17803d;">HP ini</span>`:""}
-            <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${escH(x.u)} · HP #${escH(x.cd||"-")} · ${escH(x.p||"")}${(/^APK/.test(x.p||"") && x.p!=="APK "+APK_LATEST)?` <b style="color:#C2410C;">(perlu update APK)</b>`:""}${x.m?" "+escH(x.m):""}${x.av?` · Android ${escH(x.av)}${parseFloat(x.av)<8?` <b style="color:#B91C1C;">(APK baru butuh Android 8+)</b>`:""}`:""} · login ${hm(x.since)}${x.b?" · build "+escH(String(x.b).replace(/^\d+ \w+ \d+ /,"")):""}</div></div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${escH(x.u)} · HP #${escH(x.cd||"-")} · ${escH(x.p||"")}${(/^APK/.test(x.p||"") && x.p!=="APK "+APK_LATEST)?` <b style="color:#C2410C;">(perlu update APK)</b>`:""}${x.m?" "+escH(x.m):""}${x.av?` · Android ${escH(x.av)}${parseFloat(x.av)<8?` <b style="color:#B91C1C;">(APK baru butuh Android 8+)</b>`:""}`:""}${x.tts?(x.tts==="ok"?" · 🗣 suara baca ✓":` · <b style="color:#B91C1C;">🔇 suara baca belum bisa (${x.tts==="apk"?"APK lama":x.tts==="engine"?"mesin suara HP mati":"browser"})</b>`):""} · login ${hm(x.since)}${x.b?" · build "+escH(String(x.b).replace(/^\d+ \w+ \d+ /,"")):""}</div></div>
           ${self?"":`<div style="display:flex;gap:6px;flex:none;"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="onlineKick('${escH(x.ak)}','${escH(x.dk)}')">⏏ Keluarkan</button><button type="button" class="btn btn-outline btn-sm" style="width:auto;color:#B91C1C;border-color:#F3B4B4;" onclick="userOffToggle(${JSON.stringify(x.u).replace(/"/g,"&quot;")})">⛔</button></div>`}
         </div>`; }).join("");
   return `<div class="card" id="onlineCard"><h3>🟢 User Aktif Sekarang <span style="font-size:13px;font-weight:600;color:var(--text-dim);">${rows.length} HP · ${accN} akun</span></h3>
@@ -4233,6 +4234,16 @@ function ttsText(s){
   return t;
 }
 let _ttsBusyUntil=0, _ttsLastEv={};
+/* 10 Des 2026 (Khairul: "suara di driver masih nada RADAR, bukan suara orang membacakan pop up"): RADAR sekarang tahu KENAPA HP tidak bisa membaca
+   dan menuliskannya di pop up + di Admin › User Aktif. apk = APK lama (< v73, WebView tidak punya suara baca) · engine = mesin suara HP (Google TTS) tidak ada / mati. */
+function ttsWhy(){
+  if(ttsNative()){ let st=1; try{ st=AndroidTLS.ttsReady ? +AndroidTLS.ttsReady() : 1; }catch(e){} return st===-1 ? "engine" : ""; }
+  if(ttsWebOk() && (speechSynthesis.getVoices()||[]).length) return "";
+  return window.AndroidTLS ? "apk" : (ttsWebOk() ? "" : "browser");
+}
+function ttsWhyTxt(w){ return w==="apk" ? "APK RADAR di HP ini versi lama — pasang APK terbaru ("+(typeof APK_LATEST!=="undefined"?APK_LATEST:"v74")+")"
+  : w==="engine" ? "mesin suara HP mati / belum ada — buka Play Store, pasang / aktifkan \"Speech Services by Google\", lalu buka ulang RADAR"
+  : w==="browser" ? "browser ini tidak punya suara baca — pakai APK RADAR" : ""; }
 function ttsSay(text, force){
   if(!force && !ttsEnabled()) return false;
   const t=ttsText(text); if(!t) return false;
@@ -4261,7 +4272,10 @@ function ttsOvText(o){ try{ const b=o.querySelector(".box")||o; return [...b.chi
 /* pasang di pop up driver: tombol "Dengarkan lagi" + bacakan isinya (jeda dulu supaya tidak bertabrakan dengan nada) */
 function ttsOv(o, delay){
   if(!o || !ttsEnabled()) return;
-  try{ const ok=o.querySelector(".okbtn"); if(ok && !o.querySelector(".tts-btn")) ok.insertAdjacentHTML("beforebegin", `<button type="button" class="okbtn tts-btn" style="background:#fff;color:#16213E;border:2px solid #16213E;" onclick="ttsAgain(this)">🔊 Dengarkan lagi</button>`); }catch(e){}
+  const why=ttsWhy();
+  try{ const ok=o.querySelector(".okbtn"); if(ok && !o.querySelector(".tts-btn")) ok.insertAdjacentHTML("beforebegin", why
+      ? `<div class="tts-btn" style="background:#FDECEC;color:#8A1C1C;border:1px solid #F2B8B8;border-radius:10px;padding:7px 10px;margin:8px 0;font-size:12px;line-height:1.4;text-align:left;">🔇 Pop up belum bisa dibacakan: ${ttsWhyTxt(why)}.</div>`
+      : `<button type="button" class="okbtn tts-btn" style="background:#fff;color:#16213E;border:2px solid #16213E;" onclick="ttsAgain(this)">🔊 Dengarkan lagi</button>`); }catch(e){}
   o._ttsN=0; o._ttsTs=0;
   setTimeout(()=>{ if(document.body.contains(o)) ttsOvSay(o); }, delay==null?1800:delay);
 }
@@ -4272,8 +4286,8 @@ function ttsOvRepeat(o, every, max){ if(!o || !ttsEnabled() || !o._ttsTs) return
 /* menu Nada: baris pengaturan suara baca (khusus Driver CC) */
 function ttsNadaRow(){
   if(!ttsRoleOn()) return "";
-  const on=ttsEnabled(), m=ttsMode();
-  const st=m==="apk"?"✅ Pakai suara Android (APK RADAR).":m==="web"?("✅ Pakai suara browser"+(ttsWebVoice()?" (Bahasa Indonesia).":" — suara Bahasa Indonesia tidak ada di HP ini, dibacakan dengan suara bawaan.")):
+  const on=ttsEnabled(), m=ttsMode(), why=ttsWhy();
+  const st=why?`<b style="color:#B91C1C;">⚠ Belum bisa membaca: ${ttsWhyTxt(why)}.</b>`:m==="apk"?"✅ Pakai suara Android (APK RADAR).":m==="web"?("✅ Pakai suara browser"+(ttsWebVoice()?" (Bahasa Indonesia).":" — suara Bahasa Indonesia tidak ada di HP ini, dibacakan dengan suara bawaan.")):
     (window.AndroidTLS?"⚠ APK RADAR di HP ini belum bisa membaca. Perbarui APK RADAR ke versi terbaru (v73 ke atas).":"⚠ Browser ini tidak punya suara baca. Pakai Google Chrome atau APK RADAR terbaru.");
   return `<div style="background:#EEF4FF;border:1px solid #BFD3FB;border-radius:10px;padding:9px 11px;margin:6px 0 8px;">
     <div style="display:flex;gap:8px;align-items:center;"><b style="font-size:13px;flex:1;">🗣 Bacakan isi pop up</b>
@@ -5824,7 +5838,7 @@ function renderDelivery(){
     <div class="card">
       <h3>📦 Pilih Unit (maks ${selCap()})</h3>
       <p style="font-size:11px; color:var(--text-dim); margin-bottom:10px;">Terpilih: ${deliverySelUnits.length}/${selCap()}${filledSlots.some(([k])=>isOffKey(k))?` · 📍 ${filledSlots.filter(([k])=>isOffKey(k)).length} unit di luar stall (ditandai 📍)`:""}</p>
-      ${(()=>{ const nb=filledSlots.filter(e=>e[1].batam).length; return nb && canKeluarkanCC() && !isViewer() ? `<button type="button" class="btn btn-outline" style="margin-bottom:10px;color:#C9661A;border-color:#E8833A;font-weight:800;" onclick="btmOpen()">🚢 Muat ke CC Batam · scan / PDF surat jalan (${nb} unit Batam)</button>` : ""; })()}
+      ${(()=>{ const nb=filledSlots.filter(e=>e[1].batam).length; return nb && canKeluarkanCC() && !isViewer() ? `<button type="button" class="btn btn-outline" style="margin-bottom:10px;color:#C9661A;border-color:#E8833A;font-weight:800;" onclick="btmOpen();btmPdfPick()">🚢 Muat ke CC Batam · upload PDF ILS / surat jalan (${nb} unit Batam)</button>` : ""; })()}
       ${filledSlots.length===0 ? `<div class="emptystate">Belum ada unit terparkir.</div>` : `<div class="unitlist">${unitRows}</div>`}
       ${filledSlots.length?`<div style="display:flex;gap:8px;margin-top:10px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="dlCopyFrames(this)" ${deliverySelUnits.length?"":"disabled"}>📋 Salin No. Rangka (${deliverySelUnits.length} unit)</button>${deliverySelUnits.length?`<button type="button" class="btn btn-outline" style="width:auto;flex:0 0 auto;" onclick="dlSelClear()">✖ Hapus centang</button>`:""}</div>`:""}
     </div>
@@ -23658,7 +23672,7 @@ setInterval(()=>{ try{
 }catch(e){} }, 5000);
 
 /* =====================================================================================================
-   DELIVERY: MUAT UNIT BATAM (scan surat jalan kertas → pilih CC T-BTM dari DCCP → masuk manifest)
+   DELIVERY: MUAT UNIT BATAM (upload PDF ILS / surat jalan → pilih CC → masuk manifest). 10 Des 2026: scan QR dihapus dari layar (Khairul: "mending upload ILS atau surat jalan").
 ===================================================================================================== */
 let _btm=null;   /* {sk, fr:Set, step, pick:-1, drv:"", plat:"", pdf:{name,b64,r}|null, pdfMsg:""} */
 function btmUnits(d){ return Object.entries(d.units||{}).filter(([k,u])=>u && u.frame && u.batam && !u.ilsId); }
@@ -23669,6 +23683,22 @@ function btmUnits(d){ return Object.entries(d.units||{}).filter(([k,u])=>u && u.
 function btmSel(d, B){ B=B||_btm; const fr=B?B.fr:new Set();
   const pf=(B && B.pf) || new Set();
   return Object.entries(d.units||{}).filter(([k,u])=>{ if(!u || !u.frame || u.ilsId) return false; const F=String(u.frame).toUpperCase(); return u.batam || fr.has(F) || pf.has(F); }); }
+/* 10 Des 2026 (Khairul): CC Batam kadang TIDAK terdaftar di DCCP (jalur khusus, random). Cukup diingatkan — tetap bisa disimpan
+   & masuk manifest. LP dipilih manual (bawaan ACT, paling sering untuk Batam) supaya nama vendor di manifest / Security tetap ada. */
+function btmDccpRow(d, plat){ const k=normPlat(plat); if(!k) return null;
+  let r=(d.dccpSchedule||[]).find(x=>x && normPlat(x.police)===k); if(r) return r;
+  const S=d.dccpStore||{}; for(const sh of Object.keys(S)){ r=((S[sh]&&S[sh].rows)||[]).find(x=>x && normPlat(x.police)===k); if(r) return r; }
+  return null; }
+function btmPlatHint(){
+  const B=_btm, el=document.getElementById("btmPlatHint"); if(!B || !el) return;
+  const plat=platFmt(B.plat||""); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)){ el.innerHTML=""; return; }
+  const r=btmDccpRow(DB.get(), plat);
+  if(r){ el.innerHTML=`<div style="font-size:12px;color:#0E7A4F;margin-top:4px;">✓ Ada di jadwal DCCP · ${escH(r.lp||"-")}${r.driver?" · "+escH(r.driver):""}</div>`; return; }
+  if(!B.lp) B.lp="ACT";
+  const L=[...new Set(["ACT","ANG"].concat(typeof dccpLpList==="function"?dccpLpList():DCCP_LP_DEF))];
+  el.innerHTML=`<div style="background:#FFF7E6;border:1px solid #F5D08A;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12px;line-height:1.45;">⚠ <b>${escH(plat)} tidak ada di jadwal DCCP</b> (jalur khusus Batam). Tetap bisa disimpan &amp; masuk manifest.
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px;"><b>LP</b><select onchange="_btm.lp=this.value" style="flex:1;">${L.map(x=>`<option value="${escH(x)}" ${x===B.lp?"selected":""}>${escH(x)}${SEC_VENDOR_X[x]?" · "+escH(SEC_VENDOR_X[x]):""}</option>`).join("")}</select></div></div>`;
+}
 function btmCcList(d){
   const rows=(d.dccpSchedule||[]).filter(r=>r && r.police);
   let L=rows.filter(r=>/BTM|BATAM|PTB|PATIMBAN/i.test(String(r.dest||"")));
@@ -23692,12 +23722,12 @@ function btmShow(){
     const rows=U.map(([k,u])=>{ const f=String(u.frame).toUpperCase(), on=B.fr.has(f);
       return `<label class="btm-u ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="btmTick('${escH(f)}',this.checked)"><span><b class="mono">${escH(f)}</b><small>${escH(u.model||"")} · ${escH(isOffKey(k)?"Luar stall":"Stall "+k)}${u.batam?"":` · <em class="btm-rg">⚠ tercatat reguler</em>`}</small></span>${on?`<i>✓</i>`:""}</label>`; }).join("");
     const extra=[...B.fr].filter(f=>!U.some(([k,u])=>String(u.frame).toUpperCase()===f));
-    body=`<div class="btm-step">Langkah 1 dari 2 · scan QR atau unggah PDF surat jalan</div>
-      <div id="btmCam"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" class="btn btn-primary" onclick="btmScan()">📷 Scan QR surat jalan</button><button type="button" class="btn btn-outline" style="font-weight:800;" onclick="btmPdfPick()">📄 Unggah PDF surat jalan</button></div>
+    body=`<div class="btm-step">Langkah 1 dari 2 · upload PDF ILS / surat jalan</div>
+      ${B.pdf?"":`<div style="background:#E8F6F1;border:1px solid #9FD9C4;border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:12.5px;line-height:1.5;color:#0B5E4A;">ℹ️ <b>Cukup upload PDF ILS / surat jalan</b>: unit Batam di dalamnya <b>otomatis dihapus dari stall</b> dan <b>manifest ter-update otomatis</b> (siap dicek Security). Tidak perlu mengosongkan stall manual.</div>`}
+      <button type="button" class="btn ${B.pdf?"btn-outline":"btn-primary"}" style="font-weight:800;${B.pdf?"":"background:#0E7C66;border-color:#0E7C66;"}" onclick="btmPdfPick()">📄 ${B.pdf?"Ganti PDF":"Upload PDF ILS / surat jalan"}</button>
       ${B.pdfMsg?`<div class="btm-pdf"><span>${escH(B.pdfMsg)}</span></div>`:pdfBar}
-      <div style="display:flex;gap:6px;margin-top:8px;"><input id="btmSk" class="mono sec-in" placeholder="No. SJKB (atau scan)" value="${escH(B.sk)}" style="flex:1;" oninput="_btm.sk=this.value.trim().toUpperCase()"></div>
-      <div style="font-size:12px;color:var(--text-dim);margin:8px 0 4px;">Unit Batam di stall (${U.length}). Tercentang otomatis dari PDF atau saat QR no. rangka di surat jalan ter-scan, atau centang manual.</div>
+      <div style="display:flex;gap:6px;margin-top:8px;"><input id="btmSk" class="mono sec-in" placeholder="No. SJKB (terisi otomatis dari PDF)" value="${escH(B.sk)}" style="flex:1;" oninput="_btm.sk=this.value.trim().toUpperCase()"></div>
+      <div style="font-size:12px;color:var(--text-dim);margin:8px 0 4px;">Unit Batam di stall (${U.length}). Tercentang otomatis dari PDF, atau centang manual.</div>
       <div class="btm-list">${rows||`<div class="emptystate">Tidak ada unit Batam di stall.</div>`}</div>
       ${extra.length?`<div class="msg err" style="margin-top:6px;">No. rangka di surat jalan tapi tidak ada di stall RADAR: ${extra.map(escH).join(", ")}</div>`:""}
       <div class="sec-err" id="btmErr1"></div>
@@ -23706,15 +23736,16 @@ function btmShow(){
     const C=btmCcList(d);
     body=`<div class="btm-step">Langkah 2 dari 2 · pilih CC Batam</div>
       <div class="mono" style="font-size:13px;margin-bottom:6px;">${escH(B.sk)} · ${B.fr.size} unit</div>${pdfBar}
-      ${C.fb?`<div class="msg err" style="margin-bottom:8px;">Tidak ada rit <b>T-BTM</b> di DCCP shift ini. Ditampilkan CC ACT &amp; ANG — pastikan CC-nya benar.</div>`:`<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">CC dengan rit T-BTM di DCCP shift ini.</div>`}
-      ${C.L.map((r,i)=>`<button type="button" class="btm-cc ${B.pick===i?"on":""}" onclick="btmPick(${i})"><b>${escH(platFmt(r.police))}</b><small>${escH(r.lp||"-")} · ${escH(r.driver||"-")}${(r.trips||[]).length?" · rit "+escH((r.trips||[]).join(" · ")):""}</small></button>`).join("")||`<div class="emptystate">DCCP shift ini belum ada / tidak ada CC ACT / ANG.</div>`}
-      <div class="field" style="margin-top:8px;"><label>Plat CC</label><input id="btmPlat" value="${escH(B.plat)}" placeholder="B 1234 XX" oninput="_btm.plat=this.value"></div>
+      ${C.fb?`<div class="msg info" style="margin-bottom:8px;">Tidak ada rit <b>T-BTM</b> di DCCP shift ini. Ditampilkan CC ACT &amp; ANG. CC Batam yang tidak terdaftar di DCCP: <b>ketik platnya</b> di bawah — tetap bisa disimpan.</div>`:`<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">CC dengan rit T-BTM di DCCP shift ini.</div>`}
+      ${C.L.map((r,i)=>`<button type="button" class="btm-cc ${B.pick===i?"on":""}" onclick="btmPick(${i})"><b>${escH(platFmt(r.police))}</b><small>${escH(r.lp||"-")} · ${escH(r.driver||"-")}${(r.trips||[]).length?" · rit "+escH((r.trips||[]).join(" · ")):""}</small></button>`).join("")||`<div class="emptystate">DCCP shift ini belum ada / tidak ada CC ACT / ANG. Ketik plat CC di bawah.</div>`}
+      <div class="field" style="margin-top:8px;"><label>Plat CC</label><input id="btmPlat" value="${escH(B.plat)}" placeholder="B 1234 XX" oninput="_btm.plat=this.value;btmPlatHint()"><div id="btmPlatHint"></div></div>
       <div class="field"><label>Driver (otomatis dari ${B.pdf?"surat jalan":"DCCP"}, ganti kalau ada pengganti)</label><input id="btmDrv" value="${escH(B.drv)}" oninput="_btm.drv=this.value"></div>
       <div class="sec-err" id="btmErr2"></div>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;"><button type="button" class="btn btn-outline" onclick="_btm.step=1;btmShow()">← Kembali</button><button type="button" class="btn btn-primary" style="background:#0E7A4F;border-color:#0E7A4F;" onclick="btmSave()">💾 Simpan · masuk manifest</button></div>`;
   }
   showModal(`<h3 style="margin:0 28px 6px 0;">🚢 Muat ke CC Batam</h3>${body}`);
   const bg=document.querySelector("#modalRoot .modal-bg"); if(bg) bg.onclick=null;   /* tidak tertutup karena salah ketuk */
+  if(B.step===2) btmPlatHint();
 }
 function btmTick(f,on){ if(!_btm) return; if(on) _btm.fr.add(f); else _btm.fr.delete(f); btmShow(); }
 function btmScan(){
@@ -23730,7 +23761,7 @@ function btmScan(){
 function btmNext(){
   const B=_btm; if(!B) return; const e=document.getElementById("btmErr1");
   const d=DB.get(), U=btmSel(d,B), have=[...B.fr].filter(f=>U.some(([k,u])=>String(u.frame).toUpperCase()===f));
-  if(!SEC_SK_RE.test(B.sk)){ if(e){ e.textContent="No. SJKB belum ada / formatnya salah. Scan QR besar surat jalan atau ketik lengkap."; e.style.display="block"; } return; }
+  if(!SEC_SK_RE.test(B.sk)){ if(e){ e.textContent="No. SJKB belum ada / formatnya salah. Upload PDF ILS / surat jalan, atau ketik lengkap."; e.style.display="block"; } return; }
   if(!have.length){ if(e){ e.textContent="Belum ada unit yang dipilih."; e.style.display="block"; } return; }
   if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))){ if(e){ e.textContent="No. SJKB "+B.sk+" sudah dipakai ILS lain di RADAR."; e.style.display="block"; } return; }
   secCamStop(); B.step=2; btmShow();
@@ -23740,9 +23771,9 @@ async function btmSave(){
   const B=_btm; if(!B) return; const e=document.getElementById("btmErr2"); const err=t=>{ if(e){ e.textContent=t; e.style.display="block"; } };
   const plat=platFmt(B.plat); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)) return err("Pilih CC atau ketik plat yang benar.");
   const drv=String(B.drv||"").trim().toUpperCase(); if(drv.length<3) return err("Isi nama driver.");
-  const d0=DB.get(), row=(d0.dccpSchedule||[]).find(r=>r && normPlat(r.police)===normPlat(plat)), lp=(row&&row.lp)||"";
+  const d0=DB.get(), row=btmDccpRow(d0, plat), lp=(row&&row.lp)||B.lp||"ACT", noD=!row;
   const frs=new Set([...B.fr]), S0=btmSel(d0,B).filter(([k,u])=>frs.has(String(u.frame).toUpperCase())), nReg=S0.filter(([k,u])=>!u.batam).length;
-  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+"\n• "+S0.length+" unit keluar dari stall"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan)":"")+"\n• Masuk manifest (BTM), siap dicek security"+(B.pdf?"\n• PDF surat jalan ikut disimpan":""))) return;
+  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+(noD?"\n⚠ CC ini tidak ada di jadwal DCCP (jalur khusus Batam)":"")+"\n• "+S0.length+" unit keluar dari stall"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan)":"")+"\n• Masuk manifest (BTM), siap dicek security"+(B.pdf?"\n• PDF surat jalan ikut disimpan":""))) return;
   let made=0, nid=0;
   DB.set(d=>{
     if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))) return;
@@ -23753,7 +23784,7 @@ async function btmSave(){
       if(isOffKey(k)) delete d.units[k]; else d.units[k]=null; });
     if(!units.length) return;
     const now=Date.now(), id=now;
-    const x={id, ccNum:0, ccPlat:plat, lp, drvName:drv, units, batam:true, mp:(currentUser&&currentUser.name)||"", ts:now, status:"done", doneTs:now, outTs:now, outBy:(currentUser&&currentUser.name)||"", sjkb:B.sk, sjTuj:"PATIMBAN PORT", btmManual:true};
+    const x={id, ccNum:0, ccPlat:plat, lp, drvName:drv, units, batam:true, mp:(currentUser&&currentUser.name)||"", ts:now, status:"done", doneTs:now, outTs:now, outBy:(currentUser&&currentUser.name)||"", sjkb:B.sk, sjTuj:"PATIMBAN PORT", btmManual:true}; if(noD) x.noDccp=true;
     d.ils=d.ils||[]; d.ils.push(x);
     d.manifest=d.manifest||[]; if(!d.manifest.some(m=>m.id===id)) d.manifest.push(mfRecord(d,x));
     made=units.length; nid=id;
@@ -23768,7 +23799,7 @@ async function btmSave(){
     let ok=false; try{ ok=await sjStore(nid, pdf.name, pdf.b64, "application/pdf"); }catch(x){}
     pn=ok?"\nPDF surat jalan ikut tersimpan.":"\n⚠ File PDF belum tersimpan (lihat pesan sebelumnya). Data unit dari PDF tetap dipakai.";
   }
-  alert("✅ Surat jalan Batam tersimpan: "+made+" unit · "+plat+".\nSudah masuk manifest dan bisa di-scan security di gate."+pn);
+  alert("✅ Surat jalan Batam tersimpan: "+made+" unit · "+plat+(noD?" (tidak ada di DCCP)":"")+".\nSudah masuk manifest dan bisa di-scan security di gate."+pn);
   render();
 }
 function btmPdfPick(){
@@ -23904,21 +23935,22 @@ function btmClearGuard(g, keys){
     window._btmGuardRes=v=>{ window._btmGuardRes=null; closeModal(); res(v); };
     const adm=currentUser && currentUser.role==="admin";
     showModal(`<h3 style="margin:0 28px 6px 0;">🚢 Ada ${bk.length} unit Batam</h3>
-      <div style="font-size:14px;margin-bottom:10px;">Unit Batam yang sudah dimuat ke CC dikeluarkan lewat <b>scan surat jalan kertas</b>, supaya tercatat di manifest &amp; bisa dicek security di gate.</div>
-      <button type="button" class="btn btn-primary" style="margin-bottom:8px;" onclick="_btmGuardRes(false);btmOpen()">📷 Scan surat jalan Batam</button>
+      <div style="font-size:14px;margin-bottom:8px;">Unit Batam yang sudah dimuat ke CC dikeluarkan lewat <b>upload PDF ILS / surat jalan</b>, supaya tercatat di manifest &amp; bisa dicek security di gate.</div>
+      <div style="background:#E8F6F1;border:1px solid #9FD9C4;border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:12.5px;line-height:1.5;color:#0B5E4A;">ℹ️ <b>Cukup upload PDF ILS / surat jalan</b>: unit Batam di dalamnya <b>otomatis dihapus dari stall</b> dan <b>manifest ter-update otomatis</b> (siap dicek Security). Tidak perlu mengosongkan stall manual.</div>
+      <button type="button" class="btn btn-primary" style="margin-bottom:8px;background:#0E7C66;border-color:#0E7C66;" onclick="_btmGuardRes(false);btmOpen();btmPdfPick()">📄 Upload PDF ILS / surat jalan</button>
       ${rk.length?`<button type="button" class="btn btn-outline" style="margin-bottom:8px;" onclick="_btmGuardRes('R')">Kosongkan ${rk.length} unit reguler saja</button>`:""}
       ${adm?`<button type="button" class="btn btn-outline" style="margin-bottom:8px;color:var(--red);border-color:var(--red);" onclick="_btmGuardRes('A')">Admin: kosongkan semua (tanpa surat jalan)</button>`:""}
       <button type="button" class="btn btn-sm" style="width:100%;" onclick="_btmGuardRes(false)">Batal</button>`);
   }).then(v=>{
     if(v==="R") return rk;
-    if(v==="A"){ const why=prompt("Alasan mengosongkan "+bk.length+" unit Batam TANPA scan surat jalan (tercatat):",""); if(why===null || String(why).trim().length<3){ if(why!==null) alert("Alasan wajib diisi."); return false; }
+    if(v==="A"){ const why=prompt("Alasan mengosongkan "+bk.length+" unit Batam TANPA surat jalan (tercatat):",""); if(why===null || String(why).trim().length<3){ if(why!==null) alert("Alasan wajib diisi."); return false; }
       window._btmForceWhy=String(why).trim(); return keys; }
     return false;
   });
 }
 function btmUnitBtn(key, v){
   if(!v || !v.batam || v.ilsId || !canKeluarkanCC()) return "";
-  return `<button type="button" class="btn btn-primary" style="width:100%;margin-bottom:10px;text-align:left;" onclick="closeModal();btmOpen()"><b>🚢 Sudah dimuat ke CC Batam</b><br><span style="font-size:11px;font-weight:500;">Scan surat jalan kertas → pilih CC → masuk manifest &amp; bisa dicek security.</span></button>`;
+  return `<button type="button" class="btn btn-primary" style="width:100%;margin-bottom:10px;text-align:left;" onclick="closeModal();btmOpen();btmPdfPick()"><b>🚢 Sudah dimuat ke CC Batam</b><br><span style="font-size:11px;font-weight:500;">Upload PDF ILS / surat jalan → unit otomatis keluar dari stall &amp; manifest ter-update otomatis.</span></button>`;
 }
 
 /* ---------- nama vendor dari LP (kalau PDF surat jalan tidak terbaca). KPLM/KPL = KPC di TLS ---------- */
