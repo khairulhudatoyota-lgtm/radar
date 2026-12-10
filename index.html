@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="10 Des 2026 12.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="10 Des 2026 14.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -14662,6 +14662,17 @@ function urepNowHtml(data){
     ${canRep?`<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="ekyRepTab='repair';_urepPer='30';switchTab('ekyrep')">📊 Rekap &amp; Excel: Laporan EKY → Unit Repair</button>`:""}
   </details>`;
 }
+/* 10 Des 2026 (Khairul: "pas parkir ternyata typo lalu keluarin unitnya pakai servis, cara hapusnya?"): tombol ✏️ Salah input langsung
+   di daftar Unit Repair (Admin / Delivery). Sama dengan Admin › Riwayat unit dikeluarkan › ✏️ Salah input: unit dianggap tidak pernah diinput
+   dan hilang dari Unit Repair. Catatan repair yang riwayatnya sudah lewat 7 hari cukup dihapus dari daftar repair. */
+function urepCanFix(){ return !!(currentUser && ["admin","delivery"].includes(currentUser.role) && !isViewer()); }
+function urepSalah(ts, frame){
+  if(!urepCanFix()) return;
+  if(xlArr(DB.get().unitOutLog).some(x=>x && x.ts===ts)) return unitOutRekind(ts, "salah");
+  if(!confirm("Hapus "+frame+" dari daftar Unit Repair (salah input)?")) return;
+  DB.set(d=>{ const id=urepId(ts, frame); if(d.unitRepair && d.unitRepair[id]) delete d.unitRepair[id]; });
+  render();
+}
 function urepCardHtml(data){
   const all=urepList(data), [a,b]=urepRange(_urepPer), L=all.filter(x=>x.ts>=a && x.ts<b), back=L.filter(x=>x.back).length, open=L.length-back;
   const openAll=all.filter(x=>!x.back).length, sh=x=>wibShiftAt(x.ts)==="day"?"Day":"Night";
@@ -14673,7 +14684,7 @@ function urepCardHtml(data){
   const now=Date.now();
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0;">🔧 Unit Repair</h3>
       <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">${chip("today")}${chip("7")}${chip("30")}</span></div>
-    <div style="font-size:12px;color:var(--text-dim);margin:6px 0 10px;">Unit yang dihapus dispatcher dengan alasan <b>🔧 Repair / servis</b>. Otomatis ditandai <b>sudah masuk lagi</b> saat No. Rangka yang sama diinput lagi. Disimpan ${UREP_KEEP_D} hari.</div>
+    <div style="font-size:12px;color:var(--text-dim);margin:6px 0 10px;">Unit yang dihapus dispatcher dengan alasan <b>🔧 Repair / servis</b>. Otomatis ditandai <b>sudah masuk lagi</b> saat No. Rangka yang sama diinput lagi. Disimpan ${UREP_KEEP_D} hari.${urepCanFix()?" Salah ketik No. Rangka lalu dikeluarkan sebagai servis? Ketuk <b>✏️ Salah input</b> supaya hilang dari daftar ini.":""}</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;">
       ${tile("🔧 Repair", L.length, `Day ${nDay} · Night ${nNight}`, "linear-gradient(135deg,#B45309,#F59E0B)")}
       ${tile("✔ Masuk lagi", back, L.length?Math.round(back*100/L.length)+"%":"—", "linear-gradient(135deg,#047857,#10B981)")}
@@ -14684,7 +14695,7 @@ function urepCardHtml(data){
         <div class="urep-l"><b class="mono">${escH(x.frame)}</b> <span class="urep-dim">${escH(x.model||"")}${x.batam?" · Batam":""}</span>
           <div class="urep-dim">${xlTime(x.ts)} ${sh(x)} · ${escH(urepFrom(x))} · ${escH(x.by||"-")}</div></div>
         <div class="urep-r">${x.back?`<span class="urep-st ok">✔ Masuk lagi</span><div class="urep-dim">${xlTime(x.back.ts)} · ${urepDur(x.ts,x.back.ts)}</div>`
-          :`<span class="urep-st no">⏳ Belum kembali</span><div class="urep-dim">${urepDur(x.ts,now)}</div>`}</div></div>`).join("")}</div>
+          :`<span class="urep-st no">⏳ Belum kembali</span><div class="urep-dim">${urepDur(x.ts,now)}</div>${urepCanFix()?`<button type="button" onclick="urepSalah(${+x.ts},'${escH(x.frame)}')" style="margin-top:4px;border:1px solid var(--border);background:#fff;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;">✏️ Salah input</button>`:""}`}</div></div>`).join("")}</div>
       ${L.length>120?`<div style="font-size:11px;color:var(--text-dim);margin-top:6px;">Tampil 120 terbaru dari ${L.length}. Lengkapnya di Excel.</div>`:""}`
       :`<div style="font-size:12px;color:var(--text-dim);padding:8px 0;">Belum ada unit repair ${urepPerLbl(_urepPer).toLowerCase()}.</div>`}
     <button class="btn btn-primary" style="margin-top:10px;" onclick="urepDownload()" ${all.length?"":"disabled"}>⬇ Download Excel (${urepPerLbl(_urepPer)})</button>
