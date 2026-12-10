@@ -1119,12 +1119,12 @@ function seedDB(){
       VELOZ: {vin_codes:["DM"], color:"#8A6C24"},
     },
     users: [
-      {username:"user", password:"user", role:"dispatcher", name:"Dispatcher"},
-      {username:"user", password:"user", role:"cc",         name:"Driver CC"},
-      {username:"user", password:"user", role:"delivery",   name:"MP Delivery"},
-      {username:"user", password:"user", role:"koordinator",name:"Koordinator"},
-      {username:"user", password:"user", role:"leader",     name:"Leader"},
-      {username:"user", password:"user", role:"admin",      name:"Administrator"},
+      {username:"user", password:"12345678", role:"dispatcher", name:"Dispatcher"},
+      {username:"user", password:"12345678", role:"cc",         name:"Driver CC"},
+      {username:"user", password:"12345678", role:"delivery",   name:"MP Delivery"},
+      {username:"user", password:"12345678", role:"koordinator",name:"Koordinator"},
+      {username:"user", password:"12345678", role:"leader",     name:"Leader"},
+      {username:"user", password:"12345678", role:"admin",      name:"Administrator"},
     ],
     defects: [], // {id, frame, model, defectType, part, side, position, photo, reportedBy, ts, status, confirmedBy, confirmedTs}
     defectTypes: ["Baret (Scratch)","Dent","Ding","Gompal","Beda Warna","Lecet","Pecah","Kotor/Stain"],
@@ -1642,7 +1642,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
+const FB_KEYS_ALL=["ccDev","ccDevReq","ccDevLockOff","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="10 Des 2026 17.35";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="10 Des 2026 19.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2583,8 +2583,9 @@ function loginEnter(acc, roles){
 /* ===== Password: disimpan sebagai hash PBKDF2-SHA256 + salt (bukan teks asli) ===== */
 const PW_ITER=100000, PW_MIN=6;
 /* Akun bersama "user" (semua peran) sengaja dikecualikan dari wajib ganti password, permintaan Admin.
-   Sekali saat Admin online: semua akun bernama "user" diseragamkan ke password "user". */
-const PW_SHARED_USER="user", PW_SHARED_RESET="v1";
+   Sekali saat ada yang online: semua akun bernama "user" diseragamkan ke PW_SHARED_PASS.
+   10 Des 2026 (Khairul: "trial sudah close, akun user password-nya ganti jadi 12345678"): v2 → password "12345678" (sebelumnya "user"). */
+const PW_SHARED_USER="user", PW_SHARED_PASS="12345678", PW_SHARED_RESET="v2";
 const PW_COMMON=["user","123456","1234567","12345678","123456789","111111","000000","password","qwerty","radar","radareky","toyota","admin","abc123"];
 function pwHex(b){ return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function pwUnhex(h){ const a=new Uint8Array(h.length/2); for(let i=0;i<a.length;i++) a[i]=parseInt(h.substr(i*2,2),16); return a; }
@@ -2638,7 +2639,7 @@ async function pwMigrateAll(){
 async function pwSharedReset(force){
   if(!force && !(typeof FBS!=="undefined" && FBS.enabled && FBS.ready && FBS.authed)) return;
   const d0=DB.get(); if(d0.pwSharedReset===PW_SHARED_RESET) return;
-  const h=await pwHash(PW_SHARED_USER);
+  const h=await pwHash(PW_SHARED_PASS);
   DB.set(d=>{ (d.users||[]).forEach(x=>{ if(String(x.username).toLowerCase()===PW_SHARED_USER){ x.password=h; delete x.mustChange; } }); d.pwSharedReset=PW_SHARED_RESET; });
 }
 setInterval(()=>{ try{ pwSharedReset(); }catch(e){} try{ pwMigrateAll(); }catch(e){} }, 30000);
@@ -2646,6 +2647,7 @@ setTimeout(()=>{ try{ pwSharedReset(); }catch(e){} }, 8000);
 let _loginOk=null;
 function loginGo(acc, roles){
   if(acc && acc.role==="pdi" && PDI_OFF){ pdiSoon(); return; }
+  if(acc && acc.role==="cc" && !ccDevGate(acc)) return;   /* 10 Des: akun Driver CC terkunci ke 1 HP */
   const L=_loginOk;
   const need=L && String(acc.username).toLowerCase()!==PW_SHARED_USER && (L.ok.some(x=>x.mustChange) || pwWeak(L.p, acc.username));
   if(need) pwForceChange(acc, roles); else loginEnter(acc, roles);
@@ -2776,6 +2778,7 @@ function switchToRole(r){
   if(r==="pdi" && PDI_OFF){ closeModal(); pdiSoon(); return; }
   closeModal();
   if(r===currentUser.role) return;
+  if(r==="cc" && !ccDevGate({username:currentUser.username, name:currentUser.name, role:"cc"})) return;
   try{ spdStop(); spdCloseOverlay(); }catch(e){}
   try{ geoStop(); }catch(e){}
   try{ stopScanner(); }catch(e){}
@@ -6098,6 +6101,126 @@ function devModel(){ try{ const c=localStorage.getItem("radar_devmodel"); if(c) 
 try{ if(navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(["model"]).then(r=>{ try{ if(r && r.model) localStorage.setItem("radar_devmodel", String(r.model).slice(0,24)); }catch(e){} }).catch(()=>{}); }catch(e){}
 function devAndroid(){ try{ const m=(navigator.userAgent||"").match(/Android (\d+(?:\.\d+)?)/); return m?m[1]:""; }catch(e){ return ""; } }   /* 9 Des: versi Android HP (APK RADAR butuh Android 8.0+) */
 function devPlat(){ return (window.AndroidTLS?"APK":"Web")+(devModel()?" "+devModel():""); }
+/* ===== AKUN DRIVER CC TERKUNCI KE 1 HP (10 Des 2026, Khairul: "akun driver hanya bisa dibuka driver sendiri, tidak ada sabotase diabsenkan KR") =====
+   • Login pertama akun driver sesudah fitur ini = HP itu terdaftar. Login akun itu dari HP lain DITOLAK (HP lain bisa kirim "minta pindah HP").
+   • Pindah HP hanya di-ACC Admin (Admin › User › 🔒 HP Driver CC). Admin juga bisa melepas kunci (login berikutnya mendaftarkan HP baru).
+   • HP lain yang masih login akun driver itu otomatis dikeluarkan (dicek tiap 15 detik saat online).
+   • Akun bersama "user" tidak bisa dipakai sebagai Driver CC selama kunci aktif.
+   • Tanpa foto: data per driver ±100 byte (ccDev, ccDevReq), Firebase tidak membengkak.
+   • Kode HP = kode acak RADAR yang tersimpan di HP; hapus data aplikasi / install ulang = HP dianggap baru → minta ACC sekali. */
+function ccLockOn(d){ return (d||DB.get()).ccDevLockOff!==true; }
+function ccDevUid(u){ return String(u||"").trim().toLowerCase().replace(/[.#$\[\]\/]/g,"_"); }
+function devKey(){
+  const h=t=>{ let a=5381, b=52711; for(let i=0;i<t.length;i++){ const c=t.charCodeAt(i); a=((a*33)^c)>>>0; b=((b*31)+c)>>>0; } return a.toString(36)+b.toString(36); };
+  try{ if(window.AndroidTLS && AndroidTLS.devId){ const v=String(AndroidTLS.devId()||""); if(v) return "a"+h(v); } }catch(e){}
+  return "r"+h(String(ilsDevId()));
+}
+function ccDevMe(u, name){ return {k:devKey(), m:(devModel()||devPlat()).slice(0,30), cd:devCode(), ts:Date.now(), u:String(u||""), n:String(name||u||"").slice(0,40)}; }
+function ccDevSharedBlocked(u){ return String(u||"").toLowerCase()===PW_SHARED_USER; }
+/* dipanggil sebelum masuk sebagai Driver CC. true = boleh masuk */
+function ccDevGate(acc){
+  try{
+    const d=DB.get(); if(!acc || acc.role!=="cc" || !ccLockOn(d)) return true;
+    if(ccDevSharedBlocked(acc.username)){ ccDevSharedModal(); return false; }
+    const k=ccDevUid(acc.username), rec=(d.ccDev||{})[k], me=ccDevMe(acc.username, acc.name);
+    if(!rec){ DB.set(x=>{ x.ccDev=x.ccDev||{}; if(!x.ccDev[k]) x.ccDev[k]=me; }); return true; }
+    if(rec.k===me.k) return true;
+    ccDevBlockModal(acc, rec); return false;
+  }catch(e){ return true; }
+}
+function ccDevSharedModal(){
+  showModal(`<h3 style="margin:0 0 6px;">🔒 Akun bersama tidak bisa jadi Driver CC</h3>
+    <div style="font-size:13px;line-height:1.5;">Akun <b>user</b> tidak bisa dipakai sebagai Driver CC. Driver login dengan <b>akun driver sendiri</b> di HP-nya sendiri.</div>
+    <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="closeModal();try{loginCancel()}catch(e){}">OK</button>`);
+}
+function ccDevBlockModal(acc, rec){
+  const d=DB.get(), k=ccDevUid(acc.username), req=(d.ccDevReq||{})[k], mine=req && req.k===devKey();
+  window._ccDevAcc=acc;
+  showModal(`<h3 style="margin:0 0 6px;">🔒 Akun ini terkunci ke HP lain</h3>
+    <div style="font-size:13px;line-height:1.5;">Akun driver <b>${xlEsc(acc.username)}</b> hanya bisa dibuka di HP yang terdaftar:<br>
+      <b>${xlEsc(rec.m||"HP")}</b> · kode ${xlEsc(rec.cd||"-")} · sejak ${rec.ts?new Date(rec.ts).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):"-"}</div>
+    <div style="font-size:12px;color:var(--text-dim);margin-top:8px;line-height:1.45;">Kalau ini <b>HP baru driver</b> (HP lama rusak / hilang / ganti), kirim permintaan pindah HP. Admin yang meng-ACC, lalu login lagi di HP ini.</div>
+    ${mine?`<div class="msg ok" style="margin-top:10px;">✔ Permintaan pindah ke HP ini sudah terkirim ${new Date(req.ts).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}. Tunggu ACC Admin.</div>`:""}
+    <div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal();try{loginCancel()}catch(e){}">Tutup</button>
+      ${mine?"":`<button type="button" class="btn btn-primary" style="flex:2;" onclick="ccDevRequest()">📱 Minta pindah ke HP ini</button>`}</div>`);
+}
+function ccDevRequest(){
+  const acc=window._ccDevAcc; if(!acc) return;
+  const k=ccDevUid(acc.username), me=ccDevMe(acc.username, acc.name);
+  DB.set(x=>{ x.ccDevReq=x.ccDevReq||{}; x.ccDevReq[k]=me; });
+  closeModal(); try{ loginCancel(); }catch(e){}
+  setTimeout(()=>alert("✅ Permintaan pindah HP terkirim.\n\nMinta Admin membuka Admin › User › 🔒 HP Driver CC lalu ACC. Sesudah itu login lagi di HP ini."),200);
+}
+/* HP yang sedang login akun driver tapi bukan HP terdaftar → keluar */
+function ccDevTick(){
+  try{
+    if(!currentUser || currentUser.role!=="cc" || isViewer()) return;
+    if(fbCurrentState()!=="online") return;
+    const d=DB.get(); if(!ccLockOn(d)) return;
+    const u=currentUser.username;
+    if(ccDevSharedBlocked(u)){ ccDevKick("Akun bersama \"user\" tidak bisa dipakai sebagai Driver CC. Login dengan akun driver sendiri."); return; }
+    const k=ccDevUid(u), rec=(d.ccDev||{})[k];
+    if(!rec){ const me=ccDevMe(u, currentUser.name); DB.set(x=>{ x.ccDev=x.ccDev||{}; if(!x.ccDev[k]) x.ccDev[k]=me; }); return; }
+    if(rec.k!==devKey()) ccDevKick("Akun "+u+" terkunci ke HP lain ("+(rec.m||"HP")+" · kode "+(rec.cd||"-")+").\n\nHP ini dikeluarkan. Kalau ini HP baru driver, login lagi lalu tekan \"Minta pindah ke HP ini\".");
+  }catch(e){}
+}
+let _ccKicking=false;
+function ccDevKick(msg){ if(_ccKicking) return; _ccKicking=true; try{ doLogout(); }catch(e){} setTimeout(()=>{ try{ alert("🔒 "+msg); }catch(e){} _ccKicking=false; },400); }
+setInterval(ccDevTick, 15000);
+/* ===== Admin › User › 🔒 HP Driver CC ===== */
+function ccDevReqList(d){ return Object.entries((d||DB.get()).ccDevReq||{}).filter(([k,r])=>r && r.k).map(([k,r])=>Object.assign({key:k}, r)).sort((a,b)=>(b.ts||0)-(a.ts||0)); }
+function ccDevAcc(key){
+  if(!currentUser || currentUser.role!=="admin") return;
+  const r=(DB.get().ccDevReq||{})[key]; if(!r) return;
+  if(!confirm("ACC: akun "+(r.u||key)+" pindah ke HP "+(r.m||"baru")+" (kode "+(r.cd||"-")+")?\n\nHP lama otomatis keluar.")) return;
+  const by=currentUser.name||currentUser.username;
+  DB.set(x=>{ const q=(x.ccDevReq||{})[key]; if(!q) return; x.ccDev=x.ccDev||{}; x.ccDev[key]=Object.assign({}, q, {ts:Date.now(), by}); delete x.ccDevReq[key]; });
+  render();
+}
+function ccDevTolak(key){ if(!currentUser || currentUser.role!=="admin") return; if(!confirm("Tolak permintaan pindah HP ini?")) return; DB.set(x=>{ if(x.ccDevReq) delete x.ccDevReq[key]; }); render(); }
+function ccDevLepas(key){ if(!currentUser || currentUser.role!=="admin") return; if(!confirm("Lepas kunci HP akun "+key+"?\n\nHP yang pertama login berikutnya akan terdaftar sebagai HP driver ini. Pakai ini hanya kalau driver sendiri yang akan login.")) return; DB.set(x=>{ if(x.ccDev) delete x.ccDev[key]; }); render(); }
+function ccDevToggle(on){ if(!currentUser || currentUser.role!=="admin") return; DB.set(x=>{ x.ccDevLockOff=!on; }); render(); }
+let _ccDevQ="";
+function ccDevCardHtml(){
+  const d=DB.get(), on=ccLockOn(d), R=ccDevReqList(d), B=d.ccDev||{};
+  const drivers=[...new Map((d.users||[]).filter(x=>x && x.role==="cc" && !ccDevSharedBlocked(x.username)).map(x=>[ccDevUid(x.username), x])).values()];
+  const byDev={}; Object.entries(B).forEach(([k,r])=>{ if(r && r.k) (byDev[r.k]=byDev[r.k]||[]).push(r.u||k); });
+  const q=String(_ccDevQ||"").toLowerCase().trim();
+  const L=drivers.map(u=>{ const k=ccDevUid(u.username), r=B[k]; return {k, u, r, dup:r&&byDev[r.k]&&byDev[r.k].length>1?byDev[r.k].filter(n=>ccDevUid(n)!==k):null}; })
+    .filter(x=>!q || (x.u.username+" "+(x.u.name||"")+" "+(x.u.lp||"")).toLowerCase().includes(q))
+    .sort((a,b)=>(!!b.dup-!!a.dup)||(!!a.r-!!b.r)||String(a.u.name||a.u.username).localeCompare(String(b.u.name||b.u.username)));
+  const nDup=drivers.filter(u=>{ const r=B[ccDevUid(u.username)]; return r && byDev[r.k] && byDev[r.k].length>1; }).length;
+  const dt=t=>t?new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):"-";
+  return `<div class="card" id="ccDevCard"><h3>🔒 HP Driver CC ${R.length?`<span style="background:#f59e0b;color:#111;border-radius:999px;padding:1px 8px;font-size:12px;">${R.length} minta pindah</span>`:""}</h3>
+    <div style="font-size:12px;color:var(--text-dim);line-height:1.5;margin-bottom:8px;">Akun Driver CC hanya bisa dibuka di <b>1 HP terdaftar</b> (HP pertama yang login). Login dari HP lain — termasuk HP KR — ditolak, jadi driver tidak bisa diabsenkan orang lain. Pindah HP hanya lewat ACC Admin di sini.</div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;margin-bottom:8px;"><input type="checkbox" ${on?"checked":""} onchange="ccDevToggle(this.checked)" style="width:auto;"> Kunci akun Driver CC ke 1 HP</label>
+    ${R.length?`<div style="border:1.5px solid #F5D08A;background:#FFF7E6;border-radius:10px;padding:8px 10px;margin-bottom:10px;"><b style="font-size:13px;">📱 Permintaan pindah HP</b>
+      ${R.map(r=>{ const cur=B[r.key]; return `<div style="padding:8px 0;border-top:1px solid #F5D08A;margin-top:6px;font-size:12px;line-height:1.45;"><b>${xlEsc(r.n||r.u||r.key)}</b> (${xlEsc(r.u||r.key)})<br>HP baru: <b>${xlEsc(r.m||"-")}</b> · kode ${xlEsc(r.cd||"-")} · ${dt(r.ts)}<br>HP sekarang: ${cur?`${xlEsc(cur.m||"-")} · kode ${xlEsc(cur.cd||"-")}`:"—"}
+        <div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-sm btn-green" style="width:auto;" onclick="ccDevAcc('${xlEsc(r.key)}')">✔ ACC pindah</button><button type="button" class="btn btn-sm btn-outline" style="width:auto;" onclick="ccDevTolak('${xlEsc(r.key)}')">✕ Tolak</button></div></div>`; }).join("")}</div>`:""}
+    ${nDup?`<div class="msg err" style="margin-bottom:8px;font-size:12px;">⚠ <b>${nDup} akun driver</b> terdaftar di HP yang sama dengan akun driver lain — periksa, bisa jadi HP KR / orang lain. Tekan <b>Lepas</b> lalu minta driver login dari HP-nya sendiri.</div>`:""}
+    <input type="search" placeholder="🔍 Cari driver / LP" value="${xlEsc(_ccDevQ)}" oninput="_ccDevQ=this.value;const c=document.getElementById('ccDevCard');if(c){const t=document.createElement('div');t.innerHTML=ccDevCardHtml();c.replaceWith(t.firstElementChild);const i=document.querySelector('#ccDevCard input[type=search]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}" style="width:100%;margin-bottom:6px;">
+    <div style="max-height:360px;overflow:auto;">${L.length?L.map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:12px;">
+      <div style="flex:1;min-width:0;"><b>${xlEsc(x.u.name||x.u.username)}</b> <span style="color:var(--text-dim);">${xlEsc(x.u.username)}${x.u.lp?" · "+xlEsc(x.u.lp):""}</span><br>
+        ${x.r?`🔒 ${xlEsc(x.r.m||"HP")} · kode ${xlEsc(x.r.cd||"-")} · sejak ${dt(x.r.ts)}${x.r.by?" · ACC "+xlEsc(x.r.by):""}`:`<span style="color:var(--text-dim);">belum terdaftar — HP pertama yang login akan terdaftar</span>`}
+        ${x.dup?`<div style="color:#B91C1C;font-weight:700;">⚠ HP yang sama dipakai: ${x.dup.map(xlEsc).join(", ")}</div>`:""}</div>
+      ${x.r?`<button type="button" class="btn btn-sm btn-outline" style="width:auto;flex:none;" onclick="ccDevLepas('${xlEsc(x.k)}')">Lepas</button>`:""}</div>`).join(""):`<div class="emptystate">Belum ada akun Driver CC.</div>`}</div>
+  </div>`;
+}
+let _ccDevReqSeen=null;
+function ccDevReqToast(){
+  try{
+    if(!currentUser || currentUser.role!=="admin"){ _ccDevReqSeen=null; const e=document.getElementById("ccDevToast"); if(e) e.remove(); return; }
+    const R=ccDevReqList(); let el=document.getElementById("ccDevToast");
+    if(!R.length){ if(el) el.remove(); return; }
+    if(activeTab==="admin" && adminTab==="users"){ if(el) el.remove(); return; }
+    if(!el){ el=document.createElement("div"); el.id="ccDevToast"; document.body.appendChild(el); }
+    el.style.cssText="position:fixed;top:150px;right:16px;z-index:9997;background:#0E7C66;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:13px;max-width:320px;cursor:pointer;";
+    el.innerHTML=`📱 <b>${R.length} driver</b> minta pindah HP<div style="font-size:11px;margin-top:4px;text-decoration:underline;">Buka Admin → User</div>`;
+    el.onclick=()=>{ el.remove(); adminTab='users'; try{ switchTab('admin'); }catch(e){} render(); };
+  }catch(e){}
+}
+setInterval(ccDevReqToast, 5000);
+
 /* 19 Nov: jejak HP per langkah surat jalan — Buat ILS (Delivery) · Validasi (Koordinator) · Simpan SJ */
 function ilsTrailRows(b){
   const L=[]; if(!b) return L; const hm=t=>t?holdHm(t):"-", code=(dv,dp)=>dv?("HP #"+escH(dv)+(dp?" "+escH(dp):"")):"kode HP belum tercatat";
@@ -16259,7 +16382,7 @@ function renderAdmin(){
   const data = DB.get();
   const tabsHtml = `
     <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
-      <button class="tabbtn ${adminTab==='users'?'active':''}" onclick="adminTab='users';render()">👤 User${regPending(data).length?` <span style="background:#f59e0b;color:#111;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px;">${regPending(data).length}</span>`:""}</button>
+      <button class="tabbtn ${adminTab==='users'?'active':''}" onclick="adminTab='users';render()">👤 User${ccDevReqList(data).length?` <span style="background:#0E7C66;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;">📱${ccDevReqList(data).length}</span>`:""}${regPending(data).length?` <span style="background:#f59e0b;color:#111;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px;">${regPending(data).length}</span>`:""}</button>
       <button class="tabbtn ${adminTab==='models'?'active':''}" onclick="adminTab='models';render()">🚗 Model Unit</button>
       <button class="tabbtn ${adminTab==='ccstall'?'active':''}" onclick="adminTab='ccstall';render()">🚦 Stall CC</button>
       <button class="tabbtn ${adminTab==='defectcfg'?'active':''}" onclick="adminTab='defectcfg';render()">🔧 Defect</button>
@@ -16288,6 +16411,7 @@ function renderAdmin(){
       ${shiftRotCardHtml()}
       ${onlineCardHtml()}
       ${renderRegCard()}
+      ${ccDevCardHtml()}
       ${devLimitCardHtml()}
       ${funVideoAdminHtml()}
       <div class="card"><h3>⏱ Keluar otomatis Driver CC</h3><div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Driver CC yang lupa keluar dari aplikasi otomatis di-logout setelah sekian jam sejak login, sehingga posisinya berhenti dibagikan. Isi 0 untuk mematikan.</div>
