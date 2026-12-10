@@ -1891,7 +1891,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="10 Des 2026 14.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="10 Des 2026 17.35";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6830,6 +6830,23 @@ function lpGuess(d, row){
     return "";
   }catch(e){ return ""; }
 }
+/* 10 Des 2026 (Khairul: "KMD sama KMDI kenapa terpisah?"): di ringkasan per LP, kode LP satu perusahaan digabung (lpCanon: KMD/KMDI, KPL/KPLM/KPC).
+   Nama = kode yang paling banyak dipakai, kode lain di belakangnya: "KMD (+KMDI)". */
+function lpGroupNames(lps){
+  const G={}; (lps||[]).forEach(v=>{ const r=lpKey(v); if(!r || lpBad(r)) return; const c=lpCanon(r)||r; G[c]=G[c]||{}; G[c][r]=(G[c][r]||0)+1; });
+  const lab={}; Object.keys(G).forEach(c=>{ const e=Object.entries(G[c]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])); lab[c]=e[0][0]+(e.length>1?" (+"+e.slice(1).map(x=>x[0]).join(", ")+")":""); });
+  return raw=>{ const r=lpKey(raw); if(!r || lpBad(r)) return ""; return lab[lpCanon(r)||r]||r; };
+}
+/* LP untuk plat yang tidak ada di DCCP shift ini (rit di luar jadwal): DCCP/DSCP shift lain, ILS lain plat itu, stall CC, akun driver */
+function lpForPlat(d, plat){
+  const k=normPlat(plat); if(!k) return "";
+  try{
+    const S=d.dccpStore||{}; for(const sh of Object.keys(S)){ const r=((S[sh]&&S[sh].rows)||[]).find(x=>x && normPlat(x.police)===k && !lpBad(x.lp)); if(r) return r.lp; }
+    const b=(d.ils||[]).filter(x=>x && normPlat(x.ccPlat)===k && !lpBad(x.lp)).sort((a,c)=>(c.ts||0)-(a.ts||0))[0]; if(b) return b.lp;
+    const c=Object.values(d.cc||{}).find(x=>x && normPlat(x.plat)===k && !lpBad(x.lp)); if(c) return c.lp;
+    return lpGuess(d, {police:plat})||"";
+  }catch(e){ return ""; }
+}
 /* Perbaiki data yang sudah telanjur tersimpan dengan LP angka (DCCP aktif + simpanan, stall, waiting list, Parkir Luar, ILS yang belum masuk TLS). */
 function lpRepair(d){
   let n=0; const fix={};
@@ -11606,8 +11623,8 @@ function ccplanCompute(data){
   T.act = ilsPlan.length + rows.filter(x=>!x.isSpot).reduce((q,x)=>q+(x.act-x.sysAct),0); T.actUnit = ilsPlan.reduce((a,b)=>a+(b.units||[]).length,0);
   T.minus = T.planTrip - T.act; T.dueMinus = Math.max(0, T.due - T.act);
   // per LP
-  const lp = {};
-  rows.forEach(x=>{ if(x.isSpot) return; const o=lp[x.r.lp]=lp[x.r.lp]||{plan:0,act:0,due:0,unit:0,actUnit:0,kurang:0,lebih:0}; o.plan+=x.planTrip; o.act+=x.act; o.due+=x.dueNow; o.unit+=x.planUnit; o.actUnit+=x.actUnit;
+  const lp = {}, lpName=lpGroupNames(rows.map(x=>x.r&&x.r.lp));   /* 10 Des: KMD/KMDI, KPL/KPLM digabung */
+  rows.forEach(x=>{ if(x.isSpot) return; const key=lpName(x.r.lp)||String(x.r.lp||"-"), o=lp[key]=lp[key]||{plan:0,act:0,due:0,unit:0,actUnit:0,kurang:0,lebih:0}; o.plan+=x.planTrip; o.act+=x.act; o.due+=x.dueNow; o.unit+=x.planUnit; o.actUnit+=x.actUnit;
     if(x.minus>0) o.kurang+=x.minus; else if(x.minus<0) o.lebih+=-x.minus; });
   /* 20 Nov 18.05: minus per LP = plan − aktual SEMUA CC di LP itu (bersih). Ritase lebih dari satu CC menutup kurang CC lain,
      jadi ikut ditampilkan rinciannya: "kurang X · lebih Y" supaya cocok dengan tabel Per Car Carrier. */
@@ -19836,7 +19853,7 @@ function rsBuildRows(data, sh, w, ilsShift){
   });
   /* 4. CC yang ILS di shift ini tetapi tidak ada di jadwal */
   const cntLuar={}; (ilsShift||[]).forEach(b=>{ const k=normPlat(b.ccPlat); if(!byK.has(k)){ cntLuar[k]=cntLuar[k]||{n:0, plat:platFmt(b.ccPlat), lp:b.lp||""}; cntLuar[k].n++; } });
-  Object.keys(cntLuar).forEach(k=>{ const o=cntLuar[k]; const x=mk(k,{plat:o.plat, lp:o.lp, done:o.n, kind:"luar"}); x.tags.push({c:"luar", t:"DI LUAR JADWAL", s:"tidak ada di DCCP / Spot / Change Shift"}); });
+  Object.keys(cntLuar).forEach(k=>{ const o=cntLuar[k]; const x=mk(k,{plat:o.plat, lp:o.lp||lpForPlat(data, o.plat), done:o.n, kind:"luar"}); x.tags.push({c:"luar", t:"DI LUAR JADWAL", s:"tidak ada di DCCP / Spot / Change Shift"}); });
   /* 5. Pengganti, Diganti, Tukar, Koreksi manual, posisi sekarang */
   rows.forEach(x=>{ const r=x.r;
     if(r){
@@ -19870,24 +19887,28 @@ function rsCatHtml(cat){
 /* Summary per LP (pengganti Jadwal CC di Display) */
 function dispLpSumHtml(data, rows, ilsShift, sh){
   const lpOf={}; rows.forEach(x=>{ lpOf[x.k]=x.lp||""; });
-  const L={}, get=lp=>L[lp]=L[lp]||{truk:0, done:0, tot:0, due:0, kur:0, late:0, unit:0, planU:0, spot:0, spotRit:0, cs:0, pg:0, eky:0, jalan:0, selesai:0, extra:0};
-  rows.forEach(x=>{ const lp=String(x.lp||"").trim().toUpperCase()||"–", o=get(lp);
+  const NOLP="Tanpa LP", lpName=lpGroupNames(rows.map(x=>x.lp).concat((ilsShift||[]).map(b=>b.lp)));
+  const L={}, get=lp=>L[lp]=L[lp]||{truk:0, done:0, tot:0, due:0, kur:0, late:0, unit:0, planU:0, spot:0, spotRit:0, cs:0, pg:0, eky:0, jalan:0, selesai:0, extra:0, plats:[]};
+  rows.forEach(x=>{ const lp=lpName(x.lp)||NOLP, o=get(lp); if(lp===NOLP && x.plat) o.plats.push(x.plat);
     if(x.kind==="dccp"){ o.truk++; o.done+=x.done; o.tot+=x.tot; const due=Math.min(x.dueN,x.tot); o.due+=due; o.kur+=Math.max(0,due-x.done); if(x.late) o.late++; o.planU+=x.planU||0; }
     else if(x.kind==="spot"){ o.spot++; o.spotRit+=x.done; }
     o.extra+=(x.kind==="dccp"?0:x.done)+(x.csDone||0);
     x.tags.forEach(g=>{ if(g.c==="cs") o.cs++; else if(g.c==="pg") o.pg++; else if(g.c==="spot" && x.kind!=="spot") o.spot++; });
     if(x.pos){ if(["in","q","ey"].includes(x.pos.c)) o.eky++; else if(["otw","nv","bk"].includes(x.pos.c)) o.jalan++; else if(x.pos.c==="dn") o.selesai++; } });
-  (ilsShift||[]).forEach(b=>{ const k=normPlat(b.ccPlat), lp=String(lpOf[k]||b.lp||"").trim().toUpperCase()||"–"; get(lp).unit+=(b.units||[]).length; });
+  (ilsShift||[]).forEach(b=>{ const k=normPlat(b.ccPlat), lp=lpName(lpOf[k]||b.lp)||NOLP, o=get(lp); o.unit+=(b.units||[]).length; if(lp===NOLP && !o.plats.includes(platFmt(b.ccPlat))) o.plats.push(platFmt(b.ccPlat)); });
   const E=Object.entries(L).filter(([k,o])=>o.truk||o.spot||o.cs||o.unit);
   if(!E.length) return `<div class="card y-sched y-lpsum"><div class="stalltitle"><h3>🚛 Summary per LP</h3></div><div class="emptystate">Jadwal DCCP shift ini belum ada.</div></div>`;
   E.sort((a,b)=>(b[1].kur-a[1].kur)||(b[1].tot-a[1].tot)||a[0].localeCompare(b[0]));
   const pal=["#6366F1","#0EA5E9","#14B8A6","#F59E0B","#EC4899","#8B5CF6","#22C55E","#F97316","#06B6D4","#E11D48"], T={truk:0,done:0,tot:0,due:0,kur:0,late:0,unit:0,planU:0,spot:0,spotRit:0,cs:0,pg:0,eky:0,jalan:0,selesai:0,extra:0};
   E.forEach(([k,o])=>Object.keys(T).forEach(f=>{ T[f]+=o[f]; }));
+  E.sort((a,b)=>(a[0]===NOLP)-(b[0]===NOLP));   /* Tanpa LP paling bawah */
   const mx=Math.max(1,...E.map(([k,o])=>Math.max(o.tot,o.done+o.spotRit)));
   const row=(name,o,c,tot)=>{ const pct=o.tot?Math.min(100,(o.done)*100/mx):0, dueP=o.tot?Math.min(100,o.due*100/mx):0;
     const chips=[]; if(o.truk) chips.push(`🚛 ${o.truk} CC`); chips.push(`📦 ${o.unit}${o.planU?`/${o.planU}`:""} unit`); if(o.extra && o.tot) chips.push(`➕ ${o.extra} rit di luar DCCP`); if(o.late) chips.push(`<span class="ls-bad">⏰ ${o.late} telat</span>`); if(o.eky) chips.push(`📍 ${o.eky} di EKY`); if(o.jalan) chips.push(`🚚 ${o.jalan} di jalan`); if(o.selesai) chips.push(`✅ ${o.selesai} selesai`);
     if(o.spot) chips.push(`<span class="ls-spot">SPOT ${o.spot}${o.spotRit?` · ${o.spotRit} rit`:""}</span>`); if(o.cs) chips.push(`<span class="ls-cs">🔁 CS ${o.cs}</span>`); if(o.pg) chips.push(`<span class="ls-pg">🔄 Pengganti ${o.pg}</span>`);
-    return `<div class="ls-row${tot?" ls-tot":""}"><div class="ls-top"><span class="ls-n">${tot?"":`<i style="background:${c};"></i>`}${escH(name)}</span>
+    if(!tot && o.plats && o.plats.length) chips.push(`<span class="ls-bad">🚛 ${o.plats.map(escH).join(", ")} — LP tidak diketahui (tidak ada di DCCP)</span>`);
+    const nm=/^(.*?) \((\+.*)\)$/.exec(name), nmH=nm?`${escH(nm[1])}<small style="display:block;font-size:10.5px;font-weight:600;color:var(--text-dim);line-height:1.1;">${escH(nm[2])}</small>`:escH(name);
+    return `<div class="ls-row${tot?" ls-tot":""}"><div class="ls-top"><span class="ls-n">${tot?"":`<i style="background:${c};"></i>`}<span>${nmH}</span></span>
       <span class="ls-bar"><b class="ls-due" style="width:${tot?(T.tot?Math.min(100,o.due*100/o.tot):0):dueP}%;"></b><b style="width:${tot?(o.tot?Math.min(100,o.done*100/o.tot):0):pct}%;background:${tot?"#22D3EE":c};"></b></span>
       <span class="ls-v">${o.tot?`<b>${o.done}</b>/${o.tot} rit`:(o.truk?`<b>${o.done+o.extra}</b> rit`:`<b>${o.extra}</b> rit<small>di luar DCCP</small>`)}</span><span class="ls-m">${!o.tot?"":(o.kur>0?`<b class="ls-bad">−${o.kur}</b>`:`<b class="ls-ok">✓</b>`)}</span></div>
       <div class="ls-chips">${chips.map(t=>`<span>${t}</span>`).join("")}</div></div>`; };
