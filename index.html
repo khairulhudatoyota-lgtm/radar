@@ -336,6 +336,19 @@ td{padding:9px 6px; border-bottom:1px solid var(--border);}
 .ppm b{font-size:15px;font-weight:800;margin-right:2px;}
 .ppm.on{background:#1E9E5A;border-color:#1E9E5A;color:#fff;}
 .ppm-wait{font-size:12px;color:var(--text-dim);margin:8px 0 2px;}
+.y-sus{border:2px solid #E24B4B !important;background:#FFF5F5 !important;}
+.y-sus .sus-h{color:#B91C1C;margin-bottom:4px;}
+.y-sus .sus-note{font-size:12px;color:#7F1D1D;margin-bottom:6px;line-height:1.45;}
+.y-sus .sus-row{padding:7px 0;border-top:1px solid #F3C2C2;font-size:12.5px;display:flex;gap:8px;align-items:center;}
+.y-sus .sus-meta{color:#7F1D1D;}
+.y-sus .sus-why{color:#B91C1C;font-weight:700;}
+.sus-tag{margin-top:5px;background:#FDECEC;border:1.5px solid #E24B4B;color:#8A1C1C;border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:700;line-height:1.35;}
+body.disp-tv .card.y-sus{background:linear-gradient(180deg,rgba(127,29,29,.55),rgba(69,10,10,.5)) !important;border:2px solid #F87171 !important;box-shadow:0 0 0 1px rgba(248,113,113,.35),0 0 24px rgba(226,75,75,.25) !important;}
+body.disp-tv .card.y-sus h3.sus-h{color:#FCA5A5 !important;text-shadow:0 0 14px rgba(248,113,113,.55);}
+body.disp-tv .y-sus .sus-note,body.disp-tv .y-sus .sus-meta{color:#FECACA !important;}
+body.disp-tv .y-sus .sus-why{color:#F87171 !important;}
+body.disp-tv .y-sus .sus-row{border-top-color:rgba(248,113,113,.3) !important;}
+body.disp-tv .sus-tag{background:rgba(226,75,75,.16);border-color:#F87171;color:#FECACA;}
 .srctag{display:inline-block;padding:0 6px;border-radius:5px;background:#E8EEF8;color:#2F4E8F;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;}
 .srctag.ds{background:#EFE9FB;color:#5B3FA8;}
 .armtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#5B3FA8;color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;white-space:nowrap;}
@@ -1237,16 +1250,22 @@ function fbPush(k, pre, fn, T, seed, retried){
   if(fbLiteSkip(k) || fbLiteWin(k)){ fbMeterW(k, "blok"); console.warn("hemat data: '"+k+"' utuh tidak dikirim dari HP mode hemat"); return; }
   if(!FBS.ready){ FBS.q.push([k,pre,fn,T,seed]); return; }
   const _wid=wqAdd(k);
+  let _txErr=null;
+  try{
   FBS.db.ref(FB_ROOT+"/"+k).transaction(cur=>{
-    const tmp = cloneJ(pre);
-    if(YARD_KEYS.includes(k) && _fbMirTs){ YARD_KEYS.forEach(g=>{ if(g!==k && Object.prototype.hasOwnProperty.call(_fbMir,g)) tmp[g]=cloneJ(_fbMir[g]); }); }
-    if(cur!==null && cur!==undefined) tmp[k] = cur;
-    const nt = normalizeData(tmp);
-    runMut(nt, fn, T, seed);
-    const v = cloneJ(nt[k]);
-    return v===undefined ? null : v;
+    try{
+      _txErr=null;
+      const tmp = cloneJ(pre);
+      if(YARD_KEYS.includes(k) && _fbMirTs){ YARD_KEYS.forEach(g=>{ if(g!==k && Object.prototype.hasOwnProperty.call(_fbMir,g)) tmp[g]=cloneJ(_fbMir[g]); }); }
+      if(cur!==null && cur!==undefined) tmp[k] = cur;
+      const nt = normalizeData(tmp);
+      runMut(nt, fn, T, seed);
+      const v = cloneJ(nt[k]);
+      return v===undefined ? null : fbSafe(v, k);
+    }catch(e){ _txErr=e; return; }   /* 11 Des: error di sini dulu membuat kiriman macet selamanya ("⚠ Belum terkirim") */
   }, (err,committed)=>{
     wqDone(_wid, err, committed);
+    if(!err && !committed && _txErr){ fbTxFail(k, _txErr); return; }
     if(err){ console.warn("sync gagal:", k, err); fbErrNote("tulis "+k, err); }
     /* 4 Des 2026: gagal karena sebab lain (bentrok terus / sambungan putus di tengah) → kirim ulang SEKALI dengan data server terbaru.
        Dulu hanya dicatat, sehingga perubahan (mis. Delout) cuma ada di HP ini. */
@@ -1258,6 +1277,7 @@ function fbPush(k, pre, fn, T, seed, retried){
     }
     try{ if(window._fbAck) window._fbAck(k,err,committed); }catch(e){}
   }, true);
+  }catch(e){ wqDone(_wid, e, false); fbTxFail(k, e); }
 }
 /* Kartu "Sudah PDI, belum masuk stall": modul PDI ada di blok script terpisah — jangan sampai error menghentikan RADAR */
 function pdiCardSafe(){ try{ return typeof pdiOpenCardHtml==="function" ? pdiOpenCardHtml() : ""; }catch(e){ console.warn("kartu PDI", e); return ""; } }
@@ -1341,7 +1361,8 @@ function wqInfo(){
   const L=[..._wq.values()], n=Date.now();
   if(!L.length){ alert("Semua perubahan di HP ini sudah sampai server."); return; }
   const g={}; L.forEach(w=>{ const k=w.tag||w.k; g[k]=Math.max(g[k]||0, n-w.t); });
-  if(confirm("Perubahan di HP ini BELUM sampai server (HP lain belum melihatnya):\n\n"+Object.keys(g).map(k=>"• "+k+" — "+Math.round(g[k]/1000)+" dtk").join("\n")+"\n\nSinyal lemah / sambungan macet. Jangan tutup RADAR.\nSambung ulang sekarang?")) fbKick("manual: "+Object.keys(g).join(", "));
+  const le=(typeof _fbLastErr!=="undefined" && _fbLastErr && n-_fbLastErr.t<15*60000) ? "\n\nError terakhir ("+new Date(_fbLastErr.t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+"): "+_fbLastErr.where+" — "+_fbLastErr.msg : "";
+  if(confirm("Perubahan di HP ini BELUM sampai server (HP lain belum melihatnya):\n\n"+Object.keys(g).map(k=>"• "+k+" — "+Math.round(g[k]/1000)+" dtk").join("\n")+le+"\n\nSinyal lemah / sambungan macet. Jangan tutup RADAR.\nSambung ulang sekarang?")) fbKick("manual: "+Object.keys(g).join(", "));
 }
 /* cek sambungan dengan kiriman kecil ke catatan User Aktif HP ini */
 function fbProbe(why){
@@ -1357,6 +1378,12 @@ setInterval(()=>{ try{
   if(!FBS.enabled) return;
   /* sambung ulang hanya kalau benar-benar macet: ada kiriman >15 dtk DAN 15 dtk terakhir tidak ada satu pun kiriman yang dijawab
      (sinyal lemah tapi masih jalan → dibiarkan selesai), paling cepat sekali per 60 dtk */
+  /* 11 Des: kiriman yang 3 menit tidak pernah dijawab (sudah beberapa kali sambung ulang) berhenti dipantau — supaya HP tidak
+     menyambung ulang tiap menit tanpa akhir (setiap sambung ulang mengunduh ulang data). Dicatat ke Admin › Data. */
+  const st3=wqOld(180000);
+  if(st3.length){ const ks=[...new Set(st3.map(w=>w.tag||w.k))]; for(const [id,w] of [..._wq]){ if(Date.now()-w.t>180000) _wq.delete(id); }
+    try{ errReport("tidak dijawab 3 mnt", ks.join(", ")); }catch(e){}
+    wqBar(`⚠ Perubahan <b>${ks.map(escH).join(", ")}</b> dari HP ini 3 menit tidak dikonfirmasi server. Cek di HP lain; kalau belum muncul, tutup–buka RADAR lalu ulangi.`, "#B42318", 20000); }
   const old15=wqOld(15000);
   if(old15.length && FBS.conn && Date.now()-_wqAckTs>15000 && Date.now()-_wqKickTs>60000) fbKick("kiriman tertahan: "+[...new Set(old15.map(w=>w.tag||w.k))].join(", "));
   const tags=[...new Set(wqOld(25000).filter(w=>w.tag).map(w=>w.tag))];
@@ -1384,6 +1411,38 @@ function fbCanon(v){
 }
 function fbCJ(v){ return JSON.stringify(fbCanon(v)); }
 const FB_BADKEY=/[.#$\/\[\]]/;
+/* ===== 11 Des 2026 (kasus Khairul: "server kok macet", tanda ⚠ Belum terkirim tidak hilang) =====
+   Firebase MENOLAK data yang kuncinya kosong ("") atau berisi . # $ / [ ] / karakter kontrol. Penolakan itu (dan error di hitung ulang)
+   dilempar langsung, tidak pernah sampai ke callback → kiriman tercatat "belum terkirim" selamanya, HP menyambung ulang tiap 60 dtk,
+   dan transaksi lain di data yang sama ikut tertahan. Sekarang: kunci dirapikan sebelum dikirim, error dicatat ke Admin › Data,
+   dan HP diberi tahu perubahan mana yang gagal. */
+const FB_BADKEY_ALL=/[.#$\/\[\]\x00-\x1F\x7F]/g;
+let _fbSafeLogT=0;
+function fbSafe(v, where){
+  const bad=[];
+  const walk=(o, path, depth)=>{
+    if(!o || typeof o!=="object" || depth>30) return;
+    if(Array.isArray(o)){ for(let i=0;i<o.length;i++){ if(o[i]===undefined) o[i]=null; else walk(o[i], path, depth+1); } return; }
+    for(const key of Object.keys(o)){
+      let x=o[key];
+      if(x===undefined){ delete o[key]; continue; }
+      let nk=key;
+      if(nk==="" || FB_BADKEY_ALL.test(nk) || nk.length>700){ FB_BADKEY_ALL.lastIndex=0; nk=(nk.replace(FB_BADKEY_ALL,"_")||"_").slice(0,700); }
+      FB_BADKEY_ALL.lastIndex=0;
+      if(nk!==key){ if(bad.length<5) bad.push(path+"/"+JSON.stringify(key)); delete o[key]; while(Object.prototype.hasOwnProperty.call(o,nk)) nk+="_"; o[nk]=x; }
+      walk(x, path+"/"+nk, depth+1);
+    }
+  };
+  try{ walk(v, String(where||""), 0); }catch(e){}
+  if(bad.length && Date.now()-_fbSafeLogT>60000){ _fbSafeLogT=Date.now(); try{ errReport("kunci dirapikan", bad.join(", ")); }catch(e){} }
+  return v;
+}
+let _fbTxFailT={};
+function fbTxFail(k, e){
+  try{ fbErrNote("gagal kirim "+k, e); }catch(_){}
+  const n=Date.now(); if(n-(_fbTxFailT[k]||0)<30000) return; _fbTxFailT[k]=n;
+  try{ wqBar(`⚠ Perubahan <b>${escH(k)}</b> dari HP ini gagal dikirim ke server (${escH(String((e&&(e.message||e))||e).slice(0,90))}). Cek di HP lain; kalau belum muncul, ulangi tindakan terakhir. Penyebab tercatat di Admin › Data.`, "#B42318", 12000); }catch(_){}
+}
 /* Daftar (array): isi boleh diubah per baris. Menambah baris di ujung hanya untuk log (urutan antrian/ILS tetap ditulis utuh). */
 const FB_LIST_KEYS=["manifest","queue","ils","defects","defectTypes","defectParts","lpList","dccpSchedule","users","regs","hold","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList","ccShiftPlat","gateLog"];
 const FB_LOG_KEYS=["manifest","absenLog","ccCalls","ccOutLog","speedAlerts","swapLog","queueMoveLog","takeLog","ilsFixLog","unitOutLog","csList","gateLog"];
@@ -1416,15 +1475,18 @@ function fbPushSmart(k, pre, post, fn, T, seed){
     }
     const expect=fbCJ(a[c]), nv=(b[c]===undefined||b[c]===null) ? null : cloneJ(b[c]);
     fbMeterW(k, "isi");
+    if(nv) fbSafe(nv, k+"/"+c);
     const _wid=wqAdd(k);
+    try{
     FBS.db.ref(FB_ROOT+"/"+k+"/"+c).transaction(cur=>{
-      if(fbCJ(cur)!==expect) return;   /* sudah diubah perangkat lain → batal, kirim ulang dengan cara lama */
+      try{ if(fbCJ(cur)!==expect) return; }catch(e){ return; }   /* sudah diubah perangkat lain → batal, kirim ulang dengan cara lama */
       return nv;
     }, (err, committed)=>{
       wqDone(_wid, err, committed);
       if(err || !committed){ fbMeterW(k, "ulang"); fbPush(k, pre, fn, T, seed); return; }
       try{ if(window._fbAck) window._fbAck(k, null, true); }catch(e){}
     }, true);
+    }catch(e){ wqDone(_wid, e, false); throw e; }
   }catch(e){ console.warn("hemat data:", k, e); fbPush(k, pre, fn, T, seed); }
 }
 /* HP mode hemat memegang daftar yang terpotong (mis. 60 ILS terbaru): posisi baris di HP ≠ posisi di server.
@@ -1436,9 +1498,12 @@ function fbPushWin(k, pre, post){
     const expect=fbCJ(a[i]); if(expect===fbCJ(b[i])) continue;
     const nv=(b[i]===undefined||b[i]===null) ? null : cloneJ(b[i]);
     fbMeterW(k, "isi");
+    if(nv) fbSafe(nv, k+"/"+keys[i]);
     const _wid=wqAdd(k);
-    FBS.db.ref(FB_ROOT+"/"+k+"/"+keys[i]).transaction(cur=>{ if(fbCJ(cur)!==expect) return; return nv; },
+    try{
+    FBS.db.ref(FB_ROOT+"/"+k+"/"+keys[i]).transaction(cur=>{ try{ if(fbCJ(cur)!==expect) return; }catch(e){ return; } return nv; },
       (err, ok)=>{ wqDone(_wid, err, ok); if(err || !ok){ fbMeterW(k, "ulang"); console.warn("hemat data: perubahan '"+k+"' bentrok dengan HP lain, tidak dikirim", err||""); } }, true);
+    }catch(e){ wqDone(_wid, e, false); fbTxFail(k, e); }
   }
 }
 /* ===== TTD e-SJKB di luar data utama (13 Nov 2026) =====
@@ -1473,12 +1538,14 @@ function sigsPush(pre, fn, T, seed){
   if(!FBS.ready || !FBS.db){ FBS.q.push(["sigs",pre,fn,T,seed]); return; }
   const legacy=sigsHasAny(DB.get().sigs) && !DB.get().sigsVer;
   if(legacy){   /* belum dipindah: tulis seperti dulu */
-    FBS.db.ref(FB_ROOT+"/sigs").transaction(cur=>{ const tmp=cloneJ(pre); if(cur) tmp.sigs=cur; const nt=normalizeData(tmp); runMut(nt, fn, T, seed); return cloneJ(nt.sigs)||null; }, ()=>{}, true);
+    try{ FBS.db.ref(FB_ROOT+"/sigs").transaction(cur=>{ try{ const tmp=cloneJ(pre); if(cur) tmp.sigs=cur; const nt=normalizeData(tmp); runMut(nt, fn, T, seed); return fbSafe(cloneJ(nt.sigs)||null, "sigs"); }catch(e){ fbErrNote("hitung sigs", e); return; } }, ()=>{}, true); }catch(e){ fbTxFail("sigs", e); }
     return;
   }
-  FBS.db.ref(SIGS_PATH).transaction(cur=>{ const tmp=cloneJ(pre); tmp.sigs=(cur && typeof cur==="object") ? cur : (pre.sigs||{}); const nt=normalizeData(tmp); runMut(nt, fn, T, seed); return cloneJ(nt.sigs)||null; },
+  try{
+  FBS.db.ref(SIGS_PATH).transaction(cur=>{ try{ const tmp=cloneJ(pre); tmp.sigs=(cur && typeof cur==="object") ? cur : (pre.sigs||{}); const nt=normalizeData(tmp); runMut(nt, fn, T, seed); return fbSafe(cloneJ(nt.sigs)||null, "sigs"); }catch(e){ fbErrNote("hitung sigs", e); return; } },
     (err, ok, snap)=>{ if(err || !ok){ console.warn("TTD gagal disimpan", err||""); return; }
       const v=Date.now(); try{ sigsCacheSave(v, snap.val()); }catch(e){} FBS.db.ref(FB_ROOT+"/sigsVer").set(v); }, false);
+  }catch(e){ fbTxFail("sigs", e); }
 }
 let _sigsMig=false;
 async function sigsMigrateCheck(legacy){   /* hanya HP Delivery / Admin, sekali: pindahkan TTD lama dari /radar ke radar_foto/_sigs. legacy = /radar/sigs ASLI dari server */
@@ -1642,7 +1709,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["ccDev","ccDevReq","ccDevLockOff","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
+const FB_KEYS_ALL=["ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN"], win:{ils:60} },
@@ -1891,7 +1958,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="10 Des 2026 19.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="11 Des 2026 06.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2636,11 +2703,28 @@ async function pwMigrateAll(){
   }catch(e){ console.warn("migrasi password", e); }
   finally{ _pwMigBusy=false; }
 }
+/* 11 Des 2026 (kasus "server macet", Admin › Data: POSKO "kirim lambat: users 1178 dtk"):
+   HP Security memakai mode hemat yang HANYA menerima beberapa bagian data — tanda pwSharedReset tidak ikut diterima, jadi di HP itu
+   tanda selalu kosong. Akibatnya tiap 30 dtk HP Security membuat hash baru dan MENULIS ULANG seluruh daftar users,
+   lalu semua HP lain ikut mengunduh daftar users itu tiap 30 dtk → server & kuota terbebani terus.
+   Sekarang: (1) hanya HP data penuh yang menjalankan perbaikan otomatis ini; (2) kalau password akun "user" di server sudah benar,
+   daftar users TIDAK ditulis ulang — cukup tandanya. */
+let _pwShBusy=false;
+function fbFullMode(){ return !(typeof _fbMode!=="undefined" && _fbMode && _fbMode!=="full"); }
 async function pwSharedReset(force){
   if(!force && !(typeof FBS!=="undefined" && FBS.enabled && FBS.ready && FBS.authed)) return;
+  if(!force && !fbFullMode()) return;
+  if(_pwShBusy) return;
   const d0=DB.get(); if(d0.pwSharedReset===PW_SHARED_RESET) return;
-  const h=await pwHash(PW_SHARED_PASS);
-  DB.set(d=>{ (d.users||[]).forEach(x=>{ if(String(x.username).toLowerCase()===PW_SHARED_USER){ x.password=h; delete x.mustChange; } }); d.pwSharedReset=PW_SHARED_RESET; });
+  _pwShBusy=true;
+  try{
+    const rows=(d0.users||[]).filter(x=>x && String(x.username).toLowerCase()===PW_SHARED_USER);
+    let ok=rows.length>0;
+    for(const x of rows){ if(!(await pwCheck(x.password, PW_SHARED_PASS))){ ok=false; break; } }
+    if(ok){ if(fbFullMode()) DB.set(d=>{ d.pwSharedReset=PW_SHARED_RESET; }); return; }   /* sudah benar: users tidak disentuh */
+    const h=await pwHash(PW_SHARED_PASS);
+    DB.set(d=>{ (d.users||[]).forEach(x=>{ if(String(x.username).toLowerCase()===PW_SHARED_USER){ x.password=h; delete x.mustChange; } }); d.pwSharedReset=PW_SHARED_RESET; });
+  }finally{ _pwShBusy=false; }
 }
 setInterval(()=>{ try{ pwSharedReset(); }catch(e){} try{ pwMigrateAll(); }catch(e){} }, 30000);
 setTimeout(()=>{ try{ pwSharedReset(); }catch(e){} }, 8000);
@@ -4656,6 +4740,7 @@ function renderOrderStall(){
         <div><b>#${idx+1} · ${q.plat}</b><br><span style="font-size:11px; color:var(--text-dim);">${q.lp}${qDrv(data,q.plat)} · ${ccNextDue(data,q.plat)!=null?"jadwal "+holdHm(ccNextDue(data,q.plat)):new Date(q.ts).toLocaleTimeString('id-ID')}${(()=>{const dk=ccDistNow(data,q.plat); return dk!=null?` · 📍 ${dk.toFixed(1)} km dari yard${ccFarNow(data,q.plat)?" (masih jauh, belum dipanggil)":""}`:"";})()}</span></div>
         ${ccQueueCtl(data,idx,q)}
       </div>
+      ${ccSusTagHtml(data,q)}
       ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)}${ccFlagTag(data,q)}
     </div>
   `).join("");
@@ -5140,7 +5225,7 @@ function placeCC(d, item){   // taruh ke stall kosong atau waiting list (urut ja
       else if(dec && !d.cc[dec]) assigned=dec;
       else if(dec===0 || (dec && d.cc[dec])) assigned=null; } }
   if(assigned){ d.cc[assigned]={plat:item.plat, lp:item.lp, drvCode:item.drvCode||"", ts:Date.now(), absenTs:item.ts||Date.now(), absenDistKm:item.absenDistKm, auto:!!item.auto, manual:!!item.manual}; return {stall:assigned}; }
-  d.queue.push(Object.assign({plat:item.plat, lp:item.lp, drvCode:item.drvCode||"", ts:item.ts||Date.now(), qin:(item.back && item.ts) ? +item.ts : Date.now(), absenDistKm:item.absenDistKm, auto:!!item.auto, manual:!!item.manual}, item.lepas?{lepas:+item.lepas}:{}));   /* qin: dipulihkan (hilang) = jam absen awal, supaya kembali ke tempatnya */
+  d.queue.push(Object.assign({plat:item.plat, lp:item.lp, drvCode:item.drvCode||"", ts:item.ts||Date.now(), qin:(item.back && item.ts) ? +item.ts : Date.now(), absenDistKm:item.absenDistKm, auto:!!item.auto, manual:!!item.manual}, item.lepas?{lepas:+item.lepas}:{}, item.abDv?{abDv:item.abDv, abU:item.abU}:{}));   /* qin: dipulihkan (hilang) = jam absen awal, supaya kembali ke tempatnya */
   ccQueueSort(d);
   const pos=d.queue.findIndex(q=>normPlat(q.plat)===normPlat(item.plat));
   return {queue:pos+1};
@@ -5489,6 +5574,49 @@ function whyCheck(){
     });
   }catch(e){}
 }
+/* ===== CURIGA DIABSENKAN BUKAN DARI TRUK (10 Des 2026, Khairul: "lokasi 0.0 km tapi masih waiting list = KR buka akun driver & absen") =====
+   Truk yang benar-benar di titik yard (0.0 km) mestinya sudah parkir. CC yang masih di WAITING LIST dengan posisi 0.0 km dari titik yard
+   (posisi HP segar di peta, kalau tidak ada pakai jarak saat absen) ditandai MERAH di Delivery & Display.
+   Juga ditandai kalau absen dilakukan dari HP yang bukan HP terdaftar akun driver itu (🔒 HP Driver CC).
+   Delivery / Admin bisa menandai "✔ Sudah dicek" kalau truknya memang ada (berlaku untuk absen itu saja). */
+const SUS_KM=0.05, SUS_MIN=1;
+function ccSusOf(data, q, i){
+  try{
+    if(!q || (data.ccSusOk||{})[normPlat(q.plat)]===+q.ts) return null;
+    const y=data.yardLocation||{}, now=Date.now(), k=normPlat(q.plat), why=[];
+    let km=null, live=false;
+    if(y.lat!=null){
+      const tr=Object.values(TRACK||{}).filter(r=>r && r.plat && normPlat(r.plat)===k && typeof r.lat==="number" && now-trkFreshTs(r)<5*60000).sort((a,b)=>trkFreshTs(b)-trkFreshTs(a))[0];
+      if(tr){ km=haversineKm(tr.lat,tr.lng,y.lat,y.lng); live=true; }
+    }
+    if(km==null && q.absenDistKm!=null && !q.manual) km=+q.absenDistKm;
+    if(km!=null && km<SUS_KM && now-(+q.qin||+q.ts||now)>=SUS_MIN*60000) why.push(`posisi ${km.toFixed(1)} km${live?"":" (saat absen)"} — di titik yard tapi masih Waiting #${i+1}. Truk yang benar-benar di yard mestinya sudah parkir`);
+    if(q.abDv && q.abU){ const rec=(data.ccDev||{})[ccDevUid(q.abU)]; if(rec && rec.cd && rec.cd!==q.abDv) why.push(`absen dari HP kode ${q.abDv}, bukan HP terdaftar driver (${rec.cd})`); }
+    return why.length ? {q, i, km, why} : null;
+  }catch(e){ return null; }
+}
+function ccSusList(data){ return (data.queue||[]).map((q,i)=>ccSusOf(data,q,i)).filter(Boolean); }
+function ccSusTagHtml(data, q){
+  const i=(data.queue||[]).indexOf(q), x=i>=0?ccSusOf(data,q,i):null; if(!x) return "";
+  const warn=(currentUser && ["cc","koordinator"].includes(currentUser.role)) ? `<div style="margin-top:3px;font-weight:800;">⚠ Absen memakai akun driver dari HP lain DILARANG dan tercatat. Delivery akan mengecek fisik truk.</div>` : "";
+  return `<div class="sus-tag">🚨 CURIGA DIABSENKAN BUKAN DARI TRUK · ${x.why.map(escH).join(" · ")}${warn}</div>`;
+}
+function ccSusOkSet(plat, ts){
+  if(!(currentUser && ["delivery","admin"].includes(currentUser.role) && !isViewer())) return;
+  if(!confirm("Tandai "+plat+" sudah dicek (truknya memang ada di yard)?\n\nTanda merah hilang untuk absen ini.")) return;
+  DB.set(d=>{ d.ccSusOk=d.ccSusOk||{}; d.ccSusOk[normPlat(plat)]=+ts; Object.keys(d.ccSusOk).forEach(k=>{ if(!(d.queue||[]).some(q=>normPlat(q.plat)===k)) delete d.ccSusOk[k]; }); });
+  render();
+}
+function ccSusCardHtml(data){
+  const L=ccSusList(data); if(!L.length) return "";
+  const can=!!(currentUser && ["delivery","admin"].includes(currentUser.role) && !isViewer());
+  return `<div class="card y-sus">
+    <h3 class="sus-h">🚨 Curiga diabsenkan bukan dari truk (${L.length})</h3>
+    <div class="sus-note">Posisi 0.0 km dari titik yard tapi masih di waiting list — bisa jadi akun driver dibuka orang lain (mis. KR) lalu diabsenkan. <b>Cek fisik truknya.</b></div>
+    ${L.map(x=>`<div class="sus-row"><div style="flex:1;min-width:0;"><b>${escH(platFmt(x.q.plat))}</b> <span class="sus-meta">${escH(x.q.lp||"")}${qDrv(data,x.q.plat)} · absen ${new Date(x.q.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</span><div class="sus-why">${x.why.map(escH).join(" · ")}</div></div>
+      ${can?`<button type="button" class="btn btn-sm btn-outline" style="width:auto;flex:none;" onclick="ccSusOkSet('${escH(platFmt(x.q.plat))}',${+x.q.ts})">✔ Sudah dicek</button>`:""}</div>`).join("")}
+  </div>`;
+}
 function qDrv(data,plat){ try{ const v=(typeof ccDriverAny==="function"&&ccDriverAny(plat))||mfDriver(data,plat)||""; return v?` · 👤 ${escH(v)}`:""; }catch(e){ return ""; } }
 function ccHoldRowsHtml(data){
   try{
@@ -5503,7 +5631,7 @@ function ccSemuaAbsenHtml(data){
     const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
     const rows=[];
     Object.keys(data.cc||{}).map(Number).sort((a,b)=>ccLbl(a)-ccLbl(b)).forEach(n=>{ const c=data.cc[n]; if(c) rows.push({plat:c.plat, lp:c.lp, st:`<span style="background:#1E9E5A;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">Stall ${ccLbl(n)}</span>`, ts:c.absenTs||c.ts}); });
-    (data.queue||[]).forEach((q,i)=>rows.push({plat:q.plat, lp:q.lp, st:`<span style="background:#2F6FB5;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">Waiting #${i+1}</span>`, ts:q.ts, km:q.absenDistKm}));
+    (data.queue||[]).forEach((q,i)=>{ const sus=ccSusOf(data,q,i); rows.push({plat:q.plat, lp:q.lp, st:`${sus?`<span style="background:#E24B4B;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;margin-right:4px;">🚨 CURIGA</span>`:""}<span style="background:#2F6FB5;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">Waiting #${i+1}</span>`, ts:q.ts, km:q.absenDistKm}); });
     (data.hold||[]).slice().sort((a,b)=>ccEffTs(data,a.plat,a.ts)-ccEffTs(data,b.plat,b.ts)).forEach(q=>{ const du=ccNextDue(data,q.plat); rows.push({plat:q.plat, lp:q.lp, st:`<span style="background:#E8833A;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">Parkir Luar</span>${du!=null?` <span style="font-size:11px;color:var(--text-dim);">jadwal ${holdHm(du)}</span>`:""}`, ts:q.ts, km:q.absenDistKm}); });
     if(!rows.length) return "";
     return `<div class="card"><h3>📋 Semua CC Sudah Absen (${rows.length})</h3>${rows.map(r=>`<div style="padding:7px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>${escH(r.plat)}</b> <span style="font-size:11px;color:var(--text-dim);">${escH(r.lp||"")}${qDrv(data,r.plat)}${r.ts?" · absen "+hm(r.ts):""}</span></div><div style="text-align:right;">${r.st}</div></div>`).join("")}</div>`;
@@ -5606,6 +5734,7 @@ function registerCC(plat, lp, dist, auto, manual, src){
        Absenkan oleh Delivery/Admin: sesuai pilihan di dialog. */
     const _rts=absenRestoreTs(d, k, _rsPick || (!_own && !!absenLost(d, k)));
     const item = {plat: platFmt(plat), lp, drvCode, ts: Math.min(_rts||Date.now(), Date.now()), absenDistKm: dist, auto:!!auto, manual:!!manual};   /* jam absen tidak boleh di masa depan */
+    if(!src && currentUser && currentUser.role==="cc"){ item.abDv=devCode(); item.abU=String(currentUser.username||""); }   /* 10 Des: HP yang mengabsenkan (cek kecurangan) */
     if(_rts) item.back=Date.now();
     if(!(d.absenLog||[]).some(x=>x && !x.dup && !x.rejected && normPlat(x.plat)===k && Date.now()-(x.ts||0)<60000)) d.absenLog=absenAdd(d.absenLog, Object.assign({ts:Date.now(), plat:item.plat, lp:item.lp||""}, _who(), {auto:!!auto, manual:!!manual, dist:(dist==null?null:Math.round(dist*10)/10), via:(!src && auto && window._absenVia) ? window._absenVia.via : undefined, acc:(!src && auto && window._absenVia) ? window._absenVia.acc : undefined, su:(src && window._absenVia && window._absenVia.su) ? window._absenVia.su : undefined}, _rts?{back:_rts}:{}, (()=>{ const u=_own?"":absenUnlockTxt(d, plat); return u?{unl:u}:{}; })()));
     const hd = ccHoldDue(d, plat);
@@ -5824,6 +5953,7 @@ function renderDelivery(){
     ${jump}
     ${ilsSeatBanner(data)}
     ${dfAlertHtml(data)}
+    ${ccSusCardHtml(data)}
     ${urepNowHtml(data)}
     ${takeCardHtml(data)}
     ${csCardHtml(data)}
@@ -7236,6 +7366,7 @@ function renderKoordinator(){
   const queueCards = data.queue.map((q,idx)=>`
     <div class="card" style="margin-bottom:10px;">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>#${idx+1} · ${q.plat}</b><br><span style="font-size:11px; color:var(--text-dim);">${q.lp}${qDrv(data,q.plat)} · ${ccNextDue(data,q.plat)!=null?"jadwal "+holdHm(ccNextDue(data,q.plat)):new Date(q.ts).toLocaleTimeString('id-ID')}</span></div>${ccQueueCtl(data,idx,q)}</div>
+      ${ccSusTagHtml(data,q)}
       ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)}${ccFlagTag(data,q)}
     </div>`).join("");
 
@@ -20158,6 +20289,7 @@ function renderDisplay(){
       ${csCardHtml(data)}
       ${earlyCardHtml(data)}
       ${holdCardHtml(data,false)}
+      ${ccSusCardHtml(data)}
       ${ccSemuaAbsenHtml(data)}
       <div class="card y-queue">
         <h3>⏳ Antrian CC Menunggu (${data.queue.length})</h3>
@@ -20165,7 +20297,8 @@ function renderDisplay(){
         ccQueueAutoBar(data)+data.queue.map((q,i)=>`
           <div style="padding:10px 0; border-bottom:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>#${i+1} · ${q.plat}</b> <span style="font-size:11px; color:var(--text-dim);">${qDrv(data,q.plat)} · ${new Date(q.ts).toLocaleTimeString('id-ID')}</span></div>${ccQueueCtl(data,i,q)}</div>
-            ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)}${ccFlagTag(data,q)}
+            ${ccSusTagHtml(data,q)}
+      ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)}${ccFlagTag(data,q)}
           </div>
         `).join("")}
         ${ccHoldRowsHtml(data)}
@@ -22107,6 +22240,7 @@ function renderAdminPdi(){
 function pdiSharedRole(force){
   try{
     if(!force && !(typeof FBS!=="undefined" && FBS.enabled && FBS.ready && FBS.authed)) return;
+    if(!force && typeof fbFullMode==="function" && !fbFullMode()) return;   /* 11 Des: HP mode hemat tidak menerima tanda ini → jangan jalan di sana */
     if(DB.get().pdiShared==="v1") return;
     DB.set(d=>{
       if(d.pdiShared==="v1") return;
@@ -22121,6 +22255,7 @@ setTimeout(()=>pdiSharedRole(), 9000); setInterval(()=>pdiSharedRole(), 30000);
 function rciSharedRole(force){
   try{
     if(!force && !(typeof FBS!=="undefined" && FBS.enabled && FBS.ready && FBS.authed)) return;
+    if(!force && typeof fbFullMode==="function" && !fbFullMode()) return;
     if(DB.get().rciShared==="v1" || isViewer()) return;
     DB.set(d=>{
       if(d.rciShared==="v1") return;
@@ -22135,6 +22270,7 @@ setTimeout(()=>rciSharedRole(), 9500); setInterval(()=>rciSharedRole(), 30000);
 function secSharedRole(force){
   try{
     if(!force && !(typeof FBS!=="undefined" && FBS.enabled && FBS.ready && FBS.authed)) return;
+    if(!force && typeof fbFullMode==="function" && !fbFullMode()) return;
     if(DB.get().secShared==="v1" || isViewer()) return;
     DB.set(d=>{
       if(d.secShared==="v1") return;
