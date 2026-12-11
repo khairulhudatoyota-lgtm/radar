@@ -1984,7 +1984,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="11 Des 2026 14.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="11 Des 2026 15.25";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -12842,23 +12842,37 @@ function ghmMp(sch, sl, sh, cfg){
   return 1;
 }
 function ghmHm(v){ return String(v).replace(":","."); }
-function ghmPattern(sch, sh, cfg, ext){
-  const S=ghmSlots(sh).filter(x=>!x.opt), st=ghmHm(S[0].a), eM=(S[S.length-1].e+(Math.round(+ext||0)))%1440, en=String(Math.floor(eM/60)).padStart(2,"0")+"."+String(eM%60).padStart(2,"0");
+/* ===== JAM KERJA UNTUK PLANNING (11 Des 13.12, dari Khairul) =====
+   Day  : standar 07.15–16.00, lembur maks s.d. 20.00 (istirahat 16.00–16.30 & 18.00–18.15).
+   Night: standar 21.00–04.30, lembur maks s.d. 07.15 (istirahat 04.30–04.45).
+   Istirahat lain mengikuti slot file CT (Day 10.00–10.10, 11.45–12.30, 14.00–14.10; Night 22.00–22.10, 00.00–00.35, 02.30–02.40).
+   Mulai efektif Day 07.20 (slot pertama file CT; 07.15–07.20 persiapan). Leader cukup memilih JAM SELESAI shift; menit kerja & lembur dihitung otomatis. */
+const GHM_WORK={
+  "1":{start:"07:20", std:"16:00", max:"20:00", brk:[["10:00","10:10"],["11:45","12:30"],["14:00","14:10"],["16:00","16:30"],["18:00","18:15"]], ends:["16:00","17:00","17:30","18:00","18:30","19:00","19:30","20:00"]},
+  "2":{start:"21:00", std:"04:30", max:"07:15", brk:[["22:00","22:10"],["00:00","00:35"],["02:30","02:40"],["04:30","04:45"]], ends:["04:30","05:00","05:30","06:00","06:30","07:00","07:15"]}
+};
+/* 11 Des 13.17 (Khairul): khusus JUMAT shift Day pulang 16.30 karena istirahat siang 1 jam (biasanya 45 menit).
+   Asumsi: istirahat siang Jumat 11.45–12.45; istirahat sebelum lembur pindah ke 16.30–17.00; 18.00–18.15 tetap. Night Jumat sama seperti hari lain. */
+const GHM_WORK_JUMAT={start:"07:20", std:"16:30", max:"20:00", brk:[["10:00","10:10"],["11:45","12:45"],["14:00","14:10"],["16:30","17:00"],["18:00","18:15"]], ends:["16:30","17:30","18:00","18:30","19:00","19:30","20:00"], fri:true};
+function ghmW(sh, key){ if(sh==="1" && /^\d{4}-\d{2}-\d{2}$/.test(String(key||"")) && new Date(+key.slice(0,4), +key.slice(5,7)-1, +key.slice(8,10)).getDay()===5) return GHM_WORK_JUMAT; return GHM_WORK[sh]; }
+function ghmWorkMin(sh, a, b, W){ if(b<=a) return 0; let t=b-a; (W||GHM_WORK[sh]).brk.forEach(([x,y])=>{ const s=ghmMin(x,sh), e=ghmMin(y,sh); t-=Math.max(0, Math.min(b,e)-Math.max(a,s)); }); return Math.max(0,t); }
+function ghmEnd(data, key, sh){ const o=(((data||DB.get()).ghm||{}).end||{})[key+"_"+sh], W=ghmW(sh,key); return (o && W.ends.includes(o.e)) ? o.e : W.std; }
+function ghmPattern(sch, sh, cfg, end, key){
+  const W=ghmW(sh,key); end=W.ends.includes(end)?end:W.std; const st=ghmHm(W.start), en=ghmHm(end);
   if(sch==="A") return `2 MP ${st}–${en}`;
-  if(sch==="B") return `MP1 ${st}–${en} · MP2 ${ghmHm(sh==="1"?cfg.bIn:cfg.bInN)}–${ghmHm(sh==="1"?cfg.bOut:cfg.bOutN)}`;
+  if(sch==="B"){ const bi=sh==="1"?cfg.bIn:cfg.bInN, bo=sh==="1"?cfg.bOut:cfg.bOutN, o2=ghmMin(bo,sh)<ghmMin(end,sh)?bo:end; return `MP1 ${st}–${en} · MP2 ${ghmHm(bi)}–${ghmHm(o2)}`; }
   if(sch==="C") return `1 MP ${st}–${en} + OT ${cfg.cOt} mnt`;
   return `1 MP ${st}–${en}`;
 }
-/* 11 Des 12.55: lembur / perubahan jam kerja per tanggal-shift (menit, boleh minus) ditambahkan di akhir shift.
-   MP yang masih ada di akhir shift ikut: A 2 MP, B/C/D 1 MP (MP2 skema B sudah pulang). */
-function ghmOt(data, key, sh){ const o=(((data||DB.get()).ghm||{}).ot||{})[key+"_"+sh]; return (o && isFinite(+o.m)) ? Math.round(+o.m) : 0; }
-function ghmCalc(plan, sh, cfg, ext){
-  ext=Math.round(+ext||0);
-  const S=ghmSlots(sh).filter(x=>!x.opt), base=S.reduce((a,x)=>a+x.min,0), grid=Math.max(0, base+ext), wl=(+plan||0)*cfg.ct, last=S[S.length-1];
-  const R=GHM_SCH.map(k=>{ let mm=S.reduce((a,x)=>a+x.min*ghmMp(k,x,sh,cfg),0)+ext*ghmMp(k,last,sh,cfg); mm=Math.max(0,mm); if(k==="C") mm+=cfg.cOt;
-    return {k, mm, cap:Math.floor(mm/cfg.ct+1e-9), eff:mm?wl/mm*100:0, lim:Math.floor(mm*cfg.tgt/100/cfg.ct+1e-9)}; });
-  const ok=[...R].sort((a,b)=>a.mm-b.mm).find(r=>r.eff<=cfg.tgt+1e-9), A=R.find(r=>r.k==="A");
-  return {R, rec:ok?ok.k:"A", ok:!!ok, grid, base, ext, wl, needMp:grid?wl/(grid*cfg.tgt/100):0,
+function ghmCalc(plan, sh, cfg, end, key){
+  const W=ghmW(sh,key); end=W.ends.includes(end)?end:W.std;
+  const a=ghmMin(W.start,sh), e=ghmMin(end,sh), std=ghmWorkMin(sh,a,ghmMin(W.std,sh),W), grid=ghmWorkMin(sh,a,e,W), wl=(+plan||0)*cfg.ct;
+  const mp2=ghmWorkMin(sh, Math.max(a, ghmMin(sh==="1"?cfg.bIn:cfg.bInN,sh)), Math.min(e, ghmMin(sh==="1"?cfg.bOut:cfg.bOutN,sh)), W);
+  const mmOf={A:2*grid, B:grid+mp2, C:grid+cfg.cOt, D:grid};
+  const R=GHM_SCH.map(k=>{ const mm=mmOf[k]; return {k, mm, cap:Math.floor(mm/cfg.ct+1e-9), eff:mm?wl/mm*100:0, lim:Math.floor(mm*cfg.tgt/100/cfg.ct+1e-9)}; });
+  const ok=[...R].sort((x,y)=>x.mm-y.mm).find(r=>r.eff<=cfg.tgt+1e-9), A=R.find(r=>r.k==="A");
+  const needEnd=W.ends.find(x=>2*ghmWorkMin(sh,a,ghmMin(x,sh),W)*cfg.tgt/100>=wl-1e-9)||"";   /* jam selesai minimal supaya 2 MP ≤ target */
+  return {R, rec:ok?ok.k:"A", ok:!!ok, grid, std, ext:grid-std, end, needEnd, mp2, key, W, wl, needMp:grid?wl/(grid*cfg.tgt/100):0,
     extraMin:ok?0:Math.max(0, Math.ceil(wl/(cfg.tgt/100)-A.mm)), otMin:A.eff>100?Math.ceil((wl-A.mm)/2):0, A};
 }
 function ghmPlan(data, key, sh){
@@ -12877,7 +12891,7 @@ function ghmCounts(data, key, sh, recs, liveOnly){
   return c;
 }
 function ghmSel(data, key, sh){ const o=((data.ghm||{}).sel||{})[key+"_"+sh]; return (o && GHM_SCH.includes(o.s)) ? o : null; }
-function ghmUseOf(data, key, sh){ const s=ghmSel(data,key,sh); if(s) return s.s; const cfg=ghmCfg(data), P=ghmPlan(data,key,sh); return P.n ? ghmCalc(P.n, sh, cfg, ghmOt(data,key,sh)).rec : "A"; }
+function ghmUseOf(data, key, sh){ const s=ghmSel(data,key,sh); if(s) return s.s; const cfg=ghmCfg(data), P=ghmPlan(data,key,sh); return P.n ? ghmCalc(P.n, sh, cfg, ghmEnd(data,key,sh), key).rec : "A"; }
 /* baris slot yang diisi: sampai slot terakhir yang ada unitnya (seperti file CT: sesudah produksi berhenti dibiarkan kosong) */
 function ghmRows(data, key, sh, recs){
   const cfg=ghmCfg(data), S=ghmSlots(sh), cnt=ghmCounts(data,key,sh,recs), use=ghmUseOf(data,key,sh), last=cnt.reduce((L,v,i)=>v>0?i:L,-1);
@@ -12936,22 +12950,22 @@ function ghmPlanSave(key, sh){
   closeModal(); ghmRefresh();
 }
 function ghmDppOt(data, key, sh){ try{ const r=(data.dpp||{}).KP1; if(!r || r.ym!==key.slice(0,7) || !r.ot) return null; const v=r.ot["d"+(+key.slice(8))]; return v ? v[sh==="1"?0:1] : null; }catch(e){ return null; } }
-function ghmOtOpen(key, sh){
-  if(!ghmCanEdit()) return; const data=DB.get(), cur=ghmOt(data,key,sh), S=ghmSlots(sh).filter(x=>!x.opt), base=S.reduce((a,x)=>a+x.min,0), dpo=ghmDppOt(data,key,sh);
-  const q=[-120,-60,30,60,90,120,150].map(v=>`<button type="button" class="btn btn-outline btn-sm" style="width:auto;padding:6px 10px;" onclick="document.getElementById('ghmOtIn').value=${v}">${v>0?"+":""}${v}</button>`).join("");
-  showModal(`<h3 style="margin-top:0;">⏱ Lembur / jam kerja · ${sh==="1"?"Day":"Night"} ${escH(key)}</h3>
-    <p style="font-size:12.5px;line-height:1.5;">Standar menit kerja ${sh==="1"?"Day":"Night"}: <b>${base} menit</b> (${ghmHm(S[0].a)}–${ghmHm(S[S.length-1].b)}, sudah dipotong istirahat).<br>
-    Isi <b>tambahan menit</b> kalau ada lembur (mis. +60 = selesai 1 jam lebih lama), atau angka <b>minus</b> kalau selesai lebih cepat. Kosongkan / 0 untuk standar.</p>
-    ${dpo!=null && dpo!==0?`<div style="font-size:12px;padding:6px 8px;border-radius:8px;background:var(--panel2);margin-bottom:8px;">Di DPP baris OVER TIME tanggal ini tertulis: <b>${escH(String(dpo))}</b></div>`:""}
-    <input id="ghmOtIn" type="number" step="5" inputmode="numeric" value="${cur||""}" placeholder="0" style="width:100%;font-size:18px;padding:10px;">
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${q}</div>
-    <div style="display:flex;gap:8px;margin-top:14px;"><button class="btn btn-outline" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="ghmOtSave('${key}','${sh}')">Simpan</button></div>`);
+function ghmEndOpen(key, sh){
+  if(!ghmCanEdit()) return; const data=DB.get(), cfg=ghmCfg(data), W=ghmW(sh,key), cur=ghmEnd(data,key,sh), P=ghmPlan(data,key,sh), dpo=ghmDppOt(data,key,sh);
+  const opts=W.ends.map(x=>{ const c=ghmCalc(P.n,sh,cfg,x,key), on=x===cur, std=x===W.std;
+    return `<button type="button" onclick="ghmEndSave('${key}','${sh}','${x}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;margin-top:6px;padding:10px 12px;border-radius:12px;border:2px solid ${on?"#1D4ED8":"var(--border)"};background:${on?"rgba(29,78,216,.10)":"var(--panel)"};color:inherit;">
+      <span><b style="font-size:17px;">s.d. ${ghmHm(x)}</b> <span style="font-size:12px;opacity:.8;">${std?"standar (tanpa lembur)":"lembur "+c.ext+" mnt"} · ${c.grid} mnt kerja</span></span>
+      <span style="font-weight:900;white-space:nowrap;text-align:right;">${P.n?(()=>{ const rr=c.R.find(z=>z.k===c.rec), ok=rr.eff<=cfg.tgt+1e-9; return `→ Skema ${c.rec}<br><span style="font-size:11.5px;color:${ok?"#15803D":rr.eff<=100?"#B45309":"#B42318"};">${ghmPct(rr.eff)}${ok?" ✔":rr.eff<=100?" ⚠":" ✖"}</span>`; })():""}${on?'<br><span style="font-size:10.5px;color:#1D4ED8;">dipilih</span>':""}</span></button>`; }).join("");
+  showModal(`<h3 style="margin-top:0;">⏱ Shift ${sh==="1"?"Day":"Night"} ${escH(key)} selesai jam berapa?</h3>
+    <p style="font-size:12.5px;line-height:1.5;margin:0 0 6px;">Pilih jam selesai produksi / lembur. Standar ${sh==="1"?(W.fri?"<b>Jumat</b> Day 07.15–16.30 (istirahat siang 1 jam; maks lembur 20.00)":"Day 07.15–16.00 (maks lembur 20.00)"):"Night 21.00–04.30 (maks lembur 07.15)"}; istirahat sudah dipotong otomatis.${P.n?` Plan ${P.n} unit — skema di kanan langsung menyesuaikan.`:""}</p>
+    ${dpo!=null && dpo!==0?`<div style="font-size:12px;padding:6px 8px;border-radius:8px;background:var(--panel2);">Di DPP baris OVER TIME tanggal ini tertulis: <b>${escH(String(dpo))}</b></div>`:""}
+    ${opts}
+    <button class="btn btn-outline" style="margin-top:12px;" onclick="closeModal()">Tutup</button>`);
 }
-function ghmOtSave(key, sh){
-  const v=((document.getElementById("ghmOtIn")||{}).value||"").trim(), m=v===""?0:Math.round(+v||0);
-  if(Math.abs(m)>600){ alert("Maksimal ±600 menit."); return; }
-  DB.set(d=>{ const g=Object.assign({}, d.ghm||{}); g.ot=Object.assign({}, g.ot||{}); if(!m) delete g.ot[key+"_"+sh]; else g.ot[key+"_"+sh]={m, by:(currentUser&&currentUser.name)||"", ts:Date.now()};
-    const cut=prodDateKey(Date.now()-60*86400000); Object.keys(g.ot).forEach(k=>{ if(k.slice(0,10)<cut) delete g.ot[k]; }); d.ghm=g; });
+function ghmEndSave(key, sh, e){
+  if(!ghmCanEdit()) return; const W=ghmW(sh,key); if(!W.ends.includes(e)) return;
+  DB.set(d=>{ const g=Object.assign({}, d.ghm||{}); g.end=Object.assign({}, g.end||{}); if(e===W.std) delete g.end[key+"_"+sh]; else g.end[key+"_"+sh]={e, by:(currentUser&&currentUser.name)||"", ts:Date.now()};
+    delete g.ot; const cut=prodDateKey(Date.now()-60*86400000); Object.keys(g.end).forEach(k=>{ if(k.slice(0,10)<cut) delete g.end[k]; }); d.ghm=g; });
   closeModal(); ghmRefresh();
 }
 function ghmCfgOpen(){
@@ -12979,7 +12993,7 @@ function ghmPct(v){ if(v==null||!isFinite(v)) return "–"; const r=Math.round(v
 function ghmNum(v, dg){ return (Math.round(v*Math.pow(10,dg||0))/Math.pow(10,dg||0)).toLocaleString("id-ID"); }
 function ghmCardSafe(){ try{ return (currentUser && ["leader","admin","viewer"].includes(currentUser.role)) ? ghmCardHtml(DB.get()) : ""; }catch(e){ console.warn("kartu GHM", e); return ""; } }
 function ghmCardHtml(data){
-  const [key, sh]=ghmState(), cfg=ghmCfg(data), _t=(_ghmT=cfg.tgt), P=ghmPlan(data,key,sh), OT=ghmOt(data,key,sh), C=ghmCalc(P.n, sh, cfg, OT), sel=ghmSel(data,key,sh), use=sel?sel.s:(P.n?C.rec:"A"), can=ghmCanEdit();
+  const [key, sh]=ghmState(), cfg=ghmCfg(data), _t=(_ghmT=cfg.tgt), P=ghmPlan(data,key,sh), OT=ghmEnd(data,key,sh), C=ghmCalc(P.n, sh, cfg, OT, key), sel=ghmSel(data,key,sh), use=sel?sel.s:(P.n?C.rec:"A"), can=ghmCanEdit();
   const X=ghmRows(data,key,sh), now=Date.now(), [wa,wb]=shiftWindow(ekyBaseOf(key), sh), started=now>=wa, ended=now>=wb, endSoon=started && !ended && wb-now<=60*60000, justEnd=ended && now-wb<=4*3600000;
   const today=prodDateKey(), tmr=ekyAddDays(today,1), isNow=key===today && sh===currentShift();
   const dk=(typeof ldrTvActive==="function" && ldrTvActive());   /* layar TV Leader bertema gelap: warna lebih terang, latar transparan */
@@ -12990,9 +13004,9 @@ function ghmCardHtml(data){
   /* DPP terakhir */
   const dp=(data.dpp||{}).KP1, dpInfo=dp?`DPP KP1 ${escH(dppMonthName(dp.ym))} · ${escH(dp.file||"")} · ${escH(dp.by||"")} ${dp.ts?new Date(dp.ts).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""}`:"DPP KP1 belum pernah diupload";
   /* ringkasan BESOK (H+1): Day & Night */
-  const tm=["1","2"].map(s=>{ const p=ghmPlan(data,tmr,s), ox=ghmOt(data,tmr,s), c=ghmCalc(p.n,s,cfg,ox), se=ghmSel(data,tmr,s), u=se?se.s:(p.n?c.rec:""), r=c.R.find(x=>x.k===u);
+  const tm=["1","2"].map(s=>{ const p=ghmPlan(data,tmr,s), ox=ghmEnd(data,tmr,s), c=ghmCalc(p.n,s,cfg,ox,tmr), se=ghmSel(data,tmr,s), u=se?se.s:(p.n?c.rec:""), r=c.R.find(x=>x.k===u);
     return `<button type="button" onclick="ghmGo('${tmr}','${s}')" style="flex:1;min-width:150px;text-align:left;border:2px solid ${key===tmr&&sh===s?lk:"var(--border)"};border-radius:12px;padding:8px 10px;background:var(--panel);color:inherit;">
-      <div style="font-size:11px;font-weight:700;opacity:.75;">${s==="1"?"☀ DAY":"🌙 NIGHT"} · plan ${p.n||"–"}${ox?` · ${ox>0?"lembur +":"jam kerja −"}${Math.abs(ox)} mnt`:""}</div>
+      <div style="font-size:11px;font-weight:700;opacity:.75;">${s==="1"?"☀ DAY":"🌙 NIGHT"} · plan ${p.n||"–"} · s.d. ${ghmHm(ox)}${ox===ghmW(s,tmr).std?" (standar)":""}</div>
       <div style="font-size:18px;font-weight:900;">${u?"Skema "+u:"–"}</div>
       <div style="font-size:11.5px;${r?`color:${col(r.eff)};font-weight:700;`:""}">${r?ghmPct(r.eff)+" · "+(c.ok?"sesuai target":c.A.eff>100?"perlu lembur":"perlu MP bantuan"):"plan belum ada"}</div>${se && p.n && se.s!==c.rec?`<div style="font-size:11px;font-weight:700;color:${col(101)};">⚠ rekomendasi sekarang ${c.rec}</div>`:""}</button>`; }).join("");
   let advice="";
@@ -13001,13 +13015,13 @@ function ghmCardHtml(data){
     const r=C.R.find(x=>x.k===C.rec);
     advice=`<div style="padding:12px;border-radius:12px;background:${bg(r.eff)};border:2px solid ${col(r.eff)};">
       <div style="font-size:12px;font-weight:700;color:${col(r.eff)};text-transform:uppercase;letter-spacing:.03em;">Rekomendasi otomatis · ${sh==="1"?"Day":"Night"} ${escH(dName(key))}</div>
-      <div style="font-size:20px;font-weight:900;margin-top:2px;">Skema ${r.k} <span style="font-size:13px;font-weight:700;">· ${escH(ghmPattern(r.k,sh,cfg,OT))}</span></div>
+      <div style="font-size:20px;font-weight:900;margin-top:2px;">Skema ${r.k} <span style="font-size:13px;font-weight:700;">· ${escH(ghmPattern(r.k,sh,cfg,OT,key))}</span></div>
       <div style="font-size:13px;margin-top:4px;">Efisiensi <b style="color:${col(r.eff)};">${ghmPct(r.eff)}</b> · kapasitas ${r.cap} unit · kebutuhan MP @${cfg.tgt}%: <b>${ghmNum(C.needMp,2)} MP</b></div>
       <div style="font-size:12.5px;margin-top:6px;line-height:1.45;"><b>Alasan:</b> ${ghmWhy(r, C, P.n, sh, cfg)}</div></div>`;
   }
   const rows=C.R.map(r=>{ const isRec=P.n && r.k===C.rec, isUse=r.k===use;
     return `<tr style="${isUse?"background:rgba(29,78,216,.12);":""}"><td style="padding:8px 6px 2px;font-weight:900;font-size:16px;vertical-align:top;">${r.k}${isRec?` <span style="font-size:10px;color:${col(0)};">★</span>`:""}</td>
-      <td style="padding:8px 6px 2px;font-size:12px;vertical-align:top;">${escH(ghmPattern(r.k,sh,cfg,OT))}<div style="opacity:.7;font-size:11px;">kapasitas <b>${r.cap}</b> unit · maks ${r.lim} unit @${cfg.tgt}%</div></td>
+      <td style="padding:8px 6px 2px;font-size:12px;vertical-align:top;">${escH(ghmPattern(r.k,sh,cfg,OT,key))}<div style="opacity:.7;font-size:11px;">kapasitas <b>${r.cap}</b> unit · maks ${r.lim} unit @${cfg.tgt}%</div></td>
       <td style="padding:8px 6px 2px;text-align:center;vertical-align:top;">${P.n?`<b style="color:${col(r.eff)};">${ghmPct(r.eff)}</b><div style="font-size:10.5px;color:${col(r.eff)};">${stTxt(r)}</div>`:"–"}</td>
       <td style="padding:8px 4px 2px;text-align:right;white-space:nowrap;vertical-align:top;">${isUse?`<span class="badge" style="background:#1D4ED8;color:#fff;">dipakai</span>`:can?`<button class="btn btn-outline btn-sm" style="width:auto;padding:6px 10px;" onclick="ghmUse('${key}','${sh}','${r.k}')">Pakai</button>`:""}</td></tr>
       ${P.n?`<tr style="${isUse?"background:rgba(29,78,216,.12);":""}"><td></td><td colspan="3" style="padding:0 6px 9px;font-size:11.5px;line-height:1.4;border-bottom:1px solid var(--border);">💬 ${ghmWhy(r, C, P.n, sh, cfg)}</td></tr>`:""}`; }).join("");
@@ -13040,8 +13054,8 @@ function ghmCardHtml(data){
       ${isNow?`<span class="badge" style="background:#DCFCE7;color:#15803D;">shift berjalan</span>`:""}</div>
     <div style="font-size:13px;margin-bottom:10px;">Plan KAP 1: <b style="font-size:17px;">${P.n||"–"}</b> unit <span style="opacity:.7;font-size:11.5px;">${P.src==="DPP"?"(DPP)":P.src==="manual"?"(diisi manual"+(P.by?" · "+escH(P.by):"")+")":""}</span>
       ${can?`<a href="#" onclick="ghmPlanOpen('${key}','${sh}');return false;" style="color:${lk};font-size:12px;margin-left:6px;">✏ ubah</a>`:""}
-      · CT <b>${ghmNum(cfg.ct,2)}</b> mnt · target <b>${cfg.tgt}%</b> · menit kerja ${C.ext?`${C.base} ${C.ext>0?"+ lembur "+C.ext:"− "+(-C.ext)} = <b>${C.grid}</b>`:C.grid}
-      ${can?`<a href="#" onclick="ghmOtOpen('${key}','${sh}');return false;" style="color:${lk};font-size:12px;margin-left:6px;">⏱ lembur</a>`:""}</div>
+      · CT <b>${ghmNum(cfg.ct,2)}</b> mnt · target <b>${cfg.tgt}%</b> <br>Jam kerja <b>${ghmHm(C.W.start)}–${ghmHm(C.end)}</b>${C.W.fri?` <span class="badge" style="background:#FEF3C7;color:#92400E;">Jumat · istirahat siang 1 jam</span>`:""} ${C.ext>0?`(lembur ${C.ext} mnt)`:`(standar, tanpa lembur${(((data.ghm||{}).end||{})[key+"_"+sh])?"":" — jam selesai belum diisi"})`} · <b>${C.grid}</b> menit kerja
+      ${can?`<a href="#" onclick="ghmEndOpen('${key}','${sh}');return false;" style="color:${lk};font-size:12px;margin-left:6px;font-weight:700;">⏱ ubah jam selesai</a>`:""}</div>
     ${sel && P.n && sel.s!==C.rec?`<div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;border:1.5px solid ${col(101)};font-size:12.5px;">⚠ Rekomendasi sekarang <b>Skema ${C.rec}</b> (plan / jam kerja berubah), tapi yang dipakai masih <b>Skema ${sel.s}</b> (dipilih ${escH(sel.by||"manual")}).${can?` <a href="#" style="color:${lk};" onclick="ghmUse('${key}','${sh}','${C.rec}');return false;">Ganti ke ${C.rec}</a>`:""}</div>`:""}
     ${advice}
     <div style="overflow-x:auto;margin-top:10px;"><table style="width:100%;border-collapse:collapse;">
@@ -13055,19 +13069,22 @@ function ghmCardHtml(data){
 function ghmWhy(r, C, plan, sh, cfg){
   if(!plan) return "Plan belum ada.";
   const rec=C.R.find(x=>x.k===C.rec), S=ghmSlots(sh).filter(x=>!x.opt), short=Math.max(0, plan-r.cap), tgt=cfg.tgt;
-  const one=S.filter(x=>ghmMp(r.k,x,sh,cfg)===1).reduce((a,x)=>a+x.min,0)+(r.k==="A"?0:Math.max(0,C.ext||0));   /* menit dengan 1 MP (+ lembur di akhir shift) */
+  const one=r.k==="A"?0:(r.k==="B"?Math.max(0,C.grid-(C.mp2||0)):C.grid);   /* menit kerja dengan 1 MP */
   const perMin=plan/C.grid, in1=Math.round(perMin*one), cap1=Math.floor(one/cfg.ct);
   const cheaper=C.R.filter(x=>x.mm<r.mm).map(x=>x.k);
   if(r.k===C.rec){
     if(C.ok){ const ch=C.R.filter(x=>x.mm<r.mm).sort((a,b)=>b.mm-a.mm).map(x=>`${x.k} ${ghmPct(x.eff)}${x.eff>100?" (kurang kapasitas)":""}`);
       return `✔ MP paling sedikit yang efisiensinya masih ≤ ${tgt}% (${ghmPct(r.eff)}).`+(ch.length?` Skema yang lebih hemat MP sudah di atas target: ${ch.join(", ")}.`:" Ini skema paling hemat."); }
-    if(r.eff<=100) return `✔ Hanya 2 MP penuh yang kapasitasnya cukup (${r.cap} unit untuk plan ${plan}), tapi efisiensi ${ghmPct(r.eff)} masih di atas ${tgt}%. Supaya ±${tgt}%: tambah 1 MP bantuan ±${ghmNum(C.extraMin/60,1)} jam.`;
-    return `✔ Kapasitas terbesar, tapi plan ${plan} melebihi kapasitas 2 MP (${r.cap} unit). Perlu lembur 2 MP ±${C.otMin} menit, atau 1 MP bantuan ±${ghmNum(C.extraMin/60,1)} jam supaya ±${tgt}%.`;
+    const W=C.W||ghmW(sh,C.key), a0=ghmMin(W.start,sh), hlp=x=>Math.max(0, C.wl/(tgt/100)-2*ghmWorkMin(sh,a0,ghmMin(x,sh),W))/60;
+    const head=`✔ Pakai 2 MP (A). Dengan jam kerja s.d. ${ghmHm(C.end)} efisiensinya ${ghmPct(r.eff)}${r.eff>100?` — kapasitas ${r.cap} unit kurang dari plan ${plan}`:` (di atas ${tgt}%)`}.`;
+    if(C.needEnd && ghmMin(C.needEnd,sh)>ghmMin(C.end,sh)) return head+` Supaya ±${tgt}%: kerja sampai <b>${ghmHm(C.needEnd)}</b> (pilih ⏱ jam selesai), atau tambah 1 MP bantuan ±${ghmNum(hlp(C.end),1)} jam.`;
+    if(!C.needEnd) return head+` Lembur maksimal s.d. ${ghmHm(W.max)} pun 2 MP masih di atas ${tgt}%: perlu 1 MP bantuan ±${ghmNum(hlp(W.max),1)} jam (kalau lembur s.d. ${ghmHm(W.max)})${C.end!==W.max?`, atau ±${ghmNum(hlp(C.end),1)} jam kalau selesai ${ghmHm(C.end)}`:""}.`;
+    return head+` Supaya ±${tgt}%: tambah 1 MP bantuan ±${ghmNum(hlp(C.end),1)} jam.`;
   }
   if(r.eff>100){
     let t=`✖ Kapasitas ${r.cap} unit < plan ${plan}: ±${short} unit tidak terangkut (butuh tambahan ±${Math.ceil(short*cfg.ct/(r.k==="A"?2:1))} menit kerja).`;
-    if(r.k==="B" && one>0){ const eM=(S[S.length-1].e+(C.ext||0))%1440, en=String(Math.floor(eM/60)).padStart(2,"0")+"."+String(eM%60).padStart(2,"0");
-      t+=` Saat MP2 belum masuk / sudah pulang (${ghmHm(S[0].a)}–${ghmHm(sh==="1"?cfg.bIn:cfg.bInN)} & ${ghmHm(sh==="1"?cfg.bOut:cfg.bOutN)}–${en}) masuk ±${in1} unit, 1 MP hanya sanggup ±${cap1}.`; }
+    if(r.k==="B" && one>0){ const W=C.W||ghmW(sh,C.key), bo=sh==="1"?cfg.bOut:cfg.bOutN, aft=ghmMin(bo,sh)<ghmMin(C.end,sh)?` & ${ghmHm(bo)}–${ghmHm(C.end)}`:"";
+      t+=` Saat hanya 1 MP (${ghmHm(W.start)}–${ghmHm(sh==="1"?cfg.bIn:cfg.bInN)}${aft}) masuk ±${in1} unit, 1 MP hanya sanggup ±${cap1}.`; }
     if(r.k==="C") t+=` Lembur ${cfg.cOt} menit belum cukup menutup kekurangan.`;
     if(r.k==="D") t+=` 1 MP hanya sanggup ±${r.cap} unit per shift.`;
     return t;
@@ -13088,12 +13105,12 @@ function ghmDispSafe(){
 function ghmDispHtml(data){
   const cfg=ghmCfg(data), today=prodDateKey(), tmr=ekyAddDays(today,1), curSh=currentShift();
   const dName=k=>{ const [y,m,d]=k.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("id-ID",{weekday:"long", day:"numeric", month:"short"}); };
-  const cell=(k,sh)=>{ const P=ghmPlan(data,k,sh), ox=ghmOt(data,k,sh), se=ghmSel(data,k,sh), u=se?se.s:(P.n?ghmCalc(P.n,sh,cfg,ox).rec:""), now=k===today && sh===curSh;
+  const cell=(k,sh)=>{ const P=ghmPlan(data,k,sh), ox=ghmEnd(data,k,sh), se=ghmSel(data,k,sh), u=se?se.s:(P.n?ghmCalc(P.n,sh,cfg,ox,k).rec:""), now=k===today && sh===curSh;
     const past=k===today && sh==="1" && curSh==="2";
     return `<div style="flex:1;min-width:140px;border-radius:12px;padding:9px 10px;border:2px solid ${now?"#1D4ED8":"var(--border)"};background:${now?"rgba(29,78,216,.08)":"var(--panel)"};${past?"opacity:.55;":""}">
       <div style="font-size:11px;font-weight:800;opacity:.8;">${sh==="1"?"☀ DAY":"🌙 NIGHT"}${now?` · <span style="color:#1D4ED8;">SEKARANG</span>`:""}</div>
       <div style="font-size:22px;font-weight:900;line-height:1.15;">${u?"Skema "+u:"–"}</div>
-      <div style="font-size:12px;font-weight:600;margin-top:2px;line-height:1.35;">${u?escH(ghmPattern(u,sh,cfg,ox)):"belum ada plan"}</div>${u && ox?`<div style="font-size:11px;font-weight:800;color:#B45309;margin-top:2px;">${ox>0?"⏱ lembur +"+ox+" menit":"⏱ jam kerja −"+(-ox)+" menit"}</div>`:""}</div>`; };
+      <div style="font-size:12px;font-weight:600;margin-top:2px;line-height:1.35;">${u?escH(ghmPattern(u,sh,cfg,ox,k)):"belum ada plan"}</div>${u && ox!==ghmW(sh,k).std?`<div style="font-size:11px;font-weight:800;color:#B45309;margin-top:2px;">⏱ lembur s.d. ${ghmHm(ox)}</div>`:""}</div>`; };
   const row=(lbl,k)=>`<div style="font-size:12.5px;font-weight:800;margin:10px 0 6px;">${lbl} · ${escH(dName(k))}</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${cell(k,"1")}${cell(k,"2")}</div>`;
   return `<div class="card" id="ghmDisp"><h3 style="margin:0;">👷 Skema MP Dispatcher KAP 1</h3>
     ${row("Hari ini", today)}${row("Besok", tmr)}
@@ -13125,7 +13142,7 @@ function ghmXlsx(data, key){
       put("B"+row,12,i+1); put("C"+row,13,r.s.jam,"s"); put("D"+row,13,r.s.min);
       if(r.fill){ put("E"+row,14,r.n); put("F"+row,14,r.mp); put("G"+row,15,num(r.th),null,"(F"+row+"*D"+row+")/$G$2"); put("H"+row,16,num(r.pr),null,"(E"+row+"/G"+row+")*100%"); lastRow=row; }
       else { put("E"+row,14); put("F"+row,14); put("G"+row,15); put("H"+row,16); }
-      put("I"+row,17, i===0?("Skema "+X.use+" · "+ghmPattern(X.use,sh,cfg,ghmOt(data,key,sh))):"", "s"); put("J"+row,17); });
+      put("I"+row,17, i===0?("Skema "+X.use+" · "+ghmPattern(X.use,sh,cfg,ghmEnd(data,key,sh),key)):"", "s"); put("J"+row,17); });
     const tr=r0+(sh==="1"?28:23);   /* TOTAL: baris 30 (Day) / 56 (Night) seperti file asal */
     rowsH[tr]=sh==="1"?23.45:26.1;
     const F=X.rows.filter(r=>r.fill);
