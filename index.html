@@ -1984,7 +1984,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="11 Des 2026 16.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="11 Des 2026 16.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -13001,6 +13001,10 @@ function ghmCardHtml(data){
   const today=prodDateKey(), tmr=ekyAddDays(today,1), isNow=key===today && sh===currentShift();
   const dk=(typeof ldrTvActive==="function" && ldrTvActive());   /* layar TV Leader bertema gelap: warna lebih terang, latar transparan */
   const col=e=>e<=cfg.tgt+1e-9?(dk?"#4ADE80":"#15803D"):e<=100?(dk?"#FBBF24":"#B45309"):(dk?"#F87171":"#B42318"), bg=e=>e<=cfg.tgt+1e-9?"rgba(22,163,74,.13)":e<=100?"rgba(217,119,6,.15)":"rgba(220,38,38,.13)";
+  /* 11 Des 15.00 (Khairul): Productivity (aktual) di bawah 85,0% MERAH, 85,0% ke atas HIJAU (85,0 tetap hijau).
+     Dibandingkan pada angka yang tampil (persen 1 desimal), batas = target di ⚙ Atur (standar 85). */
+  const pP=v=>Math.round((+v||0)*1000)/10, pOk=v=>pP(v)>=cfg.tgt-1e-9, pCol=v=>pOk(v)?(dk?"#4ADE80":"#15803D"):(dk?"#F87171":"#B42318"),
+        pTxt=v=>pP(v).toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})+"%", tgtTxt=(+cfg.tgt).toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
   const lk=dk?"#93C5FD":"#1D4ED8", hm=t=>new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
   const dName=k=>{ const [y,m,d]=k.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("id-ID",{weekday:"short", day:"numeric", month:"short"}); };
   const stTxt=r=>r.eff<=cfg.tgt+1e-9?"✔ sesuai target":r.eff<=100?"⚠ di atas target":`✖ kurang ±${Math.max(0,P.n-r.cap)} unit`;
@@ -13029,12 +13033,13 @@ function ghmCardHtml(data){
       <td style="padding:8px 4px 2px;text-align:right;white-space:nowrap;vertical-align:top;">${isUse?`<span class="badge" style="background:#1D4ED8;color:#fff;">dipakai</span>`:can?`<button class="btn btn-outline btn-sm" style="width:auto;padding:6px 10px;" onclick="ghmUse('${key}','${sh}','${r.k}')">Pakai</button>`:""}</td></tr>
       ${P.n?`<tr style="${isUse?"background:rgba(29,78,216,.12);":""}"><td></td><td colspan="3" style="padding:0 6px 9px;font-size:11.5px;line-height:1.4;border-bottom:1px solid var(--border);">💬 ${ghmWhy(r, C, P.n, sh, cfg)}</td></tr>`:""}`; }).join("");
   const slotTbl=X.rows.filter(r=>r.fill || (!r.s.opt)).map(r=>{ const reached=now>=new Date(+key.slice(0,4), +key.slice(5,7)-1, +key.slice(8,10)).getTime()+r.s.s*60000;
-      return `<tr style="${r.fill?"":"opacity:.55;"}"><td style="padding:4px 6px;">${r.s.jam}</td><td style="text-align:center;">${r.s.min}</td><td style="text-align:center;font-weight:700;">${r.fill||reached?r.n:""}</td><td style="text-align:center;">${r.mp}</td><td style="text-align:center;">${ghmNum(r.th,2)}</td><td style="text-align:center;${r.fill?`font-weight:700;color:${col(r.pr*100)};`:""}">${r.fill?ghmNum(r.pr,2):""}</td></tr>`; }).join("");
+      return `<tr style="${r.fill?"":"opacity:.55;"}"><td style="padding:4px 6px;">${r.s.jam}</td><td style="text-align:center;">${r.s.min}</td><td style="text-align:center;font-weight:700;">${r.fill||reached?r.n:""}</td><td style="text-align:center;">${r.mp}</td><td style="text-align:center;">${ghmNum(r.th,2)}</td><td style="text-align:center;${r.fill&&r.th?`font-weight:800;color:${pCol(r.pr)};`:""}">${r.fill?(r.th?pTxt(r.pr):"–"):""}</td></tr>`; }).join("");
   const actBox=started?`<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:13px;">
-      <b>Hasil skema ${use} · KAP 1${ended?"":" s.d. "+hm(Math.min(now,wb))}:</b> ${X.act} unit${P.n?` dari plan ${P.n}`:""} · Productivity (aktual) <b>${X.avg==null?"–":ghmNum(X.avg,2)}</b>${X.avg!=null?` <span style="font-size:11.5px;">≈ ${Math.round(X.avg*100)}%</span>`:""} <span style="opacity:.7;font-size:11.5px;">(rata-rata per slot, sama dengan kolom Productivity di Excel)</span>
+      <b>Hasil skema ${use} · KAP 1${ended?"":" s.d. "+hm(Math.min(now,wb))}:</b> ${X.act} unit${P.n?` dari plan ${P.n}`:""} · Productivity (aktual) ${X.avg==null?"<b>–</b>":`<b style="font-size:16px;color:${pCol(X.avg)};">${pTxt(X.avg)}</b> <b style="font-size:11.5px;color:${pCol(X.avg)};">${pOk(X.avg)?"✔ capai target":"✖ di bawah target"} ${tgtTxt}</b> <span style="opacity:.7;font-size:11.5px;">(di Excel ${(Math.round(X.avg*100)/100).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2})})</span>`} <span style="opacity:.7;font-size:11.5px;">· rata-rata per slot, sama dengan kolom Productivity di Excel</span>
       <details style="margin-top:6px;" ${_ghmOpen.slot?"open":""} ontoggle="_ghmOpen.slot=this.open"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Lihat per 30 menit</summary>
       <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;"><tr style="opacity:.7;"><th style="text-align:left;padding:4px 6px;">Jam</th><th>Menit</th><th>Unit</th><th>MP</th><th>Teoritis</th><th>Prod.</th></tr>${slotTbl}</table></div>
-      <div style="font-size:11px;opacity:.7;margin-top:4px;">Unit = unit KAP 1 yang diinput Dispatcher di RADAR per slot (istirahat masuk ke slot berikutnya).</div></details></div>`:"";
+      <div style="font-size:11.5px;margin-top:5px;font-weight:700;"><span style="color:${pCol(1e3)};">■ hijau = ${tgtTxt} ke atas</span> · <span style="color:${pCol(0)};">■ merah = di bawah ${tgtTxt}</span></div>
+      <div style="font-size:11px;opacity:.7;margin-top:2px;">Unit = unit KAP 1 yang diinput Dispatcher di RADAR per slot (istirahat masuk ke slot berikutnya). Prod. 85,0% = 0,85 di Excel.</div></details></div>`:"";
   const dlHot=endSoon || justEnd;
   const dlBtn=started
     ? `<button type="button" class="btn ${dlHot?"btn-step2 step-now":"btn-outline"}" style="margin-top:12px;" onclick="ghmDownload('${key}')">⬇ Download hasil skema ${use} · Excel CT KAP 1 · ${escH(key)}${dlHot?`<br><span style="font-size:11px;font-weight:700;">${ended?"shift selesai — data siap":"shift hampir selesai"}</span>`:""}</button>
