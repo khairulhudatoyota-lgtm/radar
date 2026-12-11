@@ -1984,7 +1984,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="11 Des 2026 15.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="11 Des 2026 16.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -12923,6 +12923,9 @@ function ghmSnap(){
 
 /* ---------- tindakan Leader / Admin ---------- */
 let _ghmKey="", _ghmSh="";
+/* 11 Des 14.47 (Khairul: "aku buka baru sebentar nutup sendiri"): kartu digambar ulang tiap ada data baru / ganti menit,
+   jadi lipatan "Lihat per 30 menit" & "Cara baca" tertutup lagi. Status buka-tutup sekarang diingat. */
+const _ghmOpen={slot:false, info:false};
 function ghmState(){ if(!_ghmKey) _ghmKey=prodDateKey(); if(!_ghmSh) _ghmSh=currentShift(); return [_ghmKey, _ghmSh]; }
 function ghmCanEdit(){ return !!(currentUser && ["leader","admin"].includes(currentUser.role) && !isViewer()); }
 function ghmRefresh(){ try{ _lastVPHtml=""; }catch(e){} render(); }
@@ -13029,7 +13032,7 @@ function ghmCardHtml(data){
       return `<tr style="${r.fill?"":"opacity:.55;"}"><td style="padding:4px 6px;">${r.s.jam}</td><td style="text-align:center;">${r.s.min}</td><td style="text-align:center;font-weight:700;">${r.fill||reached?r.n:""}</td><td style="text-align:center;">${r.mp}</td><td style="text-align:center;">${ghmNum(r.th,2)}</td><td style="text-align:center;${r.fill?`font-weight:700;color:${col(r.pr*100)};`:""}">${r.fill?ghmNum(r.pr,2):""}</td></tr>`; }).join("");
   const actBox=started?`<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:13px;">
       <b>Hasil skema ${use} · KAP 1${ended?"":" s.d. "+hm(Math.min(now,wb))}:</b> ${X.act} unit${P.n?` dari plan ${P.n}`:""} · Productivity (aktual) <b>${X.avg==null?"–":ghmNum(X.avg,2)}</b>${X.avg!=null?` <span style="font-size:11.5px;">≈ ${Math.round(X.avg*100)}%</span>`:""} <span style="opacity:.7;font-size:11.5px;">(rata-rata per slot, sama dengan kolom Productivity di Excel)</span>
-      <details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Lihat per 30 menit</summary>
+      <details style="margin-top:6px;" ${_ghmOpen.slot?"open":""} ontoggle="_ghmOpen.slot=this.open"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Lihat per 30 menit</summary>
       <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;"><tr style="opacity:.7;"><th style="text-align:left;padding:4px 6px;">Jam</th><th>Menit</th><th>Unit</th><th>MP</th><th>Teoritis</th><th>Prod.</th></tr>${slotTbl}</table></div>
       <div style="font-size:11px;opacity:.7;margin-top:4px;">Unit = unit KAP 1 yang diinput Dispatcher di RADAR per slot (istirahat masuk ke slot berikutnya).</div></details></div>`:"";
   const dlHot=endSoon || justEnd;
@@ -13060,7 +13063,7 @@ function ghmCardHtml(data){
     ${advice}
     <div style="overflow-x:auto;margin-top:10px;"><table style="width:100%;border-collapse:collapse;">
       <tr style="font-size:11px;opacity:.7;text-align:left;"><th style="padding:4px 6px;">Skema</th><th style="padding:4px 6px;">Pola MP · alasan</th><th style="text-align:center;">Efisiensi<br>(rencana)</th><th></th></tr>${rows}</table></div>
-    <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">ℹ Cara baca: Efisiensi (rencana) vs Productivity (aktual)</summary>
+    <details style="margin-top:8px;" ${_ghmOpen.info?"open":""} ontoggle="_ghmOpen.info=this.open"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">ℹ Cara baca: Efisiensi (rencana) vs Productivity (aktual)</summary>
       <div style="font-size:12px;line-height:1.55;margin-top:6px;padding:10px 12px;border-radius:10px;background:var(--panel2);">
         <b>Efisiensi (rencana)</b> = Plan × CT ÷ (MP × menit kerja). Dihitung dari plan DPP sebelum shift; dipakai memilih skema, target ${cfg.tgt}%. Sama dengan <i>Effisiency Line</i> (Theoritical WL ÷ Actual WL).<br>
         <b>Productivity (aktual)</b> = Unit aktual ÷ (MP × menit ÷ CT) per 30 menit, lalu dirata-rata. Dihitung dari unit yang diinput Dispatcher; sama dengan kolom <i>Productivity</i> di Excel CT. Angka 0,91 = 91%.<br>
