@@ -1984,7 +1984,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="11 Des 2026 15.25";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="11 Des 2026 15.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -13008,7 +13008,7 @@ function ghmCardHtml(data){
     return `<button type="button" onclick="ghmGo('${tmr}','${s}')" style="flex:1;min-width:150px;text-align:left;border:2px solid ${key===tmr&&sh===s?lk:"var(--border)"};border-radius:12px;padding:8px 10px;background:var(--panel);color:inherit;">
       <div style="font-size:11px;font-weight:700;opacity:.75;">${s==="1"?"☀ DAY":"🌙 NIGHT"} · plan ${p.n||"–"} · s.d. ${ghmHm(ox)}${ox===ghmW(s,tmr).std?" (standar)":""}</div>
       <div style="font-size:18px;font-weight:900;">${u?"Skema "+u:"–"}</div>
-      <div style="font-size:11.5px;${r?`color:${col(r.eff)};font-weight:700;`:""}">${r?ghmPct(r.eff)+" · "+(c.ok?"sesuai target":c.A.eff>100?"perlu lembur":"perlu MP bantuan"):"plan belum ada"}</div>${se && p.n && se.s!==c.rec?`<div style="font-size:11px;font-weight:700;color:${col(101)};">⚠ rekomendasi sekarang ${c.rec}</div>`:""}</button>`; }).join("");
+      <div style="font-size:11.5px;${r?`color:${col(r.eff)};font-weight:700;`:""}">${r?"efisiensi "+ghmPct(r.eff)+" · "+(c.ok?"sesuai target":c.A.eff>100?"perlu lembur":"perlu MP bantuan"):"plan belum ada"}</div>${se && p.n && se.s!==c.rec?`<div style="font-size:11px;font-weight:700;color:${col(101)};">⚠ rekomendasi sekarang ${c.rec}</div>`:""}</button>`; }).join("");
   let advice="";
   if(!P.n) advice=`<div style="padding:10px 12px;border-radius:10px;background:var(--panel2);font-size:13px;">Plan DPP KAP 1 untuk ${sh==="1"?"Day":"Night"} ${escH(dName(key))} belum ada. ${can?`Tekan <b>📂 Upload DPP</b>, atau <a href="#" style="color:${lk};" onclick="ghmPlanOpen('${key}','${sh}');return false;">isi plan manual</a>.`:""}</div>`;
   else {
@@ -13016,7 +13016,7 @@ function ghmCardHtml(data){
     advice=`<div style="padding:12px;border-radius:12px;background:${bg(r.eff)};border:2px solid ${col(r.eff)};">
       <div style="font-size:12px;font-weight:700;color:${col(r.eff)};text-transform:uppercase;letter-spacing:.03em;">Rekomendasi otomatis · ${sh==="1"?"Day":"Night"} ${escH(dName(key))}</div>
       <div style="font-size:20px;font-weight:900;margin-top:2px;">Skema ${r.k} <span style="font-size:13px;font-weight:700;">· ${escH(ghmPattern(r.k,sh,cfg,OT,key))}</span></div>
-      <div style="font-size:13px;margin-top:4px;">Efisiensi <b style="color:${col(r.eff)};">${ghmPct(r.eff)}</b> · kapasitas ${r.cap} unit · kebutuhan MP @${cfg.tgt}%: <b>${ghmNum(C.needMp,2)} MP</b></div>
+      <div style="font-size:13px;margin-top:4px;">Efisiensi (rencana) <b style="color:${col(r.eff)};">${ghmPct(r.eff)}</b> · kapasitas ${r.cap} unit · kebutuhan MP @${cfg.tgt}%: <b>${ghmNum(C.needMp,2)} MP</b></div>
       <div style="font-size:12.5px;margin-top:6px;line-height:1.45;"><b>Alasan:</b> ${ghmWhy(r, C, P.n, sh, cfg)}</div></div>`;
   }
   const rows=C.R.map(r=>{ const isRec=P.n && r.k===C.rec, isUse=r.k===use;
@@ -13028,7 +13028,7 @@ function ghmCardHtml(data){
   const slotTbl=X.rows.filter(r=>r.fill || (!r.s.opt)).map(r=>{ const reached=now>=new Date(+key.slice(0,4), +key.slice(5,7)-1, +key.slice(8,10)).getTime()+r.s.s*60000;
       return `<tr style="${r.fill?"":"opacity:.55;"}"><td style="padding:4px 6px;">${r.s.jam}</td><td style="text-align:center;">${r.s.min}</td><td style="text-align:center;font-weight:700;">${r.fill||reached?r.n:""}</td><td style="text-align:center;">${r.mp}</td><td style="text-align:center;">${ghmNum(r.th,2)}</td><td style="text-align:center;${r.fill?`font-weight:700;color:${col(r.pr*100)};`:""}">${r.fill?ghmNum(r.pr,2):""}</td></tr>`; }).join("");
   const actBox=started?`<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:13px;">
-      <b>Hasil skema ${use} · KAP 1${ended?"":" s.d. "+hm(Math.min(now,wb))}:</b> ${X.act} unit${P.n?` dari plan ${P.n}`:""} · Productivity <b>${X.avg==null?"–":ghmNum(X.avg,2)}</b> <span style="opacity:.7;font-size:11.5px;">(rata-rata per slot, sama dengan Excel)</span>
+      <b>Hasil skema ${use} · KAP 1${ended?"":" s.d. "+hm(Math.min(now,wb))}:</b> ${X.act} unit${P.n?` dari plan ${P.n}`:""} · Productivity (aktual) <b>${X.avg==null?"–":ghmNum(X.avg,2)}</b>${X.avg!=null?` <span style="font-size:11.5px;">≈ ${Math.round(X.avg*100)}%</span>`:""} <span style="opacity:.7;font-size:11.5px;">(rata-rata per slot, sama dengan kolom Productivity di Excel)</span>
       <details style="margin-top:6px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">Lihat per 30 menit</summary>
       <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;"><tr style="opacity:.7;"><th style="text-align:left;padding:4px 6px;">Jam</th><th>Menit</th><th>Unit</th><th>MP</th><th>Teoritis</th><th>Prod.</th></tr>${slotTbl}</table></div>
       <div style="font-size:11px;opacity:.7;margin-top:4px;">Unit = unit KAP 1 yang diinput Dispatcher di RADAR per slot (istirahat masuk ke slot berikutnya).</div></details></div>`:"";
@@ -13059,7 +13059,12 @@ function ghmCardHtml(data){
     ${sel && P.n && sel.s!==C.rec?`<div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;border:1.5px solid ${col(101)};font-size:12.5px;">⚠ Rekomendasi sekarang <b>Skema ${C.rec}</b> (plan / jam kerja berubah), tapi yang dipakai masih <b>Skema ${sel.s}</b> (dipilih ${escH(sel.by||"manual")}).${can?` <a href="#" style="color:${lk};" onclick="ghmUse('${key}','${sh}','${C.rec}');return false;">Ganti ke ${C.rec}</a>`:""}</div>`:""}
     ${advice}
     <div style="overflow-x:auto;margin-top:10px;"><table style="width:100%;border-collapse:collapse;">
-      <tr style="font-size:11px;opacity:.7;text-align:left;"><th style="padding:4px 6px;">Skema</th><th style="padding:4px 6px;">Pola MP · alasan</th><th style="text-align:center;">Efisiensi</th><th></th></tr>${rows}</table></div>
+      <tr style="font-size:11px;opacity:.7;text-align:left;"><th style="padding:4px 6px;">Skema</th><th style="padding:4px 6px;">Pola MP · alasan</th><th style="text-align:center;">Efisiensi<br>(rencana)</th><th></th></tr>${rows}</table></div>
+    <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">ℹ Cara baca: Efisiensi (rencana) vs Productivity (aktual)</summary>
+      <div style="font-size:12px;line-height:1.55;margin-top:6px;padding:10px 12px;border-radius:10px;background:var(--panel2);">
+        <b>Efisiensi (rencana)</b> = Plan × CT ÷ (MP × menit kerja). Dihitung dari plan DPP sebelum shift; dipakai memilih skema, target ${cfg.tgt}%. Sama dengan <i>Effisiency Line</i> (Theoritical WL ÷ Actual WL).<br>
+        <b>Productivity (aktual)</b> = Unit aktual ÷ (MP × menit ÷ CT) per 30 menit, lalu dirata-rata. Dihitung dari unit yang diinput Dispatcher; sama dengan kolom <i>Productivity</i> di Excel CT. Angka 0,91 = 91%.<br>
+        Rumus dasarnya sama; bedanya <b>plan vs aktual</b>. Di akhir shift, Productivity (aktual) bisa dibandingkan dengan Efisiensi (rencana) untuk melihat apakah skemanya pas.</div></details>
     ${sel && can?`<div style="font-size:11.5px;opacity:.75;margin-top:4px;">Skema ${sel.s} dipilih ${escH(sel.by||"")} ${sel.ts?hm(sel.ts):""} · <a href="#" style="color:${lk};" onclick="ghmAuto('${key}','${sh}');return false;">kembali ke rekomendasi</a></div>`:""}
     ${actBox}
     ${dlBtn}
@@ -13094,11 +13099,20 @@ function ghmWhy(r, C, plan, sh, cfg){
   return `Efisiensi ${ghmPct(r.eff)} (di bawah target) — MP berlebih ±${ghmNum(idle,1)} jam-orang dibanding skema ${rec.k}; cukup pakai ${rec.k}.`;
 }
 /* 11 Des 12.07 (Khairul): skema hari ini & besok tampil di layar Dispatcher KAP 1, supaya MP tahu jam masuk/pulangnya */
+/* 11 Des 14.19 (Khairul): kartu skema hanya untuk Dispatcher vendor GHM atau area KP1. Vendor ANL / area KP2 tidak melihatnya.
+   Akun tanpa vendor & area (mis. akun bersama) ikut pilihan KAP di HP itu (chip KP1). */
+function ghmDispWho(){
+  const acc=(typeof myDispAccount==="function" && myDispAccount())||{}, v=String(acc.vendor||"").toUpperCase();
+  const area=(typeof myDispArea==="function" && myDispArea()) || (typeof dispLine!=="undefined" ? String(dispLine||"").toUpperCase() : "");
+  const has=k=>new RegExp("(^|[^A-Z])"+k+"([^A-Z]|$)").test(v);
+  return {v, area, ghm:has("GHM"), anl:has("ANL")};
+}
 function ghmDispSafe(){
   try{
     if(!currentUser || currentUser.role!=="dispatcher") return "";
-    const area=(typeof myDispArea==="function" && myDispArea()) || (typeof dispLine!=="undefined" ? dispLine : "");
-    if(area==="KP2") return "";
+    const w=ghmDispWho();
+    if(w.anl || w.area==="KP2") return "";
+    if(!(w.ghm || w.area==="KP1")) return "";
     return ghmDispHtml(DB.get());
   }catch(e){ console.warn("skema dispatcher", e); return ""; }
 }
@@ -13114,7 +13128,7 @@ function ghmDispHtml(data){
   const row=(lbl,k)=>`<div style="font-size:12.5px;font-weight:800;margin:10px 0 6px;">${lbl} · ${escH(dName(k))}</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${cell(k,"1")}${cell(k,"2")}</div>`;
   return `<div class="card" id="ghmDisp"><h3 style="margin:0;">👷 Skema MP Dispatcher KAP 1</h3>
     ${row("Hari ini", today)}${row("Besok", tmr)}
-    <div style="font-size:11px;opacity:.7;margin-top:8px;">Diatur Leader dari plan DPP. A = 2 MP penuh · B = MP2 masuk siang & pulang lebih awal · C = 1 MP + lembur · D = 1 MP.</div></div>`;
+    <div style="font-size:11px;opacity:.7;margin-top:8px;">🤖 Direkomendasikan otomatis oleh aplikasi RADAR dari plan DPP & jam kerja. A = 2 MP penuh · B = MP2 masuk lebih siang (Day 08.30 / Night 22.00) · C = 1 MP + lembur · D = 1 MP.</div></div>`;
 }
 function ghmGo(k, s){ if(/^\d{4}-\d{2}-\d{2}$/.test(k)){ _ghmKey=k; _ghmSh=s==="2"?"2":"1"; ghmRefresh(); } }
 function ghmDppUpload(){ if(!ghmCanEdit()) return; _ghmKey=ekyAddDays(prodDateKey(),1); _ghmSh="1"; ghmRefresh(); dppUpload(); }
