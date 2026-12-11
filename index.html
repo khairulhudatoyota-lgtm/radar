@@ -184,6 +184,23 @@ html,body{max-width:100%; overflow-x:hidden;}
 .btn-danger{background:var(--red-bg); color:var(--red); border:1.5px solid #5A2020;}
 .btn-green{background:var(--green-bg); color:var(--green); border:1.5px solid #1E5C36;}
 .btn-sm{padding:9px 12px; font-size:12px; width:auto;}
+/* 11 Des 2026 (Khairul: "biar orang tua tau mana aja yg harus di pencet"): urutan langkah ILS → TLS → surat jalan → Delout */
+.btn.btn-tls{background:#1D4ED8; color:#fff; border:2px solid #1D4ED8; font-weight:900; font-size:16px; padding:14px 12px; width:100%;}
+.btn.btn-tls.done{background:transparent; color:#1D4ED8; border:2px solid #93C5FD; font-size:13px; padding:10px 12px;}
+.btn.btn-step2{background:#15803D; color:#fff; border:2px solid #15803D; font-weight:900; font-size:15px; padding:13px 12px; width:100%;}
+.stepno{display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; border-radius:50%; background:#fff; color:#1D4ED8; font-weight:900; font-size:14px; margin-right:8px; vertical-align:middle; box-shadow:0 0 0 2px rgba(0,0,0,.08);}
+.btn.btn-step2.later{background:#fff; color:#15803D; border:2px dashed #86EFAC; font-size:13px; padding:10px 12px;} .btn-step2.later .stepno{background:#DCFCE7;}
+.btn-step2 .stepno{color:#15803D;} .btn-green .stepno{color:#15803D;} .btn-outline .stepno{background:#E5E7EB; color:#374151;} .btn-tls.done .stepno{background:#DBEAFE;}
+.btn.step-now{animation:stepPulse 1.5s ease-out infinite; position:relative;}
+@keyframes stepPulse{0%{box-shadow:0 0 0 0 rgba(29,78,216,.55);}70%{box-shadow:0 0 0 14px rgba(29,78,216,0);}100%{box-shadow:0 0 0 0 rgba(29,78,216,0);}}
+.btn-step2.step-now,.btn-green.step-now{animation-name:stepPulseG;}
+@keyframes stepPulseG{0%{box-shadow:0 0 0 0 rgba(21,128,61,.55);}70%{box-shadow:0 0 0 14px rgba(21,128,61,0);}100%{box-shadow:0 0 0 0 rgba(21,128,61,0);}}
+@media (prefers-reduced-motion:reduce){.btn.step-now{animation:none; outline:3px solid #F59E0B; outline-offset:2px;}}
+.ilsnext{margin-top:12px; padding:10px 12px; border-radius:12px; background:#FEF3C7; border:2px solid #F59E0B; color:#78350F; font-size:15px; font-weight:800; line-height:1.4;}
+.ilsprog{display:flex; gap:4px; margin:8px 0 0; flex-wrap:wrap;}
+.ilsprog span{flex:1; min-width:70px; text-align:center; font-size:11px; font-weight:800; border-radius:8px; padding:4px 2px; background:#F1F5F9; color:#64748B;}
+.ilsprog span.ok{background:#DCFCE7; color:#15803D;} .ilsprog span.now{background:#1D4ED8; color:#fff;}
+.tls-sticky{position:sticky; bottom:-20px; margin:10px -20px -20px; padding:4px 20px 16px; background:var(--panel); box-shadow:0 -8px 14px rgba(0,0,0,.10); z-index:2;}
 .btn:disabled{opacity:0.4;}
 
 .msg{padding:10px 12px; border-radius:9px; font-size:13px; margin-bottom:12px;}
@@ -1249,12 +1266,15 @@ function fbPush(k, pre, fn, T, seed, retried){
   if(k==="sigs") return sigsPush(pre, fn, T, seed);
   if(fbLiteSkip(k) || fbLiteWin(k)){ fbMeterW(k, "blok"); console.warn("hemat data: '"+k+"' utuh tidak dikirim dari HP mode hemat"); return; }
   if(!FBS.ready){ FBS.q.push([k,pre,fn,T,seed]); return; }
-  const _wid=wqAdd(k);
+  const _wid=wqAdd(k), _wtag=_wqTag||"";
   let _txErr=null;
   try{
   FBS.db.ref(FB_ROOT+"/"+k).transaction(cur=>{
     try{
       _txErr=null;
+      /* 11 Des (kasus B 9192 PEK sesudah Delout): kiriman stall/waiting list/Parkir Luar yang tertahan lebih dari 2 menit (sinyal / server lambat)
+         TIDAK dihitung ulang dengan keputusan lama di atas data server yang sudah berubah (bisa memasukkan lagi CC yang sudah Delout). Dibatalkan. */
+      if(YARD_KEYS.includes(k) && T && (_rawNow()+_clkFix)-T>TX_STALE_MS){ _txErr={stale:true, message:"tertahan lebih dari 2 menit, dibatalkan"}; return; }
       const tmp = cloneJ(pre);
       if(YARD_KEYS.includes(k) && _fbMirTs){ YARD_KEYS.forEach(g=>{ if(g!==k && Object.prototype.hasOwnProperty.call(_fbMir,g)) tmp[g]=cloneJ(_fbMir[g]); }); }
       if(cur!==null && cur!==undefined) tmp[k] = cur;
@@ -1265,7 +1285,7 @@ function fbPush(k, pre, fn, T, seed, retried){
     }catch(e){ _txErr=e; return; }   /* 11 Des: error di sini dulu membuat kiriman macet selamanya ("⚠ Belum terkirim") */
   }, (err,committed)=>{
     wqDone(_wid, err, committed);
-    if(!err && !committed && _txErr){ fbTxFail(k, _txErr); return; }
+    if(!err && !committed && _txErr){ if(_txErr.stale) fbTxStale(k, _wtag); else fbTxFail(k, _txErr); return; }
     if(err){ console.warn("sync gagal:", k, err); fbErrNote("tulis "+k, err); }
     /* 4 Des 2026: gagal karena sebab lain (bentrok terus / sambungan putus di tengah) → kirim ulang SEKALI dengan data server terbaru.
        Dulu hanya dicatat, sehingga perubahan (mis. Delout) cuma ada di HP ini. */
@@ -1436,6 +1456,12 @@ function fbSafe(v, where){
   try{ walk(v, String(where||""), 0); }catch(e){}
   if(bad.length && Date.now()-_fbSafeLogT>60000){ _fbSafeLogT=Date.now(); try{ errReport("kunci dirapikan", bad.join(", ")); }catch(e){} }
   return v;
+}
+const TX_STALE_MS=120000;
+function fbTxStale(k, tag){
+  try{ errReport("kiriman basi dibatalkan", (tag?tag+" · ":"")+k); }catch(_){}
+  if(!tag) return;   /* tindakan otomatis: cukup dicatat */
+  try{ wqBar(`⚠ <b>${escH(tag)}</b>: perubahan ${escH(k)} tertahan lebih dari 2 menit dan dibatalkan supaya tidak menimpa data terbaru. Cek tampilannya; ulangi kalau belum berubah.`, "#B42318", 12000); }catch(_){}
 }
 let _fbTxFailT={};
 function fbTxFail(k, e){
@@ -1958,7 +1984,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="11 Des 2026 06.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="11 Des 2026 10.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -5216,7 +5242,9 @@ function ccQueueAdvance(){
 }
 function placeCC(d, item){   // taruh ke stall kosong atau waiting list (urut jadwal). Return {stall:n}|{queue:n}
   { const k=normPlat(item.plat);   /* pintu terakhir: satu plat hanya sekali (sudah di stall/antrian/ILS aktif, atau sudah Delout tapi belum tiba di NVDC → tidak dimasukkan) */
-    if(Object.values(d.cc||{}).some(c=>c && normPlat(c.plat)===k) || (d.queue||[]).some(q=>q && normPlat(q.plat)===k) || (d.ils||[]).some(x=>x && x.status==="open" && !x.outTs && normPlat(x.ccPlat)===k)) return {dup:true}; }
+    if(Object.values(d.cc||{}).some(c=>c && normPlat(c.plat)===k) || (d.queue||[]).some(q=>q && normPlat(q.plat)===k) || (d.ils||[]).some(x=>x && x.status==="open" && !x.outTs && normPlat(x.ccPlat)===k)) return {dup:true};
+    /* 11 Des: catatan absen yang lebih lama dari Delout terakhir plat ini = sisa rit sebelumnya → tidak ditempatkan */
+    { const L=ccDeloutLast(d)[k], t=+item.ts||0; if(L && t && L>t+60000) return {dup:true, stale:true}; } }
   let order=ccOpenStalls(d);
   let assigned=null; if(!ccNoDccp(d, item)) for(const n of order){ if(!d.cc[n]){ assigned=n; break; } }   /* 26 Nov: tidak ada di DCCP → waiting list (tanda merah), tidak dipanggil */
   { const M=_mutMemo, pk=normPlat(item.plat);   /* 25 Nov: tempat yang dipilih pertama kali (stall n / waiting list) dipakai lagi saat dihitung ulang */
@@ -5272,6 +5300,48 @@ function autoLeader(){ return !FBS.enabled || (_autoLead && Date.now()-_autoLead
    (≤3 jam), lalu tidak ada di stall / waiting list / Parkir Luar tanpa ILS / Delout / dikeluarkan sesudahnya, selama ≥20 detik →
    dikembalikan ke URUTAN ABSEN AWAL-nya. Tercatat di riwayat urutan antrean (queueMoveLog, "restore"). */
 const _lostSeen={}, _wlSeen={};
+/* ===== 11 Des 2026 — PENJAGA SESUDAH DELOUT (kasus B 9192 PEK: Delout 09.06, 09.14 masih tercatat di Stall 5 → Delivery "dipulangkan: sudah jalan") =====
+   CC yang sudah Delout tidak boleh tetap/kembali tercatat di stall, waiting list atau Parkir Luar dengan catatan absen yang LEBIH LAMA dari Delout itu
+   (sisa rit sebelumnya). Penyebab yang mungkin: kiriman yang tertahan lama dihitung ulang di server dengan keputusan lama, atau stall di ILS beda
+   dengan stall CC sebenarnya. Dijalankan HP pemegang giliran otomatis: keadaan itu bertahan ≥40 dtk (dan Delout ≥1 menit lalu) → plat dikeluarkan
+   otomatis, dicatat di "CC Dikeluarkan" (oleh Sistem). Absen berikutnya tetap mengikuti aturan Delout (keluar radius / tiba NVDC dulu). */
+function ccDeloutLast(d){ const o={}; (d.ils||[]).forEach(b=>{ if(b && b.outTs && !b.batam){ const k=normPlat(b.ccPlat); if(k && +b.outTs>(o[k]||0)) o[k]=+b.outTs; } }); return o; }
+function ccDeloutStaleList(d){
+  const lo=ccDeloutLast(d), open=new Set((d.ils||[]).filter(b=>b && b.status==="open" && !b.outTs).map(b=>normPlat(b.ccPlat))), out=[];
+  const chk=(w, n, x, t)=>{ if(!x || !x.plat) return; const k=normPlat(x.plat), L=lo[k]; t=+t||0;
+    if(k && L && t && !open.has(k) && L>t+60000) out.push({w, n, k, plat:x.plat, lp:x.lp||"", lo:L, t}); };
+  Object.keys(d.cc||{}).forEach(n=>{ const c=d.cc[n]; if(c) chk("cc", n, c, c.absenTs||c.ts); });
+  (d.queue||[]).forEach(q=>chk("queue", 0, q, q && q.ts));
+  (d.hold||[]).forEach(q=>chk("hold", 0, q, q && q.ts));
+  return out;
+}
+const _dsSeen={};
+function ccDeloutSweep(){
+  try{
+    if(!currentUser || isViewer() || ilsOwnOnly()) return;
+    if(FBS.enabled && (_fbMode!=="full" || !fbFresh())) return;
+    const d0=DB.get(), now=Date.now(), L=ccDeloutStaleList(d0), seen=new Set(), ripe=[];
+    L.forEach(x=>{ const key=x.w+"|"+x.n+"|"+x.k; seen.add(key); if(!_dsSeen[key]) _dsSeen[key]=now; if(now-_dsSeen[key]>=40000 && now-x.lo>=60000) ripe.push(key); });
+    Object.keys(_dsSeen).forEach(k=>{ if(!seen.has(k)) delete _dsSeen[k]; });
+    if(!ripe.length) return;
+    const R=new Set(ripe), hm=t=>new Date(+t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}), done=[];
+    DB.set(d=>{
+      const L2=ccDeloutStaleList(d).filter(x=>R.has(x.w+"|"+x.n+"|"+x.k)); if(!L2.length) return;
+      d.ccOutLog=d.ccOutLog||[];
+      L2.forEach(x=>{
+        const old=q=>q && normPlat(q.plat)===x.k && (+q.ts||0)+60000<x.lo;
+        if(x.w==="cc"){ const c=d.cc[x.n]; if(!(c && normPlat(c.plat)===x.k)) return; d.cc[x.n]=null; }
+        else if(x.w==="queue") d.queue=(d.queue||[]).filter(q=>!old(q));
+        else d.hold=(d.hold||[]).filter(q=>!old(q));
+        d.ccOutLog.push({ts:Date.now(), plat:x.plat, lp:x.lp, ccNum:x.w==="cc"?(+x.n||0):0, why:"otomatis: sudah Delout "+hm(x.lo)+" tapi masih tercatat di "+(x.w==="cc"?"stall":x.w==="queue"?"waiting list":"Parkir Luar")+" (catatan absen "+hm(x.t)+")", by:"Sistem", dl:true});
+        done.push(platFmt(x.plat)+" ("+(x.w==="cc"?"stall "+x.n:x.w)+")");
+      });
+      d.ccOutLog=capLog(d.ccOutLog,200);
+    });
+    ripe.forEach(k=>delete _dsSeen[k]);
+    if(done.length){ try{ errReport("dibersihkan sesudah Delout", done.join(", ")); }catch(e){} }
+  }catch(e){}
+}
 function ccLostRepair(){
   try{
     if(!currentUser || isViewer() || ilsOwnOnly()) return;
@@ -5316,7 +5386,7 @@ function holdRelease(force){   // dipanggil berkala; force = daftar plat yang di
     const put=(x, why)=>{ const k=normPlat(x.plat);
       if(!RM[k]) RM[k]={x:cloneJ(x), why};
       const r=placeCC(d, why==="force" ? Object.assign({}, x, {lepas:Date.now()}) : x);
-      if(r.dup){ if(!inYard(k) && !(d.hold||[]).some(h=>h && normPlat(h.plat)===k)) d.hold=(d.hold||[]).concat([x]); return null; }
+      if(r.dup){ if(!r.stale && !inYard(k) && !(d.hold||[]).some(h=>h && normPlat(h.plat)===k)) d.hold=(d.hold||[]).concat([x]); return null; }
       if(r.stall) pushCcCall(d, x, r.stall);
       return r; };
     if(rel.length){
@@ -5915,10 +5985,14 @@ function renderDelivery(){
       <table><thead><tr><th>QR</th><th>No. Rangka</th><th>Model</th><th>Stall</th></tr></thead><tbody>
         ${b.units.map(u=>`<tr><td style="width:84px;">${qrCellHtml(u.frame)}</td><td><b>${u.frame}</b>${unitTagsHtml(u,true)}</td><td>${u.model}</td><td>${u.loc?"Luar stall: "+u.loc:u.slot}</td></tr>`).join("")}
       </tbody></table>
-      <div style="display:flex; gap:8px; margin-top:12px;">
+      <div id="ilsAct${b.id}">
+      ${ilsStepHtml(b)}
+      ${b.batam?"":`<button class="btn btn-tls${b.tlsTs?" done":""}${ilsStep(b)===1?" step-now":""}" style="margin-top:10px;" onclick="openTLS(${b.id})"><span class="stepno">1</span>📋 SALIN UNTUK TLS${b.tlsTs?" ✔":""}</button>`}
+      ${b.batam?"":tlsBadgeHtml(b)}
+      <div style="display:flex; gap:8px; margin-top:10px;">
         <button class="btn btn-outline btn-sm" style="flex:1;" onclick="printILS(${b.id})">🖨 Cetak ILS</button>
-        ${b.batam?"":`<button class="btn btn-outline btn-sm" style="flex:1;" onclick="openTLS(${b.id})">📋 Salin untuk TLS</button>`}
-        <button class="btn ${b.sj?"btn-green":"btn-outline"} btn-sm" style="flex:1;" onclick="delout(${b.id})" title="${b.sj?"":"Surat jalan belum disimpan"}">✔ CC Berangkat / Dell Out${b.sj?"":"<br><span style='font-size:10px;font-weight:600;'>📄 simpan surat jalan dulu</span>"}</button>
+        <button class="btn ${b.sj?"btn-green":"btn-outline"} btn-sm${ilsStep(b)===4?" step-now":""}" style="flex:2;${b.sj?"font-size:14px;font-weight:900;":""}" onclick="delout(${b.id})" title="${b.sj?"":"Surat jalan belum disimpan"}">${b.batam?"":`<span class="stepno">4</span>`}✔ CC Berangkat / Dell Out${b.sj?"":"<br><span style='font-size:10px;font-weight:600;'>📄 simpan surat jalan dulu</span>"}</button>
+      </div>
       </div>
       <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:8px;" onclick="ilsCopyExcel(${b.id},this)">📊 Salin No. Rangka untuk Excel</button>
       <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
@@ -5926,7 +6000,7 @@ function renderDelivery(){
         ${canKeluarkanCC()?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:130px;color:var(--red);border-color:var(--red);" onclick="keluarkanCC(${b.ccNum})">🚪 Keluarkan CC</button>`:""}
       </div>
       ${b.batam?`<div style="margin-top:10px;font-size:12px;color:var(--text-dim);">ILS BATAM: input ke TLS dilakukan manual di PC.</div>`:""}
-      ${tlsBadgeHtml(b)}
+      ${b.batam?tlsBadgeHtml(b):""}
       ${canKeluarkanCC()?`<div style="margin-top:10px;padding:8px 10px;border:1.5px solid var(--border);border-radius:10px;background:var(--panel);">${b.sj?`<div style="font-size:12px;font-weight:800;color:#17803d;">📄 PDF ILS / Surat Jalan tersimpan${b.sjkb?` · <span style="background:#EAF2FF;color:#1E3A8A;border-radius:6px;padding:1px 8px;">No. SJKB ${escH(b.sjkb)}</span>`:""}</div><div style="font-size:11px;color:var(--text-dim);margin:2px 0 6px;">Hanya Delivery &amp; Admin yang bisa melihat sebelum Delout. Cek dulu kalau ada kesalahan; No. SJKB dipakai untuk batal SJKB.</div><div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" style="flex:1;" onclick="sjView(${b.id})">👁 Lihat PDF</button><button class="btn btn-outline btn-sm" style="flex:1;" onclick="sjDownload(${b.id})">⬇ Unduh</button></div>`:`<div style="font-size:12px;color:#b45309;font-weight:700;">⚠ PDF surat jalan belum masuk.</div>`}</div>`:""}`;
   /* 17 Nov 19.45 (permintaan Khairul): ILS yang SUDAH punya surat jalan tampil ringkas. No. Rangka, QR, cetak, dll. dibuka lewat "Lihat detail". */
   const ilsCompact = b=>{ const st=ilsStage(b), op=!!dlIlsOpen[b.id];
@@ -5934,7 +6008,7 @@ function renderDelivery(){
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <div style="min-width:0;"><b style="font-size:15px;">🚚 ${escH(b.ccPlat)}</b>${b.armada?`<span class="armtag">${ARM_SHORT[b.armada]||escH(b.armada)}</span>`:""} <span style="font-size:12px;color:var(--text-dim);">· LP ${escH(b.lp||"-")} · Stall ${ccLbl(b.ccNum)} · ${b.units.length} unit${b.batam?" · BATAM":""}</span>
           <div style="margin-top:4px;font-size:11px;"><span style="font-weight:800;border-radius:999px;padding:2px 8px;background:${st.bg};color:${st.c};">${st.t}</span> <span style="font-weight:800;color:#17803d;">📄 Surat jalan ✓</span>${b.sjkb?` <span style="background:#EAF2FF;color:#1E3A8A;border-radius:6px;padding:1px 6px;font-weight:800;">${escH(b.sjkb)}</span>`:""}</div>${ilsTrailHtml(b)}</div>
-        <button class="btn btn-green btn-sm" style="width:auto;min-width:120px;" onclick="delout(${b.id})">✔ Delout</button>
+        <button class="btn btn-green btn-sm${ilsStep(b)===4?" step-now":""}" style="width:auto;min-width:120px;font-size:14px;font-weight:900;" onclick="delout(${b.id})">${ilsStep(b)?`<span class="stepno">4</span>`:""}✔ Delout</button>
       </div>
       <details ${op?"open":""} ontoggle="dlIlsOpen[${b.id}]=this.open" style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-dim);">Lihat detail (No. Rangka, cetak, batal)</summary>${ilsInner(b)}</details>
     </div>`; };
@@ -6149,6 +6223,7 @@ function createILS(ccNum, slots){
   }); } finally { _wqTag=""; }
   notifyILSCreated(ccInfo.plat, units.length);
   if(_ilsNewId && FBS.enabled) ilsVerifyLater(_ilsNewId, platFmt(ccInfo.plat));
+  if(_ilsNewId){ const _nid=_ilsNewId; setTimeout(()=>ilsScrollTo(_nid), 400); }   /* 11 Des: langsung ke tombol SALIN UNTUK TLS, tidak perlu gulir */
   return true;
 }
 /* Jaga-jaga tautan unit ↔ ILS (diperluas 13 Nov 2026). Dijalankan HP Delivery/Admin yang Online, tiap 8 detik; bertindak hanya
@@ -6783,18 +6858,34 @@ function ilsPendingHtml(data){
 }
 function markTLS(id){
   DB.set(d=>{ const b=(d.ils||[]).find(x=>x.id===id); if(b){ b.tlsTs=Date.now(); b.tlsBy=(currentUser&&currentUser.name)||""; } });
-  closeModal(); render();
+  closeModal(); render(); setTimeout(()=>ilsScrollTo(id), 250);
 }
 function unmarkTLS(id){
   if(!confirm("Batalkan tanda 'Sudah di TLS'? Koordinator tidak lagi melihat ILS ini siap validasi.")) return;
   DB.set(d=>{ const b=(d.ils||[]).find(x=>x.id===id); if(b){ delete b.tlsTs; delete b.tlsBy; } });
   render();
 }
+/* 11 Des 2026: langkah ILS reguler: 1 Salin untuk TLS → 2 Sudah di-input ke TLS → 3 Simpan PDF surat jalan → 4 Delout (Batam: tanpa langkah) */
+function ilsStep(b){ if(!b || b.batam || b.outTs) return 0; if(b.sj) return 4; if(b.tlsTs) return 3; return b.tlsSend ? 2 : 1; }
+function ilsStepHtml(b){
+  const st=ilsStep(b); if(!st) return "";
+  const T=["","tekan tombol <u>BIRU</u> <b>SALIN UNTUK TLS</b>, lalu isi ILS di TLS.","sudah selesai di TLS? Tekan tombol <u>HIJAU</u> <b>SUDAH DI-INPUT KE TLS</b>.","simpan <b>PDF surat jalan</b> dari TLS.","CC berangkat → tekan <b>CC BERANGKAT / DELL OUT</b>."];
+  const N=["Salin TLS","Sudah di TLS","Surat jalan","Delout"];
+  return `<div class="ilsnext">👉 LANGKAH ${st} dari 4: ${T[st]}
+    ${st===3?`<button type="button" class="btn btn-primary btn-sm step-now" style="width:100%;margin-top:8px;font-size:14px;background:#1D4ED8;" onclick="sjIlsUpload()"><span class="stepno">3</span>📄 Simpan PDF surat jalan</button>`:""}
+    <div class="ilsprog">${N.map((n,i)=>`<span class="${i+1<st?"ok":i+1===st?"now":""}">${i+1<st?"✔":(i+1)} ${n}</span>`).join("")}</div></div>`;
+}
+function ilsScrollTo(id, tries){
+  tries=tries||0; const e=document.getElementById("ilsAct"+id);
+  if(!e || !e.offsetParent){ if(tries<8) setTimeout(()=>ilsScrollTo(id, tries+1), 300); return; }
+  try{ e.scrollIntoView({behavior:"smooth", block:"center"}); }catch(_){ try{ e.scrollIntoView(); }catch(__){} }
+}
 function tlsBadgeHtml(b){
   const hh=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
   return (b.tlsSend && !b.tlsTs?`<div style="margin-top:10px;font-size:12px;font-weight:700;color:#1E3A8A;background:#EAF2FF;border-radius:8px;padding:6px 10px;">📲 Data ILS ini dikirim / disalin ke TLS ${hh(b.tlsSend.ts)}${b.tlsSend.by?" · "+escH(b.tlsSend.by):""}</div>`:"")+(b.tlsTs
     ? `<div style="margin-top:12px;display:flex;align-items:center;gap:8px;"><span style="flex:1;background:#e7f6ec;color:#17803d;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;">✔ Sudah di TLS ${hh(b.tlsTs)}${b.tlsBy?' · '+b.tlsBy:''}</span><button class="btn btn-outline btn-sm" style="width:auto;padding:8px 12px;" onclick="unmarkTLS(${b.id})">Batal</button></div>`
-    : `<button class="btn btn-sm" style="margin-top:12px;width:100%;background:#1f9d55;color:#fff;" onclick="markTLS(${b.id})">✔ Sudah di-input ke TLS (info ke Koordinator)</button>`);
+    : (ilsStep(b) ? `<button class="btn btn-step2${ilsStep(b)===2?" step-now":ilsStep(b)===1?" later":""}" style="margin-top:10px;" onclick="markTLS(${b.id})"><span class="stepno">2</span>✔ Sudah di-input ke TLS<br><span style="font-size:11px;font-weight:700;">(info ke Koordinator)</span></button>`
+                   : `<button class="btn btn-sm" style="margin-top:12px;width:100%;background:#1f9d55;color:#fff;" onclick="markTLS(${b.id})">✔ Sudah di-input ke TLS (info ke Koordinator)</button>`));
 }
 const TLS_TIPE=[["CCUT","CAR CARRIER UNIT (REGULER)"],["CCUTRT","CAR CARRIER UNIT ROUND TRIP"],["CCCM","CAR CARRIER COMBINATION"],["CCCT","CAR CARRIER COMBINATION TRIP"],["CCRT","CAR CARRIER ROUND TRIP"],["CCST","CAR CARRIER TRIP"]];
 const TLS_TUJ=[["NVDCKRW","NVDC KARAWANG"],["NVDCCIB","NVDC CIBITUNG"],["PSUPTBN","PATIMBAN PORT"]];
@@ -7019,7 +7110,7 @@ function openTLS(id){
   showModal(`<h3 style="margin:0 0 4px;">📋 Siap input ke TLS</h3>
     <div style="font-size:16px;font-weight:800;margin:2px 0 8px;">🚚 ${escH(b.ccPlat)} · 👤 ${escH(_dk.want||"driver ?")} <span style="font-size:12px;font-weight:600;color:var(--text-dim);">· Stall ${ccLbl(b.ccNum)} · ${b.units.length} unit</span></div>
     ${_dk.bad?`<div style="background:#FEE2E2;color:#991B1B;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:700;margin-bottom:8px;">⚠ Kode driver <b>${escH(_dk.v)}</b> milik <b>${escH(_dk.own)}</b>, bukan ${escH(_dk.want)}. Perbaiki di kotak Kode driver di bawah, tekan Simpan, baru kirim ke TLS.</div>`:""}
-    ${window.AndroidTLS?`<button type="button" class="btn btn-outline btn-sm" style="width:100%;margin:2px 0 8px;" onclick="tlsSendApp()">📲 Kirim ke TLS di aplikasi (otomatis)</button>`:`<button type="button" class="btn btn-green btn-sm" style="width:100%;margin:2px 0 4px;" onclick="tlsPcGo()">🖥 Buka TLS &amp; salin data (PC)</button><p style="font-size:11px;color:var(--text-dim);margin:0 0 10px;">Data ILS tersalin dan TLS terbuka di tab baru. Di tab TLS klik <b>⚡ RADAR→TLS</b> (bookmark / tombol Tampermonkey). Pasang sekali di Admin → TLS.</p>`}
+    ${window.AndroidTLS?`<button type="button" class="btn btn-tls${ilsStep(b)===1?" step-now":""}" style="margin:2px 0 8px;" onclick="tlsSendApp()"><span class="stepno">1</span>📲 Kirim ke TLS di aplikasi (otomatis)</button>`:`<button type="button" class="btn btn-green btn-sm" style="width:100%;margin:2px 0 4px;" onclick="tlsPcGo()">🖥 Buka TLS &amp; salin data (PC)</button><p style="font-size:11px;color:var(--text-dim);margin:0 0 10px;">Data ILS tersalin dan TLS terbuka di tab baru. Di tab TLS klik <b>⚡ RADAR→TLS</b> (bookmark / tombol Tampermonkey). Pasang sekali di Admin → TLS.</p>`}
     <button type="button" class="btn btn-primary btn-sm" style="width:100%;margin:2px 0 6px;" onclick="tlsCopyCode(this)">⚡ Salin kode isi TLS</button>
     <p style="font-size:12px;color:var(--text-dim);margin:0 0 10px;">Di TLS (halaman Pembuatan ILS / SJKB): ketuk <b>kotak alamat</b>, ketik <b>javascript:</b> lalu <b>tempel</b>, tekan <b>Enter / Go</b>.</p>
     <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin:0 0 10px;" onclick="tlsCopyPackage(this)">Salin paket (cara bookmark)</button>
@@ -7028,7 +7119,7 @@ function openTLS(id){
     <div style="display:flex;gap:8px;margin:12px 0 2px;"><button type="button" class="tlscp" style="flex:1;padding:10px;" onclick="tlsCopy(tlsVal(0,'all-frame'),this)">Salin semua Frame No.</button></div>
     <table class="tlstb"><thead><tr><th>No</th><th>Frame No.</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <p style="font-size:11px;color:var(--text-dim);margin:10px 0 0;">Di TLS cukup isi No. Rangka lalu Enter; kolom lain terisi otomatis. Kolom Stall TLS tidak perlu diisi.</p>
-    ${tlsBadgeHtml(b)}`);
+    <div class="tls-sticky">${tlsBadgeHtml(b)}</div>`);
 }
 function printILS(id){
   const data = DB.get();
@@ -7483,6 +7574,9 @@ function delout(id){
       snap.cc=c; ccMarkLeft(d,c); d.cc[x.ccNum]=null;
       if(d.queue.length && ccStallOpen(d, x.ccNum)){ const nx=ccQueueTake(d); if(nx){ snap.promoted=nx; d.cc[x.ccNum]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, x.ccNum); } }
     }
+    /* 11 Des: plat yang sama masih tercatat di stall LAIN (stall di ILS beda dengan stall CC sebenarnya) → ikut dikosongkan. CC berikutnya naik lewat antrean biasa. */
+    Object.keys(d.cc||{}).forEach(n=>{ const c2=d.cc[n]; if(c2 && String(n)!==String(x.ccNum) && normPlat(c2.plat)===normPlat(x.ccPlat)){ d.cc[n]=null;
+      d.ccOutLog=d.ccOutLog||[]; d.ccOutLog.push({ts:Date.now(), plat:c2.plat, lp:c2.lp||"", ccNum:+n||0, why:"otomatis: sudah Delout (juga tercatat di stall ini)", by:"Sistem", dl:true}); } });
     d.manifest=d.manifest||[];
     if(!d.manifest.some(m=>m.id===x.id)) d.manifest.push(mfRecord(d,x));
     { const cm=Date.now()-MF_KEEP_MS; if(d.manifest.some(m=>!m || (m.out||0) < cm-6*3600000)) d.manifest=d.manifest.filter(m=>m && m.out>=cm); }   /* hemat data: dipangkas sekaligus tiap ±6 jam, bukan tiap Delout (tiap pangkas = seluruh daftar dikirim ulang ke semua HP) */
@@ -9879,7 +9973,7 @@ function ccEvPending(d, k){
   const now=Date.now(), from=prodDayStart(now), where=ccEvWhere(d,k), L=[];
   const after=ts=>(d.absenLog||[]).some(a=>a && !a.dup && !a.rejected && normPlat(a.plat)===k && (a.ts||0)>ts) || (d.ils||[]).some(b=>b && b.outTs && normPlat(b.ccPlat)===k && b.outTs>ts);
   /* 1. dikeluarkan: hanya kalau sekarang tidak sedang di stall / antrean dan sesudahnya belum absen lagi / Delout */
-  (d.ccOutLog||[]).forEach(x=>{ if(!x || !x.ts || normPlat(x.plat)!==k) return; const id="out|"+x.ts+"|"+k;
+  (d.ccOutLog||[]).forEach(x=>{ if(!x || !x.ts || x.dl || normPlat(x.plat)!==k) return; const id="out|"+x.ts+"|"+k;   /* dl: dibersihkan otomatis sesudah Delout — driver sudah jalan, tidak perlu popup */
     if(_ccEvSeen.has(id)) return;
     if(where || now-x.ts>2*3600000 || x.ack || after(x.ts)){ if(where || x.ack || after(x.ts)) ccEvSeenAdd(id); return; }
     L.push({id, kind:"out", ts:x.ts, x}); });
@@ -9989,7 +10083,7 @@ function ccOutLogHtml(data){
   const mid=prodMidnight(), L=(data.ccOutLog||[]).filter(x=>x.ts>=mid).slice().reverse();
   if(!L.length) return "";
   const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
-  return `<div class="card"><h3>🚪 CC Dikeluarkan (hari produksi ini)</h3>${L.map(x=>`<div class="kitem" style="margin-top:8px;"><b>${x.plat}</b> · LP ${x.lp||"-"} · Stall ${ccLbl(x.ccNum)}<div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${hm(x.ts)} · ${x.wl?`<b style="color:#1E3A8A;">↩ dikembalikan ke waiting list (${x.wl==="belakang"?"paling belakang":"urutan tetap"})</b>`:x.kosong?"dikosongkan":"dipulangkan"} oleh <b>${x.by||"-"}</b>${x.ilsId?" · ILS dibatalkan":""} · ${x.ack?`<span style="color:#1E9E5A;font-weight:700;">✔ dibaca driver ${hm(x.ack)}</span>`:`<span style="color:#E8833A;">⏳ belum dibaca driver</span>`}</div><div style="font-size:13px;margin-top:4px;">Alasan: ${String(x.why||"").replace(/</g,"&lt;")}</div></div>`).join("")}</div>`;
+  return `<div class="card"><h3>🚪 CC Dikeluarkan (hari produksi ini)</h3>${L.map(x=>`<div class="kitem" style="margin-top:8px;"><b>${x.plat}</b> · LP ${x.lp||"-"} · Stall ${ccLbl(x.ccNum)}<div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${hm(x.ts)} · ${x.wl?`<b style="color:#1E3A8A;">↩ dikembalikan ke waiting list (${x.wl==="belakang"?"paling belakang":"urutan tetap"})</b>`:x.dl?`<b style="color:#B42318;">dikeluarkan otomatis (sudah Delout)</b>`:x.kosong?"dikosongkan":"dipulangkan"} oleh <b>${x.by||"-"}</b>${x.ilsId?" · ILS dibatalkan":""} · ${x.ack?`<span style="color:#1E9E5A;font-weight:700;">✔ dibaca driver ${hm(x.ack)}</span>`:`<span style="color:#E8833A;">⏳ belum dibaca driver</span>`}</div><div style="font-size:13px;margin-top:4px;">Alasan: ${String(x.why||"").replace(/</g,"&lt;")}</div></div>`).join("")}</div>`;
 }
 /* 17 Nov 21.30 (permintaan Khairul): Keluarkan CC → pilih: tidak kembali (pulang / rit habis / rusak) atau masuk waiting list lagi */
 function keluarkanCC(n){
@@ -18174,7 +18268,7 @@ const MAPABS={hits:{}, out:{}, ts:{}};
 function ccLastLeft(d, plat){
   const k=normPlat(plat); let lo=((d.ccLeft||{})[k])||0;
   (d.ils||[]).forEach(x=>{ if(x && x.outTs && normPlat(x.ccPlat)===k && x.outTs>lo) lo=x.outTs; });
-  (d.ccOutLog||[]).forEach(x=>{ if(x && x.ts && !x.wl && normPlat(x.plat)===k && x.ts>lo) lo=x.ts; });
+  (d.ccOutLog||[]).forEach(x=>{ if(x && x.ts && !x.wl && !x.dl && normPlat(x.plat)===k && x.ts>lo) lo=x.ts; });
   return lo;
 }
 function mapAbsenWhy(d, r, km){   // alasan CC di dalam radius belum tercatat (untuk kartu "CC Online, Belum Absen")
@@ -20354,7 +20448,7 @@ let _lastRaw = null, _lastMinute = -1;
 try{ setLoginShift(shiftGroupAt(Date.now())); shiftAutoInfo(); }catch(e){}
 fbStart();
 /* tiap pengecekan berdiri sendiri: satu error tidak boleh menghentikan yang lain (mis. popup giliran / dikeluarkan di HP driver) */
-const _tick3=[()=>checkDraftAlerts(), ()=>checkKoordAlerts(), ()=>spdCheckIncoming(), ()=>{ if(autoLeader()) holdRelease(); }, ()=>{ if(autoLeader()) ccQueueResort(); }, ()=>{ if(autoLeader()) ccLostRepair(); }, ()=>ccPurgeStaleCheck(), ()=>ccQueueFarPurge(), ()=>schedReqCheck(), ()=>tlsLogoutWatch(), ()=>{ if(autoLeader()) ccQueueAdvance(); }, ()=>ccForceOutCheck(), ()=>ccLastOutCheck(), ()=>ccLastOutBackstop(), ()=>spdAutoPrune(), ()=>whyCheck(), ()=>chgCheck(), ()=>naikStallCheck(), ()=>ccWatchSync(), ()=>ccCallCheck(), ()=>ccEvCheck(), ()=>koSeatCheck(), ()=>ritNSync(), ()=>lpRepairTick()];   // popup driver terakhir: membaca hasil pelepasan Parkir Luar / antrean di putaran yang sama
+const _tick3=[()=>checkDraftAlerts(), ()=>checkKoordAlerts(), ()=>spdCheckIncoming(), ()=>{ if(autoLeader()) holdRelease(); }, ()=>{ if(autoLeader()) ccQueueResort(); }, ()=>{ if(autoLeader()) ccLostRepair(); }, ()=>{ if(autoLeader()) ccDeloutSweep(); }, ()=>ccPurgeStaleCheck(), ()=>ccQueueFarPurge(), ()=>schedReqCheck(), ()=>tlsLogoutWatch(), ()=>{ if(autoLeader()) ccQueueAdvance(); }, ()=>ccForceOutCheck(), ()=>ccLastOutCheck(), ()=>ccLastOutBackstop(), ()=>spdAutoPrune(), ()=>whyCheck(), ()=>chgCheck(), ()=>naikStallCheck(), ()=>ccWatchSync(), ()=>ccCallCheck(), ()=>ccEvCheck(), ()=>koSeatCheck(), ()=>ritNSync(), ()=>lpRepairTick()];   // popup driver terakhir: membaca hasil pelepasan Parkir Luar / antrean di putaran yang sama
 setInterval(()=>{ if(_koBlk || _dvBlk){ try{ koSeatCheck(); }catch(e){} try{ devSeatCheck(); }catch(e){} return; }
   if(FBS.enabled && !fbFresh()){ try{ devSeatCheck(); }catch(e){} return; }   /* 25 Nov: data HP belum pasti terbaru (baru dibuka / baru kembali dari latar / sinyal putus): otomasi & popup ditunda, tidak bekerja dari data lama */
   _tick3.forEach(f=>{ try{ f(); }catch(e){} }); try{ devSeatCheck(); }catch(e){} }, 3000);   /* Koordinator dijeda: tidak ada pengecekan lain */
