@@ -80,6 +80,17 @@ body{
 h1,h2,h3,.disp{font-family:'Barlow Condensed','Roboto Condensed',sans-serif; letter-spacing:0.02em;}
 button{font-family:inherit; cursor:pointer; border:none;}
 input,select{font-family:inherit;}
+/* 15 Des 2026 (Khairul: "rapi kaya aplikasi profesional"): semua kolom isian seragam — abu-abu lembut, sudut bulat, garis fokus.
+   :where() = prioritas paling rendah, jadi gaya khusus yang sudah ada (login, scan, TV, inline style) tetap menang. */
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=image]), select, textarea){
+  padding:9px 11px; background:var(--panel3,#F1F3F7); border:1.5px solid var(--border); border-radius:9px; color:var(--text);
+  font-size:14px; font-family:inherit; line-height:1.35; box-sizing:border-box; max-width:100%; transition:border-color .15s, box-shadow .15s;}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]), select, textarea):focus{outline:none; border-color:#6366F1; box-shadow:0 0 0 3px rgba(99,102,241,.16);}
+:where(textarea){resize:vertical; min-height:42px;}
+:where(input[type=checkbox], input[type=radio]){accent-color:#4F46E5;}
+:where(input[type=file]){font-size:13px; color:var(--text-dim); max-width:100%;}
+input[type=file]::file-selector-button{margin-right:10px; padding:8px 14px; border:1.5px solid var(--border); border-radius:9px; background:var(--panel); color:var(--gold); font-weight:700; font-family:inherit; font-size:13px; cursor:pointer;}
+input[type=file]::file-selector-button:hover{border-color:#6366F1; background:#EEF2FF;}
 
 /* ===== Layout shell ===== */
 #app{max-width:520px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); position:relative;}
@@ -369,6 +380,50 @@ body.disp-tv .sus-tag{background:rgba(226,75,75,.16);border-color:#F87171;color:
 .srctag{display:inline-block;padding:0 6px;border-radius:5px;background:#E8EEF8;color:#2F4E8F;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;}
 .srctag.ds{background:#EFE9FB;color:#5B3FA8;}
 .armtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#5B3FA8;color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;white-space:nowrap;}
+.jump-hl{animation:jumpHl 1.8s ease-out 1;}
+body:not(.disp-tv) #dispClock{display:none;}   /* jam sudah ada di header; di luar mode TV jam ini berdiri sendiri di kartu Stall CC */
+@media(min-width:1100px){ body .ui-hero-m{padding:11px 18px 11px; margin-bottom:12px;} body .ui-hero-m h2{font-size:21px;} body .ui-hero-m .rci-emo{font-size:26px;} body .ui-hero-m .rci-row{margin-top:3px;} }
+.admnav{grid-column:1/-1; margin-bottom:14px;}
+.admgrp{display:flex; gap:4px; flex-wrap:wrap; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:5px; box-shadow:0 1px 4px rgba(20,30,50,.05);}
+.admgrp button{all:unset; box-sizing:border-box; flex:1 1 auto; text-align:center; padding:10px 14px; border-radius:10px; font-size:14px; font-weight:700; color:var(--text-dim); cursor:pointer; white-space:nowrap;}
+.admgrp button:hover{background:var(--panel2);} .admgrp button.on{background:linear-gradient(135deg,#312E81,#4F46E5); color:#fff; box-shadow:0 4px 12px rgba(79,70,229,.3);}
+.admgrp .admcnt{display:inline-block; min-width:18px; padding:1px 6px; border-radius:999px; background:#F59E0B; color:#111; font-size:11px; font-weight:800; margin-left:4px;}
+.admsub{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;}
+.admsub .tabbtn{padding:8px 14px; font-size:13px;}
+.popmenu{position:fixed; z-index:400; min-width:200px; max-width:280px; background:var(--panel,#fff); border:1px solid var(--border); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.18); padding:6px; display:flex; flex-direction:column; animation:pmIn .12s ease-out;}
+.popmenu .pm-t{font-size:11px; font-weight:800; color:var(--text-dim); text-transform:uppercase; letter-spacing:.04em; padding:6px 10px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.popmenu button{all:unset; box-sizing:border-box; display:block; width:100%; padding:10px 12px; border-radius:8px; font-size:14px; font-weight:600; color:var(--text); cursor:pointer;}
+.popmenu button:hover,.popmenu button:focus-visible{background:var(--panel2,#F5F7FA);}
+.popmenu button.danger{color:#B42318;} .popmenu button.danger:hover{background:#FDECEC;}
+@keyframes pmIn{from{opacity:0; transform:translateY(-4px);}to{opacity:1; transform:none;}}
+.urow{border-top:1px solid var(--border); padding:10px 0; display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center;}
+.urow-main{flex:1 1 260px; min-width:0; display:flex; justify-content:space-between; gap:8px; align-items:flex-start;}
+.urow-act{display:flex; gap:6px; flex:0 0 auto;}
+.urow-act .btn{width:auto; padding:7px 12px; text-transform:none; letter-spacing:0; font-size:13px;}
+.urow-act .urow-more,.dact .dact-more{min-width:38px; font-size:18px; line-height:1; padding:4px 10px;}
+.dact{display:flex; gap:6px; justify-content:flex-end;}
+.dact .btn{width:auto; padding:6px 10px; text-transform:none; letter-spacing:0; font-size:12.5px;}
+/* 15 Des 2026 (Khairul: tampilan PC "banyak ruang kosong"): kartu 2 kolom disusun bertumpuk per kolom (tanpa bolong) */
+.mz{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; grid-column:1/-1; min-width:0;}
+.mz-col{display:flex; flex-direction:column; gap:16px; min-width:0;}
+.mz-col>*{margin-bottom:0 !important; min-width:0;}
+.mz-one{grid-column:1/-1 !important;}
+.ymap>.y-r{margin-top:16px;}
+.ymap>.y-r>.card:last-child{margin-bottom:0;}
+.kgrp{margin-top:6px;}
+.kgrp>.card{box-shadow:none !important; border:1px solid var(--border); border-radius:12px; padding:10px 12px !important; margin:8px 0 0 !important; background:var(--panel2,#F7F8FB);}
+@media(min-width:1100px){ .kgrp.kstall{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px;} }
+@media(min-width:1100px){ body .view{max-width:1760px;} .dccp-up2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;} .dccp-up2>div{margin-bottom:0 !important;} }
+details.fold>summary{list-style:none; cursor:pointer; display:flex; align-items:center; flex-wrap:wrap; gap:2px 10px; -webkit-tap-highlight-color:transparent; user-select:none;}
+details.fold>summary::-webkit-details-marker{display:none;}
+details.fold>summary>h3{flex:1 1 0; min-width:0; margin:0 !important;}
+details.fold>summary>.fold-chev{flex:none; width:30px; height:30px; border-radius:50%; background:rgba(99,102,241,.10); display:inline-flex; align-items:center; justify-content:center;}
+details.fold>summary>.fold-chev::before{content:""; width:8px; height:8px; border-right:2.5px solid #6366F1; border-bottom:2.5px solid #6366F1; transform:translateY(-2px) rotate(45deg); transition:transform .18s;}
+details.fold:not([open])>summary>.fold-chev::before{transform:translateX(-2px) rotate(-45deg);}
+details.fold>summary>.fold-sub{flex:0 0 100%; font-size:12.5px; font-weight:600; color:var(--text-dim); line-height:1.45; margin-top:2px;}
+details.fold[open]>summary>.fold-sub{display:none;}
+details.fold>.fold-body{margin-top:10px;}
+@keyframes jumpHl{0%{box-shadow:0 0 0 0 rgba(230,0,18,.55);}35%{box-shadow:0 0 0 10px rgba(230,0,18,.18);}100%{box-shadow:0 0 0 16px rgba(230,0,18,0);}}
 .modal-bg{position:fixed; inset:0; background:rgba(0,0,0,0.65); display:flex; align-items:flex-end; justify-content:center; z-index:200;}
 .modal{background:var(--panel); border-radius:18px 18px 0 0; padding:20px; width:100%; max-width:520px; max-height:85vh; overflow-y:auto; border-top:2px solid var(--gold-dim);}
 .modal h3{color:var(--gold); margin-bottom:14px;}
@@ -1984,7 +2039,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="14 Des 2026 23.05";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="15 Des 2026 09.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2110,7 +2165,7 @@ function viewerBlockedToast(){
   if(Date.now()-_uiAt>1500 || Date.now()-_vbT<2500) return; _vbT=Date.now();
   try{ const t=document.createElement("div"); t.textContent="👁 Akun Pengamat: hanya bisa melihat, data tidak diubah."; t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0F2A4A;color:#fff;padding:10px 16px;border-radius:12px;font:700 13px Inter,Arial,sans-serif;z-index:100001;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:88vw;text-align:center;"; document.body.appendChild(t); setTimeout(()=>{ try{ t.remove(); }catch(e){} },2600); }catch(e){}
 }
-function viewerBadge(){ try{ let b=document.getElementById("viewerBadge"); if(isViewer()){ if(!b){ b=document.createElement("div"); b.id="viewerBadge"; b.textContent=(currentUser&&currentUser.role==="rci")?"📡 RCI NVDC · hanya lihat":"👁 PENGAMAT · hanya lihat"; b.style.cssText="position:fixed;top:6px;right:6px;background:#0F2A4A;color:#fff;font:800 11px Inter,Arial,sans-serif;padding:4px 9px;border-radius:8px;z-index:9000;opacity:.9;pointer-events:none;"; document.body.appendChild(b); } } else if(b) b.remove(); }catch(e){} }
+function viewerBadge(){ try{ let b=document.getElementById("viewerBadge"); if(isViewer()){ if(!b){ b=document.createElement("div"); b.id="viewerBadge"; b.textContent=(currentUser&&currentUser.role==="rci")?"📡 RCI NVDC · hanya lihat":"👁 PENGAMAT · hanya lihat"; b.style.cssText="position:fixed;bottom:10px;left:10px;background:#0F2A4A;color:#fff;font:800 11px Inter,Arial,sans-serif;padding:4px 9px;border-radius:8px;z-index:9000;opacity:.9;pointer-events:none;"; document.body.appendChild(b); } } else if(b) b.remove(); }catch(e){} }
 function viewerGuardInstall(){
   try{
     if(window._vgDone || !window.firebase || !firebase.database || !firebase.database.Reference) return;
@@ -2951,6 +3006,23 @@ function onlineRows(){
   const ord={admin:0, delivery:1, koordinator:2, leader:3, dispatcher:4, pdi:5, viewer:6, display:7, cc:8};
   return L.sort((a,b)=>((ord[a.r]??9)-(ord[b.r]??9)) || String(a.n).localeCompare(String(b.n)) || ((+a.since||0)-(+b.since||0)));
 }
+/* ===== KARTU LIPAT (15 Des 2026, Khairul: "hal yg panjang2 gitu di buat bisa minimize biar rapi") =====
+   Kartu panjang bisa dilipat dengan mengetuk judulnya. Saat terlipat, di bawah judul tampil ringkasan singkat.
+   Status buka/tutup diingat per HP, dan tidak ikut tertutup / terbuka sendiri saat data baru masuk. */
+const FOLD_KEY="radar_fold", _foldMem={};
+function foldOpen(k, def){
+  if(k in _foldMem) return _foldMem[k];
+  try{ const o=JSON.parse(localStorage.getItem(FOLD_KEY)||"{}"); if(k in o) return (_foldMem[k]=!!o[k]); }catch(e){}
+  return !!def;
+}
+function foldSet(k, v){ _foldMem[k]=!!v; try{ const o=JSON.parse(localStorage.getItem(FOLD_KEY)||"{}"); o[k]=v?1:0; localStorage.setItem(FOLD_KEY, JSON.stringify(o)); }catch(e){} }
+/* html = kartu biasa <div class="card" ...><h3>Judul</h3>isi</div>  →  kartu lipat dengan judul yang sama */
+function foldCard(k, html, def, sub){
+  const m=String(html||"").match(/^\s*<div class="card"([^>]*)>\s*<h3([^>]*)>([\s\S]*?)<\/h3>([\s\S]*)<\/div>\s*$/);
+  if(!m) return html||"";
+  const h3a=m[2].replace(/margin:[^;"]*;?/g,"");
+  return `<details class="card fold"${m[1]} data-fold="${k}" ${foldOpen(k,def)?"open":""}><summary onclick="foldSet('${k}',!this.parentElement.open)"><h3${h3a}>${m[3]}</h3><span class="fold-chev" aria-hidden="true"></span>${sub?`<span class="fold-sub">${sub}</span>`:""}</summary><div class="fold-body">${m[4]}</div></details>`;
+}
 function onlineCardRefresh(){ try{ const el=document.getElementById("onlineCard"); if(el) el.outerHTML=onlineCardHtml(); }catch(e){} }
 function onlineCardHtml(){
   if(!currentUser || currentUser.role!=="admin") return "";
@@ -2967,11 +3039,11 @@ function onlineCardHtml(){
             <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${escH(x.u)} · HP #${escH(x.cd||"-")} · ${escH(x.p||"")}${(/^APK/.test(x.p||"") && x.p!=="APK "+APK_LATEST)?` <b style="color:#C2410C;">(perlu update APK)</b>`:""}${x.m?" "+escH(x.m):""}${x.av?` · Android ${escH(x.av)}${parseFloat(x.av)<8?` <b style="color:#B91C1C;">(APK baru butuh Android 8+)</b>`:""}`:""}${x.tts?(x.tts==="ok"?" · 🗣 suara baca ✓":` · <b style="color:#B91C1C;">🔇 suara baca belum bisa (${x.tts==="apk"?"APK lama":x.tts==="engine"?"mesin suara HP mati":"browser"})</b>`):""} · login ${hm(x.since)}${x.b?" · build "+escH(String(x.b).replace(/^\d+ \w+ \d+ /,"")):""}</div></div>
           ${self?"":`<div style="display:flex;gap:6px;flex:none;"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="onlineKick('${escH(x.ak)}','${escH(x.dk)}')">⏏ Keluarkan</button><button type="button" class="btn btn-outline btn-sm" style="width:auto;color:#B91C1C;border-color:#F3B4B4;" onclick="userOffToggle(${JSON.stringify(x.u).replace(/"/g,"&quot;")})">⛔</button></div>`}
         </div>`; }).join("");
-  return `<div class="card" id="onlineCard"><h3>🟢 User Aktif Sekarang <span style="font-size:13px;font-weight:600;color:var(--text-dim);">${rows.length} HP · ${accN} akun</span></h3>
+  return foldCard("online", `<div class="card" id="onlineCard"><h3>🟢 User Aktif Sekarang <span style="font-size:13px;font-weight:600;color:var(--text-dim);">${rows.length} HP · ${accN} akun</span></h3>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">HP yang sedang membuka RADAR (versi 19 Nov ke atas), langsung hilang dari daftar saat HP putus atau logout. <b>⏏ Keluarkan</b> = hanya HP itu yang logout (bisa login lagi). <b>⛔</b> = nonaktifkan akun: semua HP akun itu keluar dan tidak bisa login sampai diaktifkan lagi.</div>
     ${body}
     ${off.length?`<div style="margin-top:12px;padding-top:10px;border-top:2px solid var(--border);"><div style="font-weight:800;font-size:13px;margin-bottom:4px;">⛔ Akun nonaktif (${off.length})</div>${off.map(u=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;"><div style="min-width:0;"><b>${escH(u.name||u.username)}</b> <span style="font-size:11px;color:var(--text-dim);">${escH(u.username)} · ${escH(roleLbl(u.role))}${+u.off>1?" · sejak "+new Date(+u.off).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):""}</span></div><button type="button" class="btn btn-outline btn-sm" style="width:auto;color:#17803d;" onclick="userOffToggle(${JSON.stringify(u.username).replace(/"/g,"&quot;")})">✅ Aktifkan</button></div>`).join("")}</div>`:""}
-  </div>`;
+  </div>`, false, (off.length?`⛔ ${off.length} akun nonaktif · `:"")+"ketuk untuk lihat HP yang sedang membuka RADAR");
 }
 function onlineKick(ak, dk){
   if(!currentUser || currentUser.role!=="admin") return;
@@ -3274,12 +3346,60 @@ function renderFail(e){
     w.textContent="⚠ Sebagian tampilan gagal dimuat (data tetap aman). Kode: "+String((e&&(e.message||e))||e).slice(0,120);
   }catch(_){}
 }
+/* ===== SUSUNAN PC TANPA RUANG KOSONG (15 Des 2026) =====
+   Halaman data (Dashboard, Admin, Koordinator, DCCP, Delivery, dll.) sebelumnya memakai grid 2 kolom per BARIS:
+   tinggi baris ikut kartu terpanjang → bolong besar di sebelah kartu pendek. Sekarang kartu ditumpuk per KOLOM
+   (kartu berikutnya masuk kolom yang lebih pendek). Kolom tiap kartu diingat, jadi kartu tidak loncat-loncat saat data berubah.
+   Kartu lebar (tabel, banner, menu) tetap selebar layar. Kartu yang sendirian dibuat selebar layar.
+   Display: kartu tambahan (Change Shift, Izin, CC Online, ...) pindah ke bawah Peta Stall supaya kolom kanan tidak kosong.
+   Hanya layar ≥ 700 px (Display ≥ 1100 px); HP tidak berubah. */
+const PC_MZ=["v-dashboard","v-ccplan","v-admin","v-koordinator","v-orderstall","v-drvview","v-batam","v-prio","v-dccp","v-datadefect","v-confirmdefect","v-delivery"];
+let _mzMem={}, _mzTab="";
+function mzKey(el){
+  const a=el.id||el.getAttribute("data-fold")||""; if(a) return "#"+a;
+  const h=el.querySelector("h3, summary"); return (h?h.textContent:el.textContent||"").replace(/[\d.,:%()·\-–]+/g," ").replace(/\s+/g," ").trim().slice(0,48);
+}
+function pcLayout(vp){
+  try{
+    if(!vp) return;
+    if(innerWidth>=1100 && !document.body.classList.contains("disp-tv")){
+      const ym=vp.querySelector(".yardwrap .ymap"); if(ym) vp.querySelectorAll(".yardwrap .yleft .y-r").forEach(x=>ym.appendChild(x));
+    }
+    if(innerWidth<700 || !PC_MZ.some(c=>vp.classList.contains(c)) || getComputedStyle(vp).display!=="grid") return;
+    /* kolom tiap kartu diingat selama halaman ini dibuka (tidak loncat walau kartu dibuka / data berubah); ganti menu = disusun ulang */
+    { const t=activeTab+"|"+(activeTab==="admin"&&typeof adminTab!=="undefined"?adminTab:""); if(t!==_mzTab){ _mzMem={}; _mzTab=t; } }
+    if(vp.classList.contains("v-delivery")){
+      const dl=vp.querySelector(":scope>.dl-left"), dr=vp.querySelector(":scope>.dl-right");
+      if(dl && dr){ const top=[]; for(const el of vp.children){ if(el===dl) break; const cs=getComputedStyle(el); if(el.classList.contains("card") && cs.display!=="none" && cs.gridColumnEnd!=="-1" && cs.gridColumnStart==="auto") top.push(el); }
+        if(top.length){ const hs=top.map(el=>el.offsetHeight+14); let hL=0,hR=0; const toL=[], toR=[];
+          top.forEach((el,i)=>{ const k="delivery|"+mzKey(el), sh=hL<=hR?"L":"R"; const sd=_mzMem[k]||sh; (sd==="L"?toL:toR).push(el); if(sd==="L") hL+=hs[i]; else hR+=hs[i]; _mzMem[k]=sd; });
+          const put=(col,arr)=>{ const f=col.firstChild; arr.forEach(el=>{ el.style.marginBottom="16px"; col.insertBefore(el,f); }); };
+          put(dl,toL); put(dr,toR); }
+      }
+    }
+    const kids=[...vp.children], segs=[]; let cur=[];
+    const fixed=el=>{ const cs=getComputedStyle(el); return !el.classList.contains("card") || cs.display==="none" || cs.gridColumnEnd==="-1" || cs.gridColumnStart!=="auto"; };
+    kids.forEach(el=>{ if(fixed(el)){ if(cur.length) segs.push(cur); cur=[]; } else cur.push(el); }); if(cur.length) segs.push(cur);
+    const tab=activeTab+"|"+(typeof adminTab!=="undefined"&&activeTab==="admin"?adminTab:"");
+    segs.forEach(seg=>{
+      if(seg.length===1){ seg[0].classList.add("mz-one"); return; }
+      const w=document.createElement("div"); w.className="mz"; const L=document.createElement("div"), R=document.createElement("div"); L.className=R.className="mz-col";
+      w.appendChild(L); w.appendChild(R); vp.insertBefore(w, seg[0]); seg.forEach(el=>L.appendChild(el));
+      const hs=seg.map(el=>el.offsetHeight+16); let hL=0, hR=0;
+      seg.forEach((el,i)=>{ const h=hs[i], k=tab+"|"+mzKey(el), sh=hL<=hR?"L":"R", sd=_mzMem[k]||sh;
+        (sd==="L"?L:R).appendChild(el); if(sd==="L") hL+=h; else hR+=h; _mzMem[k]=sd; });
+      if(!R.children.length){ seg.forEach(el=>vp.insertBefore(el,w)); w.remove(); }
+    });
+  }catch(e){}
+}
+let _pcLayW=innerWidth; window.addEventListener("resize", ()=>{ const w=innerWidth, b=x=>x>=1100?2:x>=700?1:0; if(b(w)!==b(_pcLayW)){ _pcLayW=w; try{ _lastVPHtml=""; render(); }catch(e){} } else _pcLayW=w; });
 function setVP(vp, html){
   try{ if(isDispTv() && activeTab==="display"){ const _d=DB.get(); html=dispHudHtml(_d)+dispTvLayout(html, _d); } else if(activeTab==="dashboard" && ldrTvActive()) html=dispHudHtml(DB.get())+html; else html=uiHeroHtml(activeTab)+html; }catch(e){}   /* banner warna per menu / HUD display (20 Nov) · 3 kolom + Progress CC + Delay MDP (21 Nov) */
   // Auto-refresh: kalau hasil HTML sama persis, jangan sentuh layar sama sekali
   if(_autoRender && html === _lastVPHtml && _lastVPTab === activeTab){ _vpChanged = false; return; }
   _vpChanged = true; _lastVPHtml = html; _lastVPTab = activeTab;
   vp.innerHTML = html;
+  pcLayout(vp);
   dispFit();
 }
 /* 9 Des 2026: Display di layar lebar (≥1100px) otomatis DIKECILKAN secukupnya supaya kolom tengah (Peta Stall · Progress CC ·
@@ -4932,7 +5052,10 @@ function earlyCardHtml(data){
     <h3>🔓 Izin Masuk Sebelum Jadwal</h3>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Biasanya CC yang absen sebelum jam DCCP-nya menunggu di Parkir Luar. Kalau jalan lancar / CC sedikit, Delivery dan Admin bisa mengizinkan CC masuk lebih awal. Berlaku sampai pergantian hari produksi (07:00).</div>
     ${all?`<div class="msg ok" style="margin-bottom:8px;">✔ Semua CC boleh masuk tanpa menunggu jadwal. Diizinkan ${xlEsc(all.by||"-")} jam ${holdHm(all.ts)}.</div>`:""}
-    <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:8px;">ℹ Izin ini hanya melewati <b>jam jadwal</b> (tidak menunggu di Parkir Luar). <b>Absen tetap</b> otomatis saat CC masuk radius yard; CC yang baru Delout tetap dikunci sampai terlihat keluar radius / tiba di NVDC — kalau sudah siap muat, pakai ✍ Absenkan di kartu "CC Online, Belum Absen".</div>
+    <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:8px;">ℹ Izin ini hanya melewati <b>jam jadwal</b> (tidak menunggu di Parkir Luar). <b>Absen tetap</b> otomatis saat CC masuk radius yard; CC yang baru Delout tetap dikunci sampai terlihat keluar radius / tiba di NVDC — kalau sudah siap muat, tekan ✍ Absenkan di daftar kuning (muncul di sini kalau ada CC di radius yang belum absen).</div>
+    ${(()=>{ if(!all) return ""; const N=ccNearUnabsen(data); if(!N.length) return "";
+      return `<div style="border:1.5px solid #F5D08A;background:#FFF7E6;border-radius:10px;padding:8px 10px;margin-bottom:8px;"><div style="font-weight:800;font-size:13px;color:#92400E;">⚠ Sudah di radius, belum absen (${N.length})</div>
+        ${N.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #F5D08A;padding:7px 0;margin-top:5px;"><div style="min-width:0;font-size:12px;line-height:1.45;"><b style="font-size:14px;">${escH(platFmt(x.plat))}</b> <span style="color:var(--text-dim);">${escH(x.lp)} · ${x.km.toFixed(1).replace(".",",")} km</span><br><span style="color:#B45309;">${escH(x.why)}</span></div><button type="button" class="btn btn-outline btn-sm" style="width:auto;flex:none;" onclick="absenkanCC('${xlEsc(platFmt(x.plat))}','${xlEsc(x.lp)}')">✍ Absenkan</button></div>`).join("")}</div>`; })()}
     <button class="btn ${all?"btn-danger":"btn-primary"}" style="width:100%;" onclick="earlyAllToggle()">${all?"⏹ Cabut izin semua CC":"🔓 Izinkan SEMUA CC masuk sebelum jadwal"}</button>
     ${all?"":`<div style="margin-top:12px;font-weight:700;font-size:13px;">Atau pilih CC tertentu saja:</div>
     <input type="search" placeholder="Cari plat / LP / nama driver" value="${xlEsc(window.earlyQ||"")}" oninput="earlyQ=this.value;earlyN=12;var e=document.getElementById('earlyList');if(e)e.innerHTML=earlyRowsHtml();" style="width:100%;margin:6px 0;padding:8px;border:1px solid var(--border);border-radius:8px;box-sizing:border-box;">
@@ -5723,6 +5846,19 @@ function ccSemuaAbsenHtml(data){
   }catch(e){ return ""; }
 }
 /* CC yang online di peta (posisi segar) tetapi BELUM absen: belum masuk stall, waiting list, maupun Parkir Luar. Supaya jelas kenapa waiting list sedikit. */
+/* 15 Des: CC online yang SUDAH di dalam radius tapi belum tercatat (stall / antrean / Parkir Luar), dengan alasannya.
+   Dipakai kartu Izin Masuk (menu Delivery & Display) supaya ✍ Absenkan tetap terjangkau saat "Izinkan SEMUA" aktif. */
+function ccNearUnabsen(data){
+  try{
+    const y=data.yardLocation||{}, rad=y.radiusKm!=null?+y.radiusKm:null, now=Date.now(); if(y.lat==null || rad==null) return [];
+    const have=new Set([...Object.values(data.cc||{}).filter(Boolean).map(c=>normPlat(c.plat)), ...(data.queue||[]).map(q=>normPlat(q.plat)), ...(data.hold||[]).map(q=>normPlat(q.plat))]);
+    const seen=new Set();
+    return Object.values(TRACK||{}).filter(r=>r && typeof r.lat==="number" && r.plat && now-trkFreshTs(r)<5*60000 && !have.has(normPlat(r.plat)) && ccPlatRegistered(r.plat))
+      .map(r=>({plat:r.plat, lp:r.lp||"", km:haversineKm(r.lat,r.lng,y.lat,y.lng), u:r.u, lat:r.lat, lng:r.lng, acc:r.acc, prov:r.prov}))
+      .filter(x=>x.km<=rad+0.3 && !seen.has(normPlat(x.plat)) && seen.add(normPlat(x.plat))).sort((a,b)=>a.km-b.km)
+      .map(x=>Object.assign(x,{why:mapAbsenWhy(data,x,x.km)}));
+  }catch(e){ return []; }
+}
 function ccOnlineBelumAbsenHtml(data){
   try{
     const y=data.yardLocation||{}, rad=y.radiusKm!=null?+y.radiusKm:null, now=Date.now();
@@ -6036,8 +6172,8 @@ function renderDelivery(){
       <button class="linechip" style="padding:7px 14px;" onclick="dlJump('dlSecBuat')">🧾 Buat ILS</button>
       <button class="linechip" style="padding:7px 14px;" onclick="dlJump('dlSecAktif')">🚚 ILS Aktif <span class="badge gold">${loadingBatches.length}</span></button>
       <button class="linechip" style="padding:7px 14px;" onclick="dlJump('dlSecSj')">📄 Surat Jalan</button></div>`;
-  const _hn=(data.hold||[]).length, _ea=!!(data.earlyAll&&data.earlyAll.ts>=prodDayStart(Date.now()));
-  const earlyBox=`<details class="card" style="margin:0 0 10px;" ${(_earlyOpen!==null?_earlyOpen:(_hn&&!_ea))?"open":""} ontoggle="if(event.isTrusted)_earlyOpen=this.open"><summary style="cursor:pointer;font-weight:800;">🔓 Izin masuk sebelum jadwal${_ea?` <span class="badge" style="background:#1E9E5A;color:#fff;">SEMUA DIIZINKAN</span>`:""}${_hn?` <span class="badge gold">Parkir Luar ${_hn}</span>`:""}</summary><div style="margin-top:8px;">${earlyCardHtml(data)}${holdCardHtml(data,false)}</div></details>`;
+  const _hn=(data.hold||[]).length, _ea=!!(data.earlyAll&&data.earlyAll.ts>=prodDayStart(Date.now())), _nu=_ea?ccNearUnabsen(data).length:0;
+  const earlyBox=`<details class="card" style="margin:0 0 10px;" ${(_earlyOpen!==null?_earlyOpen:(_hn&&!_ea))?"open":""} ontoggle="if(event.isTrusted)_earlyOpen=this.open"><summary style="cursor:pointer;font-weight:800;">🔓 Izin masuk sebelum jadwal${_ea?` <span class="badge" style="background:#1E9E5A;color:#fff;">SEMUA DIIZINKAN</span>`:""}${_hn?` <span class="badge gold">Parkir Luar ${_hn}</span>`:""}${_nu?` <span class="badge" style="background:#F59E0B;color:#111;">⚠ ${_nu} di radius belum absen</span>`:""}</summary><div style="margin-top:8px;">${earlyCardHtml(data)}${holdCardHtml(data,false)}</div></details>`;
   return `
     ${jump}
     ${ilsSeatBanner(data)}
@@ -6411,7 +6547,7 @@ function ccDevCardHtml(){
     .sort((a,b)=>(!!b.dup-!!a.dup)||(!!a.r-!!b.r)||String(a.u.name||a.u.username).localeCompare(String(b.u.name||b.u.username)));
   const nDup=drivers.filter(u=>{ const r=B[ccDevUid(u.username)]; return r && byDev[r.k] && byDev[r.k].length>1; }).length;
   const dt=t=>t?new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):"-";
-  return `<div class="card" id="ccDevCard"><h3>🔒 HP Driver CC ${R.length?`<span style="background:#f59e0b;color:#111;border-radius:999px;padding:1px 8px;font-size:12px;">${R.length} minta pindah</span>`:""}</h3>
+  return foldCard("ccdev", `<div class="card" id="ccDevCard"><h3>🔒 HP Driver CC ${R.length?`<span style="background:#f59e0b;color:#111;border-radius:999px;padding:1px 8px;font-size:12px;">${R.length} minta pindah</span>`:""}</h3>
     <div style="font-size:12px;color:var(--text-dim);line-height:1.5;margin-bottom:8px;">Akun Driver CC hanya bisa dibuka di <b>1 HP terdaftar</b> (HP pertama yang login). Login dari HP lain — termasuk HP KR — ditolak, jadi driver tidak bisa diabsenkan orang lain. Pindah HP hanya lewat ACC Admin di sini.</div>
     <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;margin-bottom:8px;"><input type="checkbox" ${on?"checked":""} onchange="ccDevToggle(this.checked)" style="width:auto;"> Kunci akun Driver CC ke 1 HP</label>
     ${R.length?`<div style="border:1.5px solid #F5D08A;background:#FFF7E6;border-radius:10px;padding:8px 10px;margin-bottom:10px;"><b style="font-size:13px;">📱 Permintaan pindah HP</b>
@@ -6424,7 +6560,7 @@ function ccDevCardHtml(){
         ${x.r?`🔒 ${xlEsc(x.r.m||"HP")} · kode ${xlEsc(x.r.cd||"-")} · sejak ${dt(x.r.ts)}${x.r.by?" · ACC "+xlEsc(x.r.by):""}`:`<span style="color:var(--text-dim);">belum terdaftar — HP pertama yang login akan terdaftar</span>`}
         ${x.dup?`<div style="color:#B91C1C;font-weight:700;">⚠ HP yang sama dipakai: ${x.dup.map(xlEsc).join(", ")}</div>`:""}</div>
       ${x.r?`<button type="button" class="btn btn-sm btn-outline" style="width:auto;flex:none;" onclick="ccDevLepas('${xlEsc(x.k)}')">Lepas</button>`:""}</div>`).join(""):`<div class="emptystate">Belum ada akun Driver CC.</div>`}</div>
-  </div>`;
+  </div>`, false, R.length?`<b style="color:#B45309;">${R.length} driver minta pindah HP — buka untuk ACC</b>`:"Daftar HP yang terkunci per akun driver");
 }
 let _ccDevReqSeen=null;
 function ccDevReqToast(){
@@ -7483,16 +7619,16 @@ function renderKoordinator(){
     <div class="card">
       <h3>🧭 Kelola Stall Car Carrier</h3>
       <p style="font-size:12px; color:var(--text-dim);">Kosongkan stall setelah truk CC benar-benar keluar area. Antrian berikutnya otomatis masuk.</p>
+      <div class="kgrp kstall">${cards}</div>
     </div>
-    ${cards}
     ${csCardHtml(data)}
     ${earlyCardHtml(data)}
     ${holdCardHtml(data,false)}
     <div class="card">
       <h3>⏳ Waiting List</h3>
       ${data.queue.length===0? `<div class="emptystate">Tidak ada antrian.</div>` : ''}
+      <div class="kgrp">${ccQueueAutoBar(data)}${queueCards}${ccHoldRowsHtml(data)}</div>
     </div>
-    ${ccQueueAutoBar(data)}${queueCards}${ccHoldRowsHtml(data)}
   `;
 }
 /* ======================================================================
@@ -11009,7 +11145,22 @@ function dccpDelayBadge(sched, arr){
   return `<span style="color:#D64545;font-weight:700;">+${diff} mnt</span>`;
 }
 let dccpEditIdx = null;   // index jadwal yang sedang diedit; -1 = form tambah spot order
-function dccpOpenEdit(i){ dccpEditIdx=i; render(); }
+function dccpOpenEdit(i){ dccpEditIdx=i; render(); uiJump("dccpForm"); }
+/* 15 Des 2026 (Khairul: "pop up pengisian saat di klik langsung menuju ke situ, g harus scroll dulu", contoh Spot Order):
+   form isian yang muncul di halaman (bukan pop-up bawah) langsung digulir ke layar dan berkedip sebentar supaya kelihatan.
+   Header yang menempel di atas (layar lebar) ikut dihitung supaya judul form tidak ketutup. */
+function uiJump(id, focusId){
+  let n=0;
+  const go=()=>{
+    const el=document.getElementById(id); if(!el){ if(++n<12) setTimeout(go,60); return; }
+    let off=12; try{ const tb=document.querySelector(".topbar"); if(tb){ const cs=getComputedStyle(tb); if(cs.position==="sticky"||cs.position==="fixed") off+=tb.getBoundingClientRect().height; } }catch(e){}
+    el.style.scrollMarginTop=off+"px";
+    try{ el.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){ el.scrollIntoView(true); }
+    el.classList.remove("jump-hl"); void el.offsetWidth; el.classList.add("jump-hl");
+    if(focusId){ const f=document.getElementById(focusId); if(f && !f.readOnly) setTimeout(()=>{ try{ f.focus({preventScroll:true}); }catch(e){} }, 500); }
+  };
+  setTimeout(go, 30);
+}
 function dccpCancelEdit(){ dccpEditIdx=null; render(); }
 /* Tambah satu ritase untuk CC yang sudah terjadwal (mis. saat ramai). Jam ritase tambahan mengikuti skema DCCP: jam ritase terakhir CC itu + jarak antar batch (dibaca dari DCCP, umumnya 52 menit). Jumlah Trip +1, unit +6. */
 function dccpAddRit(ri){
@@ -11400,6 +11551,15 @@ function dccpClearAll(){
   DB.set(d=>{ const a=(d.dccpMeta&&d.dccpMeta.shift)||""; if(a&&d.dccpStore) delete d.dccpStore[a]; d.dccpSchedule=[]; d.dccpMeta={fileName:"",uploadedAt:null,uploadedBy:""}; d.hold=[]; d.swapLog=[]; });
   dccpEditIdx=null; render();
 }
+function dccpEditMore(btn, ri){
+  if(isViewer()) return;
+  const r=(DB.get().dccpSchedule||[])[ri]; if(!r) return;
+  popMenu(btn, [
+    canTukarJam() && {t:"🔄 Tukar jam", f:()=>tukarOpen(ri)},
+    canKeluarkanCC() && {t:"🔓 Izin masuk awal", f:()=>earlyOne(r.police, true)},
+    {t:"🗑 Hapus dari jadwal", danger:true, f:()=>dccpDelete(ri)}
+  ], escH(platFmt(r.police)));
+}
 function dccpDelete(i){
   if(!confirm("Hapus CC ini dari jadwal?")) return;
   DB.set(d=>{ d.dccpSchedule.splice(i,1); });
@@ -11410,7 +11570,7 @@ function dccpEditForm(data){
   const r = idx===-1 ? {lp:"",police:"",model:"Semi Trailer",driver:"",schedTime:"",dest:"",note:""} : data.dccpSchedule[idx];
   if(!r){ dccpEditIdx=null; return ""; }
   const lpOpts = (data.lpList||[]).map(l=>`<option value="${l}" ${l===r.lp?'selected':''}>${l}</option>`).join("");
-  return `<div class="card" style="border:2px solid var(--accent, #E60012);">
+  return `<div class="card" id="dccpForm" style="border:2px solid var(--accent, #E60012);">
     <h3>${idx===-1?"➕ Tambah CC (Spot Order)":"✏️ Edit CC Terjadwal"}</h3>
     ${idx!==-1 && r.origPolice?`<div style="font-size:12px;color:var(--text-dim);">Semula: ${r.origPolice}</div>`:""}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px;">
@@ -11501,8 +11661,8 @@ function renderDccpUpload(){
       ${dccpSortedIdx(rows).map(([r,ri])=>{
         const a = withActual ? findActualArrival(r.police,data) : null;
         if(withActual && !lpMine(r.lp)) return "";
-        return `<tr${csRowPaused(data, r.police)?` style="background:#FAF7FF;"`:""}><td>${r.lp}</td><td><b>${platFmt(r.police)}</b>${csPausedBadge(data, r.police)}${(withActual&&currentUser&&currentUser.role==="koordinator")?`<div><button class="btn btn-sm" style="margin-top:4px;" onclick="dccpOpenEdit(${ri})">✏️ Edit</button></div>`:""}${(withActual&&currentUser&&["koordinator","delivery","admin"].includes(currentUser.role))?`<div><button class="btn btn-sm" style="margin-top:4px;background:#fff4d6;color:#8a5a00;border:1px solid #e7c76a;" onclick="dccpAddRit(${ri})">➕ +1 Rit</button>${(r.addRit>0)?` <button class="btn btn-sm" style="margin-top:4px;background:#fdecec;color:#b02a2a;border:1px solid #e9a3a3;" onclick="dccpSubRit(${ri})">➖ Hapus rit tambahan</button>`:""}</div>`:""}${r.extra?` <span style="background:#E60012;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">SPOT</span>`:""}${r.pengganti?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">PENGGANTI</span>`:""}${r.gantiDari?`<div style="font-size:10px;color:var(--text-dim);">mengganti ${r.gantiDari}</div>`:""}${(r.gantiLog||[]).map(g=>`<div style="font-size:10px;color:#C9661A;">rit ${g.trips.join(", ")} diganti → ${g.to}</div>`).join("")}${(r.origPolice&&!r.tukar)?`<div style="font-size:10px;color:var(--text-dim);">ganti dari ${r.origPolice}</div>`:""}${r.tukar?`<div style="font-size:10px;color:#2F6FB5;">⇄ tukar dgn ${r.tukar}</div>`:""}${dccpNoteTxt(r)?`<div style="font-size:10px;color:var(--text-dim);">${dccpNoteTxt(r)}</div>`:""}</td><td>${r.model}${r.src==="DSCP"?` <span class="srctag ds">DSCP</span>`:""}</td><td>${r.driver}</td><td>${withActual ? ccTripChipsHtml(r,data) : (r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-"))}${(!withActual && r.planTrip && r.trips && r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${r.dest||"-"}</td>
-        ${withActual?`<td>${a?new Date(a.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+(a.stall?` (Stall ${ccLbl(a.stall)})`:" (antri)")+" "+dccpDelayBadge(r.trips&&r.trips.length?r.trips:r.schedTime,a):"<span style='color:var(--text-dim)'>belum</span>"}</td><td style="white-space:nowrap;"><button class="btn btn-sm" onclick="dccpOpenEdit(${ri})">✏️</button> <button class="btn btn-sm" onclick="dccpGantiOpen(${ri})">🔁 Ganti</button> ${canTukarJam()?`<button class="btn btn-sm" onclick="tukarOpen(${ri})">🔄 Tukar Jam</button>`:""} ${canKeluarkanCC()?`<button class="btn btn-sm" onclick="earlyOne('${xlEsc(r.police)}',true)">🔓 Izin masuk awal</button>`:""} <button class="btn-danger btn btn-sm" onclick="dccpDelete(${ri})">🗑</button></td>`:""}</tr>`;
+        return `<tr${csRowPaused(data, r.police)?` style="background:#FAF7FF;"`:""}><td>${r.lp}</td><td><b>${platFmt(r.police)}</b>${csPausedBadge(data, r.police)}${(withActual&&currentUser&&currentUser.role==="koordinator")?`<div><button class="btn btn-sm" style="margin-top:4px;" onclick="dccpOpenEdit(${ri})">✏️ Edit</button></div>`:""}${(withActual&&currentUser&&["koordinator","delivery","admin"].includes(currentUser.role))?`<div><button class="btn btn-sm" style="margin-top:4px;background:#fff4d6;color:#8a5a00;border:1px solid #e7c76a;" onclick="dccpAddRit(${ri})">➕ +1 Rit</button>${(r.addRit>0)?` <button class="btn btn-sm" style="margin-top:4px;background:#fdecec;color:#b02a2a;border:1px solid #e9a3a3;" onclick="dccpSubRit(${ri})">➖ Hapus rit tambahan</button>`:""}</div>`:""}${r.extra?` <span style="background:#E60012;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">SPOT</span>`:""}${r.pengganti?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">PENGGANTI</span>`:""}${r.gantiDari?`<div style="font-size:10px;color:var(--text-dim);">mengganti ${r.gantiDari}</div>`:""}${(r.gantiLog||[]).map(g=>`<div style="font-size:10px;color:#C9661A;">rit ${g.trips.join(", ")} diganti → ${g.to}</div>`).join("")}${(r.origPolice&&!r.tukar)?`<div style="font-size:10px;color:var(--text-dim);">ganti dari ${r.origPolice}</div>`:""}${r.tukar?`<div style="font-size:10px;color:#2F6FB5;">⇄ tukar dgn ${r.tukar}</div>`:""}${dccpNoteTxt(r)?`<div style="font-size:10px;color:var(--text-dim);">${dccpNoteTxt(r)}</div>`:""}</td><td>${r.model||"-"}${r.src==="DSCP"?` <span class="srctag ds">DSCP</span>`:""}</td><td>${r.driver}</td><td>${withActual ? ccTripChipsHtml(r,data) : (r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-"))}${(!withActual && r.planTrip && r.trips && r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${r.dest||"-"}</td>
+        ${withActual?`<td>${a?new Date(a.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+(a.stall?` (Stall ${ccLbl(a.stall)})`:" (antri)")+" "+dccpDelayBadge(r.trips&&r.trips.length?r.trips:r.schedTime,a):"<span style='color:var(--text-dim)'>belum</span>"}</td><td style="white-space:nowrap;"><div class="dact"><button type="button" class="btn btn-sm" onclick="dccpOpenEdit(${ri})">✏️ Edit</button><button type="button" class="btn btn-sm" onclick="dccpGantiOpen(${ri})">🔁 Ganti</button><button type="button" class="btn btn-sm dact-more" data-popbtn="1" title="Tukar jam / izin masuk awal / hapus" onclick="dccpEditMore(this,${ri})">⋯</button></div></td>`:""}</tr>`;
       }).join("")}
     </table></div>`;
   return `
@@ -11512,7 +11672,7 @@ function renderDccpUpload(){
     <div class="card">
       <h3>📋 Upload Jadwal DCCP / DSCP</h3>
       <p style="font-size:13px;color:var(--text-dim);margin:6px 0 12px;">Upload <b>Day</b> dan <b>Night</b> terpisah, jadi tidak saling menimpa. <b>DCCP</b> (Car Carrier) dan <b>DSCP</b> (Single / Double Carrier) di shift yang sama <b>digabung</b>: upload DSCP tidak menghapus DCCP, dan sebaliknya. Hanya bagian <b>B. EAST KARAWANG PLANT OPERATION</b> yang dibaca. Jadwal shift berikutnya otomatis aktif saat shift mulai (Day 07:00 · Night 20:00).</p>
-      ${["day","night"].map(sh=>dccpUpCard(sh,data,pv,meta)).join("")}
+      <div class="dccp-up2">${["day","night"].map(sh=>dccpUpCard(sh,data,pv,meta)).join("")}</div>
       ${dccpSwLogHtml(meta)}
     </div>
     <div class="card">
@@ -14216,6 +14376,9 @@ function rciCss(){
   .rci-sh .rci-shh b{font-family:'Barlow Condensed','Roboto Condensed',sans-serif;font-size:24px;letter-spacing:.02em;}
   .rci-sh .rci-shb{padding:12px 14px;}
   .rci-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;}
+  /* 15 Des: kartu Day/Night sempit (Display PC 1366 px) → angka Plan/Aktual/Selisih pindah ke bawah lingkaran, tidak bertumpuk */
+  .rci-sh{container-type:inline-size;}
+  @container (max-width:300px){ .rci-shb>div:first-child{flex-direction:column;align-items:center !important;} .rci-shb .rci-kv{width:100%;} .rci-kv .rci-l{font-size:10px;letter-spacing:0;} }
   .rci-kv div{background:var(--panel2);border-radius:12px;padding:8px 4px;}
   .rci-kv .rci-l{display:block;font-size:11px;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
   .rci-kv strong{font-family:'Barlow Condensed','Roboto Condensed',sans-serif;font-size:28px;line-height:1.1;}
@@ -15279,7 +15442,7 @@ function dispTvLayout(html, d){
     const w=t.content.querySelector(".yardwrap"); if(!w) return html;
     const q=s=>w.querySelector(s), alert=w.querySelector(":scope > .alertcard"), foot=w.querySelector(":scope > .footnote");
     const sum=q(".y-sum"), cc=q(".y-cc"), off=q(".y-off"), queue=q(".y-queue"), sched=q(".y-sched"), stall=q(".stallblock"), yl=q(".yleft");
-    const dpp=q(".y-dpp"), others=yl?[...yl.children].filter(e=>![sum,cc,off,queue,dpp].includes(e)):[];
+    const dpp=q(".y-dpp"), others=yl?[...yl.children].filter(e=>![sum,cc,off,queue,dpp].includes(e)).flatMap(e=>e.classList&&e.classList.contains("y-r")?[...e.children]:[e]):[];   /* 15 Des: bungkus .y-r (susunan PC) dibuka lagi untuk mode TV */
     const mk=c=>{ const e=document.createElement("div"); e.className="dc "+c; return e; };
     const L=mk("dc-l"), M=mk("dc-m"), R=mk("dc-r"), tmp=document.createElement("template");
     tmp.innerHTML=ccProgressHtml(d, true)+dispMdlHtml(d)+dispFlowHtml(d);
@@ -17020,6 +17183,39 @@ setInterval(()=>{ try{
 ====================================================================== */
 let adminTab = "users";
 let usrQ="", usrRole="", usrN=20;
+/* ===== MENU "⋯" (15 Des 2026): aksi yang jarang dipakai / berbahaya dikumpulkan di menu kecil, supaya baris tidak penuh tombol ===== */
+function popClose(){ const m=document.getElementById("popMenu"); if(m) m.remove(); document.removeEventListener("pointerdown", popOutside, true); }
+function popOutside(e){ const m=document.getElementById("popMenu"); if(m && !m.contains(e.target) && !(e.target.closest && e.target.closest("[data-popbtn]"))) popClose(); }
+function popMenu(btn, items, title){
+  const open=document.getElementById("popMenu"); if(open && open._src===btn){ popClose(); return; }
+  popClose(); items=(items||[]).filter(Boolean); if(!items.length) return;
+  const m=document.createElement("div"); m.id="popMenu"; m.className="popmenu"; m._src=btn;
+  m.innerHTML=(title?`<div class="pm-t">${title}</div>`:"")+items.map((it,i)=>`<button type="button" class="${it.danger?"danger":""}" data-i="${i}">${it.t}</button>`).join("");
+  document.body.appendChild(m);
+  m.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{ const it=items[+b.dataset.i]; popClose(); try{ it.f(); }catch(e){ console.error(e); } });
+  const r=btn.getBoundingClientRect(), mw=m.offsetWidth, mh=m.offsetHeight;
+  let x=r.right-mw, y=r.bottom+6; if(x<8) x=8; if(x+mw>innerWidth-8) x=innerWidth-8-mw; if(y+mh>innerHeight-8) y=Math.max(8, r.top-6-mh);
+  m.style.left=x+"px"; m.style.top=y+"px";
+  setTimeout(()=>document.addEventListener("pointerdown", popOutside, true), 0);
+}
+window.addEventListener("scroll", ()=>{ if(document.getElementById("popMenu")) popClose(); }, {passive:true});
+function usrMore(btn, i){
+  if(isViewer()) return;
+  const u=(DB.get().users||[])[i]; if(!u) return; const un=u.username, me=currentUser&&currentUser.username===un;
+  popMenu(btn, [
+    !me && {t:"🚪 Keluarkan dari HP", f:()=>forceOutUser(un, u.name||un)},
+    !me && currentUser && currentUser.role==="admin" && {t:u.off?"✅ Aktifkan akun":"⛔ Nonaktifkan akun", f:()=>userOffToggle(un)},
+    {t:"🗑 Hapus akun", danger:true, f:()=>usrDelete(un)}
+  ], escH(u.name||un));
+}
+/* hapus akun: dicari ulang dari username (daftar bisa berubah selama menu terbuka) + konfirmasi */
+function usrDelete(un){
+  const d=DB.get(), i=(d.users||[]).findIndex(x=>x && x.username===un); if(i<0) return;
+  if(currentUser && currentUser.username===un){ alert("Akun yang sedang dipakai tidak bisa dihapus."); return; }
+  if(!confirm("Hapus akun "+((d.users[i].name||un))+" ("+un+")?\n\nAkun tidak bisa dipakai login lagi.")) return;
+  DB.set(x=>{ const j=(x.users||[]).findIndex(y=>y && y.username===un); if(j>=0) x.users.splice(j,1); });
+  try{ usrRender(); }catch(e){}
+}
 function usrRender(){
   const el=document.getElementById("usrList"); if(!el) return;
   const users=DB.get().users||[];
@@ -17033,43 +17229,34 @@ function usrRender(){
   const c=document.getElementById("usrCnt"); if(c) c.textContent="("+hit.length+" dari "+users.length+")";
   const show=hit.slice(0,usrN);
   const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
-  el.innerHTML=(show.map(([u,i])=>`<div style="border-top:1px solid var(--line,#e5e7eb);padding:10px 0;">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+  el.innerHTML=(show.map(([u,i])=>`<div class="urow">
+    <div class="urow-main">
       <div style="min-width:0;"><b>${esc(u.name)}</b>${u.off?` <span class="badge" style="background:#FDE2E2;color:#B91C1C;">⛔ NONAKTIF</span>`:""}<div style="font-size:12px;color:var(--text-dim);word-break:break-all;">${esc(u.username)}</div></div>
       <div style="text-align:right;"><span class="badge gold">${esc(u.role)}</span>${u.lp?` <span class="badge">LP ${esc(u.lp)}</span>`:''}${u.area?` <span class="badge">${esc(u.area)}</span>`:''}${u.vendor?` <span class="badge">${esc(u.vendor)}</span>`:''}${u.drvCode?` <span class="badge">${esc(u.drvCode)}</span>`:''}${String(u.username).toLowerCase()==="user"?` <span class="badge" style="background:#1a7f3c;color:#fff;">BEBAS PLAT</span>`:''}</div>
     </div>
-    <div style="display:flex;gap:6px;margin-top:8px;">
-      <button class="btn-outline btn btn-sm" onclick="pwResetOpen(${i})">🔑 Reset</button>
-      <button class="btn-outline btn btn-sm" onclick="editUser(${i})">Edit</button>
-      ${currentUser&&u.username!==currentUser.username?`<button class="btn-outline btn btn-sm" onclick="forceOutUser(${JSON.stringify(u.username).replace(/"/g,"&quot;")},${JSON.stringify(u.name||u.username).replace(/"/g,"&quot;")})">🚪 Keluarkan</button>`:""}
-      ${currentUser&&currentUser.role==="admin"&&u.username!==currentUser.username?`<button class="btn-outline btn btn-sm" onclick="userOffToggle(${JSON.stringify(u.username).replace(/"/g,"&quot;")})">${u.off?"✅ Aktifkan":"⛔ Nonaktifkan"}</button>`:""}
-      <button class="btn-danger btn btn-sm" onclick="deleteUser(${i})">Hapus</button>
+    <div class="urow-act">
+      <button type="button" class="btn-outline btn btn-sm" onclick="pwResetOpen(${i})">🔑 Reset</button>
+      <button type="button" class="btn-outline btn btn-sm" onclick="editUser(${i})">✏️ Edit</button>
+      <button type="button" class="btn-outline btn btn-sm urow-more" data-popbtn="1" title="Keluarkan / nonaktifkan / hapus" onclick="usrMore(this,${i})">⋯</button>
     </div></div>`).join(""))
     + (hit.length===0?`<div style="padding:14px 0;color:var(--text-dim);font-size:13px;">Tidak ada user yang cocok.</div>`:"")
     + (hit.length>usrN?`<button class="btn btn-outline" style="width:100%;margin-top:8px;" onclick="usrN+=30;usrRender()">Tampilkan lagi (${hit.length-usrN} sisa)</button>`:"");
 }
 function renderAdmin(){
   const data = DB.get();
-  const tabsHtml = `
-    <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
-      <button class="tabbtn ${adminTab==='users'?'active':''}" onclick="adminTab='users';render()">👤 User${ccDevReqList(data).length?` <span style="background:#0E7C66;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;">📱${ccDevReqList(data).length}</span>`:""}${regPending(data).length?` <span style="background:#f59e0b;color:#111;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px;">${regPending(data).length}</span>`:""}</button>
-      <button class="tabbtn ${adminTab==='models'?'active':''}" onclick="adminTab='models';render()">🚗 Model Unit</button>
-      <button class="tabbtn ${adminTab==='ccstall'?'active':''}" onclick="adminTab='ccstall';render()">🚦 Stall CC</button>
-      <button class="tabbtn ${adminTab==='defectcfg'?'active':''}" onclick="adminTab='defectcfg';render()">🔧 Defect</button>
-      <button class="tabbtn ${adminTab==='titik'||adminTab==='rute'?'active':''}" onclick="adminTab='titik';render()">📍 Titik Lokasi</button>
-      <button class="tabbtn ${adminTab==='plan'?'active':''}" onclick="adminTab='plan';render()">🏭 Plan</button>
-      <button class="tabbtn ${adminTab==='batam'?'active':''}" onclick="adminTab='batam';render()">🟠 Batam</button>
-      <button class="tabbtn ${adminTab==='prio'?'active':''}" onclick="adminTab='prio';render()">⭐ Prioritas</button>
-      <button class="tabbtn ${adminTab==='areastall'?'active':''}" onclick="adminTab='areastall';render()">📍 Area Stall Unit</button>
-      <button class="tabbtn ${adminTab==='speed'?'active':''}" onclick="adminTab='speed';render()">🏎 Kecepatan</button>
-      <button class="tabbtn ${adminTab==='sig'?'active':''}" onclick="adminTab='sig';render()">✍ TTD</button>
-      <button class="tabbtn ${adminTab==='tls'?'active':''}" onclick="adminTab='tls';render()">🔗 TLS</button>
-      <button class="tabbtn ${adminTab==='xl'?'active':''}" onclick="adminTab='xl';render()">📗 Excel</button>
-      <button class="tabbtn ${adminTab==='gs'?'active':''}" onclick="adminTab='gs';render()">📊 Google Sheets</button>
-      <button class="tabbtn ${adminTab==='dccp'?'active':''}" onclick="adminTab='dccp';render()">📋 DCCP</button>
-      <button class="tabbtn ${adminTab==='pdi'?'active':''}" onclick="${PDI_OFF?"pdiSoon()":"adminTab='pdi';render()"}">🔍 PDI${PDI_OFF?" 🚧":""}</button>
-      <button class="tabbtn ${adminTab==='data'?'active':''}" onclick="adminTab='data';render()">🗄 Data</button>
-    </div>`;
+  /* 15 Des 2026 (Khairul: rapi kaya aplikasi profesional): 17 menu Admin dikelompokkan jadi 4 grup. Baris atas = grup, baris bawah = menu di grup itu. */
+  const _uB=`${ccDevReqList(data).length?` <span style="background:#0E7C66;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;">📱${ccDevReqList(data).length}</span>`:""}${regPending(data).length?` <span style="background:#f59e0b;color:#111;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px;">${regPending(data).length}</span>`:""}`;
+  const AT={users:"👤 User"+_uB, models:"🚗 Model Unit", ccstall:"🚦 Stall CC", defectcfg:"🔧 Defect", titik:"📍 Titik Lokasi", plan:"🏭 Plan", batam:"🟠 Batam", prio:"⭐ Prioritas",
+    areastall:"📍 Area Stall Unit", speed:"🏎 Kecepatan", sig:"✍ TTD", tls:"🔗 TLS", xl:"📗 Excel", gs:"📊 Google Sheets", dccp:"📋 DCCP", pdi:"🔍 PDI"+(PDI_OFF?" 🚧":""), data:"🗄 Data"};
+  const AG=[{k:"akun", t:"👤 Akun", tabs:["users"]}, {k:"master", t:"🗂 Data Master", tabs:["plan","dccp","models","defectcfg","batam","prio","pdi"]},
+    {k:"lokasi", t:"📍 Lokasi & Stall", tabs:["ccstall","areastall","titik","speed"]}, {k:"sistem", t:"🔗 Integrasi & Sistem", tabs:["tls","xl","gs","sig","data"]}];
+  const _cur=adminTab==="rute"?"titik":adminTab, _g=AG.find(g=>g.tabs.includes(_cur))||AG[0]; window._admLast=window._admLast||{}; window._admLast[_g.k]=_cur;
+  const _go=t=>t==="pdi"&&PDI_OFF?"pdiSoon()":`adminTab='${t}';render()`;
+  const _nPend=ccDevReqList(data).length+regPending(data).length;
+  const tabsHtml = `<div class="admnav">
+    <div class="admgrp">${AG.map(g=>`<button type="button" class="${g===_g?"on":""}" onclick="${_go(window._admLast[g.k]||g.tabs[0])}">${g.t}${g.k==="akun"&&_nPend?` <span class="admcnt">${_nPend}</span>`:""}</button>`).join("")}</div>
+    ${_g.tabs.length>1?`<div class="admsub">${_g.tabs.map(t=>`<button type="button" class="tabbtn ${_cur===t?"active":""}" onclick="${_go(t)}">${AT[t]}</button>`).join("")}</div>`:""}
+  </div>`;
 
   if(adminTab==="sig") return tabsHtml + renderAdminSig();
   if(adminTab==="pdi" && !PDI_OFF) return tabsHtml + renderAdminPdi();
@@ -17077,24 +17264,27 @@ function renderAdmin(){
   if(adminTab==="xl") return tabsHtml + renderAdminXl();
   if(adminTab==="gs") return tabsHtml + renderAdminGs();
   if(adminTab==="users"){
+    /* 15 Des 2026 (Khairul): pendaftaran akun (Driver CC dll.) yang menunggu ACC paling atas; kartu panjang dilipat supaya rapi */
+    const _nowRot=Date.now(), _dgRot=shiftDayGroupOfWeek(_nowRot), _nVid=(()=>{ try{ return funVideoList().length; }catch(e){ return 0; } })();
+    const _aH=ccAutoOutHours(), _aM=ccLastOutMin();
     return `${tabsHtml}
-      ${shiftRotCardHtml()}
-      ${onlineCardHtml()}
       ${renderRegCard()}
+      ${foldCard("shiftrot", shiftRotCardHtml(), false, `Sekarang ${shiftChip(shiftGroupAt(_nowRot))} (${shiftIsDay(_nowRot)?"Day":"Night"}) · minggu ini siang ${shiftChip(_dgRot)}, malam ${shiftChip(shiftOther(_dgRot))}`)}
+      ${onlineCardHtml()}
       ${ccDevCardHtml()}
-      ${devLimitCardHtml()}
-      ${funVideoAdminHtml()}
-      <div class="card"><h3>⏱ Keluar otomatis Driver CC</h3><div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Driver CC yang lupa keluar dari aplikasi otomatis di-logout setelah sekian jam sejak login, sehingga posisinya berhenti dibagikan. Isi 0 untuk mematikan.</div>
+      ${foldCard("devlimit", devLimitCardHtml(), false, "Berapa HP yang boleh membuka satu akun bersamaan, per role")}
+      ${foldCard("funvideo", funVideoAdminHtml(), false, _nVid+" video untuk layar Menunggu Jadwal driver")}
+      ${foldCard("autoout", `<div class="card"><h3>⏱ Keluar otomatis Driver CC</h3><div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Driver CC yang lupa keluar dari aplikasi otomatis di-logout setelah sekian jam sejak login, sehingga posisinya berhenti dibagikan. Isi 0 untuk mematikan.</div>
         <div style="display:flex;gap:8px;align-items:center;"><input id="ccAutoOutH" type="number" min="0" max="48" value="${ccAutoOutHours()}" style="width:90px;"><span style="font-size:13px;">jam</span><button class="btn btn-primary btn-sm" style="width:auto;" onclick="ccAutoOutSave()">💾 Simpan</button></div>
         <div style="font-size:12px;color:var(--text-dim);margin:12px 0 8px;border-top:1px solid var(--border);padding-top:10px;">Sesudah <b>ritase terakhir</b> di DCCP selesai dan CC sudah <b>Delout</b>, HP driver otomatis keluar setelah sekian menit — peta & GPS berhenti. Change Shift tidak kena. Isi 0 untuk mematikan.</div>
-        <div style="display:flex;gap:8px;align-items:center;"><input id="ccLastOutM" type="number" min="0" max="240" value="${ccLastOutMin()}" style="width:90px;"><span style="font-size:13px;">menit</span><button class="btn btn-primary btn-sm" style="width:auto;" onclick="ccLastOutSave()">💾 Simpan</button></div></div>
-      <div class="card"><h3>Daftar User <span style="font-size:12px;color:var(--text-dim);font-weight:500;" id="usrCnt"></span></h3>
+        <div style="display:flex;gap:8px;align-items:center;"><input id="ccLastOutM" type="number" min="0" max="240" value="${ccLastOutMin()}" style="width:90px;"><span style="font-size:13px;">menit</span><button class="btn btn-primary btn-sm" style="width:auto;" onclick="ccLastOutSave()">💾 Simpan</button></div></div>`, false, (_aH?`Logout otomatis ${_aH} jam sesudah login`:"Logout otomatis sesudah login: mati")+" · "+(_aM?`${_aM} menit sesudah rit terakhir Delout`:"sesudah rit terakhir: mati"))}
+      ${foldCard("usrlist", `<div class="card"><h3>Daftar User <span style="font-size:12px;color:var(--text-dim);font-weight:500;" id="usrCnt"></span></h3>
         <input id="usrQBox" type="search" placeholder="🔍 Cari username, nama, LP, kode driver…" value="${String(usrQ||"").replace(/"/g,"&quot;")}" oninput="usrQ=this.value;usrN=20;usrRender()" style="width:100%;margin-bottom:8px;">
         <select id="usrRoleBox" onchange="usrRole=this.value;usrN=20;usrRender()" style="width:100%;margin-bottom:10px;"><option value="">Semua role</option>${ROLES.map(r=>`<option value="${r.key}" ${usrRole===r.key?"selected":""}>${r.label}</option>`).join("")}</select>
         <div id="usrList"></div>
-      </div>
-      <details class="card" style="cursor:pointer;"><summary style="font-weight:700;font-size:15px;">➕ Tambah User</summary>
-        <div style="margin-top:10px;cursor:default;">
+      </div>`, true, ((data.users||[]).length)+" akun · cari, edit, reset password, hapus")}
+      <details class="card fold"><summary><h3>➕ Tambah User</h3><span class="fold-chev" aria-hidden="true"></span><span class="fold-sub">Buat satu akun baru</span></summary>
+        <div class="fold-body" style="cursor:default;">
         <div class="field"><label>Username</label><input id="newUname" type="text"></div>
         <div class="field"><label>Nama</label><input id="newName" type="text"></div>
         <div class="field"><label>Password</label><input id="newPass" type="text"></div>
@@ -17108,8 +17298,8 @@ function renderAdmin(){
         <button class="btn btn-primary" onclick="addUser()">Tambah User</button>
         </div>
       </details>
-      <details class="card" ${bulkResult?"open":""}><summary style="font-weight:700;font-size:15px;cursor:pointer;">👥 Buat Akun Massal</summary>
-        <div style="margin-top:10px;">
+      <details class="card fold" ${bulkResult?"open":""}><summary><h3>👥 Buat Akun Massal</h3><span class="fold-chev" aria-hidden="true"></span><span class="fold-sub">Buat banyak akun sekaligus (mis. dispatcher01 … dispatcher10)</span></summary>
+        <div class="fold-body">
         <p style="font-size:11px;color:var(--text-dim);margin-bottom:10px;">Buat banyak akun sekaligus. Contoh: Role Dispatcher, jumlah 10, awalan <b>dispatcher</b> → dispatcher01 … dispatcher10. Username yang sudah ada dilewati.</p>
         <div class="field"><label>Role</label>
           <select id="bkRole" onchange="bulkRoleChange()">${ROLES.map(r=>`<option value="${r.key}">${r.label}</option>`).join("")}</select>
@@ -20825,11 +21015,11 @@ function renderDisplay(){
       </div>
 
       ${offUnitEntries(data).length?`<div class="y-off">${offListHtml(data,false)}</div>`:""}
-      ${csCardHtml(data)}
+      <div class="y-r">${csCardHtml(data)}
       ${earlyCardHtml(data)}
       ${holdCardHtml(data,false)}
       ${ccSusCardHtml(data)}
-      ${ccSemuaAbsenHtml(data)}
+      ${ccSemuaAbsenHtml(data)}</div>
       <div class="card y-queue">
         <h3>⏳ Antrian CC Menunggu (${data.queue.length})</h3>
         ${data.queue.length===0 ? `<div class="emptystate">${(data.hold||[]).length?"Tidak ada yang menunggu di waiting list.":"Tidak ada antrian."}</div>` :
@@ -20842,7 +21032,7 @@ function renderDisplay(){
         `).join("")}
         ${ccHoldRowsHtml(data)}
       </div>
-      ${ccOnlineBelumAbsenHtml(data)}
+      <div class="y-r">${ccOnlineBelumAbsenHtml(data)}</div>
       </div>
       <div class="ymap">
       <div class="stallblock">
