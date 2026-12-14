@@ -1984,7 +1984,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="11 Des 2026 16.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="14 Des 2026 23.05";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -4586,6 +4586,7 @@ function absenWait(d, plat){   /* null = boleh absen */
     if(lo1 && lo1>=lf-15000){   /* 3 Des: saat Delout, catatan "keluar stall" ditulis sepersekian detik SESUDAH jam Delout → dulu terbaca "dikeluarkan" (absen terbuka lagi ±60 menit walau truk tidak pernah keluar radius) */
       if(now-lo1>=4*3600000) return null;
       if(Math.max(((d.ccNvdc||{})[k])||0, ((d.ccAway||{})[k])||0)>=lo1) return null;   /* 26 Nov 13.50 (Khairul): minimal sudah KELUAR RADIUS sesudah Delout (atau terdeteksi di NVDC) */
+      if(ccSpotLift(d, k, lo1)) return null;   /* 14 Des: Spot Order yang dibuat Delivery sesudah Delout = perintah muat lagi */
       return {lo:lo1, delout:true, min:null};
     }
     if(!lf) return null;
@@ -4595,7 +4596,20 @@ function absenWait(d, plat){   /* null = boleh absen */
     return {lo:lf, delout:false, min:Math.max(1, Math.ceil((lim-age)/60000))};
   }catch(e){ return null; }
 }
-function absenWaitTxt(d, w){ return w.delout ? "baru Delout — absen lagi otomatis sesudah truk keluar radius lalu masuk lagi" : "baru dikeluarkan — absen lagi otomatis sesudah truk keluar radius lalu masuk lagi, atau ±"+w.min+" menit lagi"; }
+/* 14 Des 2026 (Khairul: B 9367 FEI "status kan spot order" tapi tetap "baru Delout", tidak bisa absen otomatis):
+   Spot Order yang DIBUAT SESUDAH Delout terakhir dan rit Spot Order-nya belum jalan = Delivery sengaja menyuruh CC ini muat lagi
+   (biasanya karena absennya terkunci lama, GPS tidak terbaca di jalan). Kunci absen sesudah Delout dibuka untuk CC ini.
+   Pengaman: kalau dari peta CC terbaca sedang menuju NVDC ("out"), kunci tetap. Sesudah rit Spot Order itu sendiri Delout, kunci berlaku lagi.
+   Spot Order lama (dibuat sebelum build ini, tanpa jam dibuat) dianggap dibuat sesudah Delout selama ritnya belum jalan. */
+function ccSpotLift(d, k, lo){
+  try{
+    const r=(d.dccpSchedule||[]).find(x=>x && x.extra && normPlat(x.police)===k); if(!r) return false;
+    if(r.addTs && +r.addTs<=lo) return false;
+    const n=Math.max(1, dccpTripList(r).length); if(dccpDoneCount(r, d)>=n) return false;
+    return ccDirNow(d, r.police)!=="out";
+  }catch(e){ return false; }
+}
+function absenWaitTxt(d, w){ return w.delout ? "baru Delout"+(w.lo?" jam "+holdHm(w.lo):"")+" — absen lagi otomatis sesudah truk terlihat keluar radius (>"+String(ccAwayKm(d)).replace(".",",")+" km) / tiba di NVDC, lalu masuk lagi" : "baru dikeluarkan — absen lagi otomatis sesudah truk keluar radius lalu masuk lagi, atau ±"+w.min+" menit lagi"; }
 /* Cek bersama semua jalur. null = boleh; {code, why, res} = tidak dicatat */
 function absenGate(d, plat, o){
   o=o||{}; const k=normPlat(plat);
@@ -4918,6 +4932,7 @@ function earlyCardHtml(data){
     <h3>🔓 Izin Masuk Sebelum Jadwal</h3>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Biasanya CC yang absen sebelum jam DCCP-nya menunggu di Parkir Luar. Kalau jalan lancar / CC sedikit, Delivery dan Admin bisa mengizinkan CC masuk lebih awal. Berlaku sampai pergantian hari produksi (07:00).</div>
     ${all?`<div class="msg ok" style="margin-bottom:8px;">✔ Semua CC boleh masuk tanpa menunggu jadwal. Diizinkan ${xlEsc(all.by||"-")} jam ${holdHm(all.ts)}.</div>`:""}
+    <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:8px;">ℹ Izin ini hanya melewati <b>jam jadwal</b> (tidak menunggu di Parkir Luar). <b>Absen tetap</b> otomatis saat CC masuk radius yard; CC yang baru Delout tetap dikunci sampai terlihat keluar radius / tiba di NVDC — kalau sudah siap muat, pakai ✍ Absenkan di kartu "CC Online, Belum Absen".</div>
     <button class="btn ${all?"btn-danger":"btn-primary"}" style="width:100%;" onclick="earlyAllToggle()">${all?"⏹ Cabut izin semua CC":"🔓 Izinkan SEMUA CC masuk sebelum jadwal"}</button>
     ${all?"":`<div style="margin-top:12px;font-weight:700;font-size:13px;">Atau pilih CC tertentu saja:</div>
     <input type="search" placeholder="Cari plat / LP / nama driver" value="${xlEsc(window.earlyQ||"")}" oninput="earlyQ=this.value;earlyN=12;var e=document.getElementById('earlyList');if(e)e.innerHTML=earlyRowsHtml();" style="width:100%;margin:6px 0;padding:8px;border:1px solid var(--border);border-radius:8px;box-sizing:border-box;">
@@ -5716,8 +5731,8 @@ function ccOnlineBelumAbsenHtml(data){
       .map(r=>({plat:r.plat, lp:r.lp||"", km:(y.lat!=null)?haversineKm(r.lat,r.lng,y.lat,y.lng):null, spd:r.spd||0, u:r.u, lat:r.lat, lng:r.lng, acc:r.acc, prov:r.prov})).sort((a,b)=>(a.km==null?99:a.km)-(b.km==null?99:b.km));
     if(!L.length) return "";
     return `<div class="card" style="border-left:5px solid #8a96a8;"><h3>📡 CC Online, Belum Absen (${L.length})</h3>
-      <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">Aplikasinya menyala dan terlihat di peta, tapi belum tercatat. Otomatis absen begitu masuk radius${rad!=null?" ("+rad+" km)":""}; yang sudah di dalam radius ditulis alasannya (oranye).</div>
-      ${L.map(x=>{ const inR=(x.km!=null&&rad!=null&&x.km<=rad+0.3); return `<div style="padding:7px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;"><div><b>${escH(x.plat)}</b> <span style="font-size:11px;color:var(--text-dim);">${escH(x.lp)}</span></div><div style="font-size:12px;text-align:right;${inR?"color:#C77700;font-weight:800;":""}">${x.km!=null?x.km.toFixed(1)+" km dari yard":"jarak ?"}${inR?"<br>di radius · "+escH(mapAbsenWhy(data,x,x.km)):""}</div></div>`; }).join("")}
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">Aplikasinya menyala dan terlihat di peta, tapi belum tercatat. Otomatis absen begitu masuk radius${rad!=null?" ("+rad+" km)":""}; yang sudah di dalam radius ditulis alasannya (oranye).${canKeluarkanCC()?" Kalau CC oranye memang sudah siap muat (mis. sudah balik dari NVDC tapi GPS-nya tidak terbaca di jalan), tekan ✍ Absenkan.":""}</div>
+      ${L.map(x=>{ const inR=(x.km!=null&&rad!=null&&x.km<=rad+0.3); return `<div style="padding:7px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;"><div><b>${escH(x.plat)}</b> <span style="font-size:11px;color:var(--text-dim);">${escH(x.lp)}</span></div><div style="font-size:12px;text-align:right;${inR?"color:#C77700;font-weight:800;":""}">${x.km!=null?x.km.toFixed(1)+" km dari yard":"jarak ?"}${inR?"<br>di radius · "+escH(mapAbsenWhy(data,x,x.km)):""}${inR&&canKeluarkanCC()?`<br><button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="absenkanCC('${xlEsc(platFmt(x.plat))}','${xlEsc(x.lp)}')">✍ Absenkan</button>`:""}</div></div>`; }).join("")}
     </div>`;
   }catch(e){ return ""; }
 }
@@ -11059,7 +11074,7 @@ function editExec(P){ const i=(DB.get().dccpSchedule||[]).findIndex(x=>normPlat(
 function editExecIdx(idx, rec){
   DB.set(d=>{
     if(idx===-1){
-      d.dccpSchedule.push({...rec, extra:true, schedTime: rec.schedTime || ""});
+      d.dccpSchedule.push({...rec, extra:true, schedTime: rec.schedTime || "", addTs: Date.now(), addBy: (currentUser&&currentUser.name)||""});   /* 14 Des: jam Spot Order dibuat (buka kunci absen sesudah Delout, lihat ccSpotLift) */
     }else{
       const old = d.dccpSchedule[idx]; if(!old) return;
       const orig = old.origPolice || (normPlat(old.police)!==normPlat(rec.police) ? old.police : "");
