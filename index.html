@@ -2042,7 +2042,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="16 Des 2026 08.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="16 Des 2026 22.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -24968,15 +24968,23 @@ function btmPlatHint(){
   const plat=platFmt(B.plat||""); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)){ el.innerHTML=""; return; }
   const r=btmDccpRow(DB.get(), plat);
   if(r){ el.innerHTML=`<div style="font-size:12px;color:#0E7A4F;margin-top:4px;">✓ Ada di jadwal DCCP · ${escH(r.lp||"-")}${r.driver?" · "+escH(r.driver):""}</div>`; return; }
+  { const st=btmStallCc(DB.get(), plat); if(st && st.c.lp && !B.lpSet) B.lp=String(st.c.lp); }
   if(!B.lp) B.lp="ACT";
-  const L=[...new Set(["ACT","ANG"].concat(typeof dccpLpList==="function"?dccpLpList():DCCP_LP_DEF))];
+  const L=[...new Set(["ACT","ANG"].concat(typeof dccpLpList==="function"?dccpLpList():DCCP_LP_DEF).concat(B.lp?[B.lp]:[]))];
   el.innerHTML=`<div style="background:#FFF7E6;border:1px solid #F5D08A;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12px;line-height:1.45;">⚠ <b>${escH(plat)} tidak ada di jadwal DCCP</b> (jalur khusus Batam). Tetap bisa disimpan &amp; masuk manifest.
-    <div style="display:flex;gap:8px;align-items:center;margin-top:6px;"><b>LP</b><select onchange="_btm.lp=this.value" style="flex:1;">${L.map(x=>`<option value="${escH(x)}" ${x===B.lp?"selected":""}>${escH(x)}${SEC_VENDOR_X[x]?" · "+escH(SEC_VENDOR_X[x]):""}</option>`).join("")}</select></div></div>`;
+    <div style="display:flex;gap:8px;align-items:center;margin-top:6px;"><b>LP</b><select onchange="_btm.lp=this.value;_btm.lpSet=1" style="flex:1;">${L.map(x=>`<option value="${escH(x)}" ${x===B.lp?"selected":""}>${escH(x)}${SEC_VENDOR_X[x]?" · "+escH(SEC_VENDOR_X[x]):""}</option>`).join("")}</select></div></div>`;
 }
+/* 16 Des 2026 (Khairul: "ada LP lain selain ACT yang loading bawa unit Batam"): CC yang sedang di Stall CC — LP mana pun — ikut
+   ditawarkan paling atas. CC lain tetap bisa diketik platnya; LP terbaca dari DCCP / Stall CC, atau dipilih dari semua LP. */
+function btmStallCc(d, plat){ const k=normPlat(plat); if(!k) return null; const n=Object.keys(d.cc||{}).find(m=>d.cc[m] && normPlat(d.cc[m].plat)===k); return n ? {n:+n, c:d.cc[n]} : null; }
 function btmCcList(d){
   const rows=(d.dccpSchedule||[]).filter(r=>r && r.police);
   let L=rows.filter(r=>/BTM|BATAM|PTB|PATIMBAN/i.test(String(r.dest||"")));
   const fb=!L.length; if(fb) L=rows.filter(r=>/^(ACT|ANG)/i.test(String(r.lp||"")));
+  const inSt=Object.keys(d.cc||{}).map(n=>d.cc[n]).filter(c=>c && c.plat).map(c=>{ const r=btmDccpRow(d, c.plat)||{};
+    let drv=""; try{ drv=(typeof ccDriverAny==="function" && ccDriverAny(c.plat))||""; }catch(e){}
+    return {police:c.plat, lp:c.lp||r.lp||"", driver:drv||r.driver||"", trips:r.trips||[], stall:true}; });
+  L=inSt.concat(L);
   const seen=new Set(); L=L.filter(r=>{ const k=normPlat(r.police); if(seen.has(k)) return false; seen.add(k); return true; });
   return {L, fb};
 }
@@ -25010,8 +25018,8 @@ function btmShow(){
     const C=btmCcList(d);
     body=`<div class="btm-step">Langkah 2 dari 2 · pilih CC Batam</div>
       <div class="mono" style="font-size:13px;margin-bottom:6px;">${escH(B.sk)} · ${B.fr.size} unit</div>${pdfBar}
-      ${C.fb?`<div class="msg info" style="margin-bottom:8px;">Tidak ada rit <b>T-BTM</b> di DCCP shift ini. Ditampilkan CC ACT &amp; ANG. CC Batam yang tidak terdaftar di DCCP: <b>ketik platnya</b> di bawah — tetap bisa disimpan.</div>`:`<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">CC dengan rit T-BTM di DCCP shift ini.</div>`}
-      ${C.L.map((r,i)=>`<button type="button" class="btm-cc ${B.pick===i?"on":""}" onclick="btmPick(${i})"><b>${escH(platFmt(r.police))}</b><small>${escH(r.lp||"-")} · ${escH(r.driver||"-")}${(r.trips||[]).length?" · rit "+escH((r.trips||[]).join(" · ")):""}</small></button>`).join("")||`<div class="emptystate">DCCP shift ini belum ada / tidak ada CC ACT / ANG. Ketik plat CC di bawah.</div>`}
+      ${C.fb?`<div class="msg info" style="margin-bottom:8px;">Tidak ada rit <b>T-BTM</b> di DCCP shift ini. Ditampilkan CC yang sedang di <b>Stall CC</b> (LP mana pun) + CC ACT &amp; ANG. CC lain, LP apa pun: <b>ketik platnya</b> di bawah — tetap bisa disimpan.</div>`:`<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">CC dengan rit T-BTM di DCCP shift ini.</div>`}
+      ${C.L.map((r,i)=>`<button type="button" class="btm-cc ${B.pick===i?"on":""}" onclick="btmPick(${i})"><b>${escH(platFmt(r.police))}</b><small>${escH(r.lp||"-")} · ${escH(r.driver||"-")}${r.stall?" · 🅿 di Stall CC":""}${(r.trips||[]).length?" · rit "+escH((r.trips||[]).join(" · ")):""}</small></button>`).join("")||`<div class="emptystate">DCCP shift ini belum ada / tidak ada CC ACT / ANG. Ketik plat CC di bawah.</div>`}
       <div class="field" style="margin-top:8px;"><label>Plat CC</label><input id="btmPlat" value="${escH(B.plat)}" placeholder="B 1234 XX" oninput="_btm.plat=this.value;btmPlatHint()"><div id="btmPlatHint"></div></div>
       <div class="field"><label>Driver (otomatis dari ${B.pdf?"surat jalan":"DCCP"}, ganti kalau ada pengganti)</label><input id="btmDrv" value="${escH(B.drv)}" oninput="_btm.drv=this.value"></div>
       <div class="sec-err" id="btmErr2"></div>
@@ -25040,14 +25048,19 @@ function btmNext(){
   if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))){ if(e){ e.textContent="No. SJKB "+B.sk+" sudah dipakai ILS lain di RADAR."; e.style.display="block"; } return; }
   secCamStop(); B.step=2; btmShow();
 }
-function btmPick(i){ const B=_btm; if(!B) return; const r=btmCcList(DB.get()).L[i]; if(!r) return; B.pick=i; B.plat=platFmt(r.police); B.drv=String(r.driver||"").trim(); btmShow(); }
+function btmPick(i){ const B=_btm; if(!B) return; const r=btmCcList(DB.get()).L[i]; if(!r) return; B.pick=i; B.plat=platFmt(r.police); B.drv=String(r.driver||"").trim(); if(r.lp) B.lp=String(r.lp); btmShow(); }
 async function btmSave(){
   const B=_btm; if(!B) return; const e=document.getElementById("btmErr2"); const err=t=>{ if(e){ e.textContent=t; e.style.display="block"; } };
   const plat=platFmt(B.plat); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)) return err("Pilih CC atau ketik plat yang benar.");
   const drv=String(B.drv||"").trim().toUpperCase(); if(drv.length<3) return err("Isi nama driver.");
-  const d0=DB.get(), row=btmDccpRow(d0, plat), lp=(row&&row.lp)||B.lp||"ACT", noD=!row;
+  const d0=DB.get(), row=btmDccpRow(d0, plat), st0=btmStallCc(d0, plat), lp=(row&&row.lp)||B.lp||(st0&&st0.c.lp)||"ACT", noD=!row;
+  const kp=normPlat(plat), inQ=(d0.queue||[]).some(q=>q && normPlat(q.plat)===kp) || (d0.hold||[]).some(q=>q && normPlat(q.plat)===kp);
+  const ld0=st0 ? (d0.ils||[]).find(b=>b && b.status==="open" && !b.outTs && b.ccNum==st0.n && normPlat(b.ccPlat)===kp) : null;
+  if(ld0 && ld0.loadTs){ alert(plat+" di Stall "+ccLbl(st0.n)+" sudah LOADING SELESAI untuk ILS reguler #"+ld0.id+".\n\nUnit Batam dan reguler tidak boleh dicampur. Delout / batalkan ILS reguler itu dulu."); return; }
+  const nx0=st0 ? ((d0.queue||[]).find(q=>q && normPlat(q.plat)!==kp)||null) : null;
+  const relTxt=st0 ? "\n• "+plat+" dilepas dari Stall "+ccLbl(st0.n)+" (seperti Delout)"+(ld0?", ILS reguler #"+ld0.id+" yang belum loading dibatalkan":"")+(nx0?"\n• CC berikutnya naik: "+nx0.plat:"") : inQ ? "\n• "+plat+" dihapus dari waiting list / Parkir Luar" : "";
   const frs=new Set([...B.fr]), S0=btmSel(d0,B).filter(([k,u])=>frs.has(String(u.frame).toUpperCase())), nReg=S0.filter(([k,u])=>!u.batam).length;
-  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+(noD?"\n⚠ CC ini tidak ada di jadwal DCCP (jalur khusus Batam)":"")+"\n• "+S0.length+" unit keluar dari stall"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan)":"")+"\n• Masuk manifest (BTM), siap dicek security"+(B.pdf?"\n• PDF surat jalan ikut disimpan":""))) return;
+  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+(noD?"\n⚠ CC ini tidak ada di jadwal DCCP (jalur khusus Batam)":"")+relTxt+"\n• "+S0.length+" unit keluar dari stall"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan)":"")+"\n• Masuk manifest (BTM), siap dicek security"+(B.pdf?"\n• PDF surat jalan ikut disimpan":""))) return;
   let made=0, nid=0;
   DB.set(d=>{
     if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))) return;
@@ -25062,6 +25075,16 @@ async function btmSave(){
     d.ils=d.ils||[]; d.ils.push(x);
     d.manifest=d.manifest||[]; if(!d.manifest.some(m=>m.id===id)) d.manifest.push(mfRecord(d,x));
     made=units.length; nid=id;
+    /* 16 Des: CC (LP mana pun) yang sudah absen di Stall CC / waiting list sebagai CC reguler → dilepas seperti Delout:
+       stall kosong, CC berikutnya naik, ILS reguler yang belum loading dibatalkan (unit kembali), absen otomatis terkunci seperti sesudah Delout */
+    Object.keys(d.cc||{}).forEach(n=>{ const c=d.cc[n]; if(!c || normPlat(c.plat)!==kp) return;
+      const oi=(d.ils||[]).findIndex(b=>b && b.status==="open" && !b.outTs && b.ccNum==n && normPlat(b.ccPlat)===kp);
+      let oid=null; if(oi>=0){ const y=d.ils[oi]; if(y.loadTs) return; oid=y.id; (y.units||[]).forEach(u=>{ const un=d.units[u.slot]; if(un && un.ilsId===y.id) delete un.ilsId; }); d.ils.splice(oi,1); d.manifest=(d.manifest||[]).filter(m=>m.id!==y.id); }
+      d.ccOutLog=d.ccOutLog||[]; d.ccOutLog.push({ts:now, plat:c.plat, lp:c.lp||"", ccNum:+n||0, why:"otomatis: muat Batam "+B.sk, by:(currentUser&&currentUser.name)||"", ilsId:oid, dl:true}); d.ccOutLog=capLog(d.ccOutLog,200);
+      ccMarkLeft(d,c); d.cc[n]=null; x.ccNum=+n||0;
+      if((d.queue||[]).length && ccStallOpen(d, +n)){ const nx=ccQueueTake(d); if(nx && normPlat(nx.plat)!==kp){ d.cc[n]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, +n); } }
+    });
+    ccDropPlat(d, plat);   /* sisa waiting list / Parkir Luar plat ini */
   });
   if(!made){ alert("Tidak tersimpan: No. SJKB sudah dipakai atau unitnya sudah tidak ada di stall."); return; }
   try{ mfaPush([nid]); }catch(x){}
