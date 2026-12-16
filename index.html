@@ -381,6 +381,14 @@ body.disp-tv .sus-tag{background:rgba(226,75,75,.16);border-color:#F87171;color:
 .srctag.ds{background:#EFE9FB;color:#5B3FA8;}
 .armtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#5B3FA8;color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;vertical-align:middle;white-space:nowrap;}
 .jump-hl{animation:jumpHl 1.8s ease-out 1;}
+.tlsout-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:7px 10px;border-radius:10px;font-size:12px;line-height:1.4;}
+.tlsout-row>span{flex:1;min-width:170px;}
+.tlsout-row small{display:block;font-size:11px;opacity:.85;margin-top:1px;}
+.tlsout-row.warn{background:#FFF7E6;border:1px solid #F5D08A;color:#7A4A00;}
+.tlsout-row.ok{background:#EAF7EF;border:1px solid #A7DDBB;color:#17603A;}
+.tlsout-row .btn{width:auto;flex:0 0 auto;font-weight:800;}
+.tlsout-go{background:#B45309;border:1.5px solid #B45309;color:#fff;}
+.tlsout-again{background:#fff;border:1.5px solid #B45309;color:#B45309;}
 .brbox{font-size:12.5px; line-height:1.5; border-radius:10px; padding:8px 11px; margin:0 0 10px; background:#EEF2FF; color:#312E81; border:1px solid #C7D2FE;}
 .brbox.ok{background:#ECFDF3; color:#065F46; border-color:#A7F3D0;} .brbox.warn{background:#FFFBEB; color:#92400E; border-color:#FDE68A;} .brbox.err{background:#FEF2F2; color:#991B1B; border-color:#FECACA;}
 .brbox a{color:inherit; font-weight:700;}
@@ -2042,7 +2050,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="16 Des 2026 23.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="16 Des 2026 23.55";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -7259,7 +7267,7 @@ function tlsOutToggle(){
 }
 function tlsOutApkOk(){ try{ return !!(window.AndroidTLS && window.AndroidTLS.deloutOk && window.AndroidTLS.send && tlsInAppOk()); }catch(e){ return false; } }
 function tlsOutRole(){ return !!(currentUser && ["delivery","admin","koordinator"].includes(currentUser.role) && !isViewer()); }   /* 5 Des: Koordinator juga (dia yang menekan Delout) */
-function tlsDeloutAfter(id){ if(!tlsOutRole() || !tlsOutAutoOn()) return; const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b || b.batam) return; tlsDeloutGo(id, true); }   /* Batam tidak lewat TLS */
+function tlsDeloutAfter(id){ if(!tlsOutRole() || !tlsOutAutoOn()) return; const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b) return; tlsDeloutGo(id, true); }   /* 16 Des 23.15 (Khairul): Batam juga Delivery Out di TLS */
 function tlsDeloutGo(id, auto){
   const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b) return;
   let sj=String(b.sjkb||"").trim().toUpperCase();
@@ -7302,10 +7310,17 @@ function tlsOutModal(b, sj, frames, auto){
 function tlsOutClose(){ window._tlsOutHold=false; closeModal(); const f=window._xlPend; window._xlPend=null; if(f){ try{ f(); }catch(e){} } }
 function tlsOutRowHtml(b){
   const o=b.tlsOut;
-  /* 5 Des (Khairul): belum Delivery Out di TLS → tombol 📤; sudah → status saja (+ "buka lagi" kalau TLS gagal / ter-logout) */
+  /* 5 Des (Khairul): belum Delivery Out di TLS → tombol 📤; sudah → status + tombol Delout ulang.
+     16 Des 23.15 (Khairul: "Del out ulang tombolnya perjelas"): dulu cuma tautan kecil abu-abu "buka lagi" → sekarang tombol jelas. Batam juga. */
   if(!o){ if(Date.now()-(b.outTs||0)>12*3600000) return "";   /* Delout lama (sebelum fitur ini / sudah lewat shift): tidak diberi tombol */
-    return `<div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="tlsDeloutGo(${b.id})">📤 Delivery Out TLS</button><span style="font-size:11.5px;color:#b45309;">belum dibuka dari RADAR</span></div>`; }
-  return `<div style="margin-top:6px;font-size:11.5px;color:#17803d;">✔ TLS Delivery Out dibuka ${escH(sjFmt(o.ts))}${o.by?" · "+escH(o.by):""} · <a href="#" onclick="event.preventDefault();tlsDeloutGo(${b.id})" style="color:var(--text-dim);">buka lagi</a></div>`;
+    return `<div class="tlsout-row warn"><span>⚠ Delivery Out di TLS <b>belum</b> dibuka dari RADAR</span><button type="button" class="btn btn-sm tlsout-go" onclick="tlsDeloutGo(${b.id})">📤 Delivery Out di TLS</button></div>`; }
+  const via={apk:"APK", bridge:"Bridge PC", pc:"PC"}[o.via]||"";
+  return `<div class="tlsout-row ok"><span>✔ Delivery Out TLS sudah dibuka <b>${escH(sjFmt(o.ts))}</b>${o.by?" · "+escH(o.by):""}${via?" · "+via:""}<small>Belum tersimpan di TLS, gagal, atau ter-logout? Tekan Delout ulang.</small></span><button type="button" class="btn btn-sm tlsout-again" onclick="tlsDeloutUlang(${b.id})">🔁 Delout ulang di TLS</button></div>`;
+}
+function tlsDeloutUlang(id){
+  const b=(DB.get().ils||[]).find(x=>x && x.id===id); if(!b) return;
+  if(!confirm("Delout ulang di TLS?\n\n"+(b.ccPlat||"")+(b.batam?" · BATAM":"")+"\nSJKB "+(b.sjkb||"-")+"\n\nTLS dibuka lagi di menu Delivery Out dengan No. SJKB ini. Pakai kalau Delivery Out di TLS belum tersimpan, gagal, atau ter-logout.")) return;
+  tlsDeloutGo(id);
 }
 function tlsPcGo(){
   const b=window._tlsB; if(!b) return; if(!tlsDrvOk(b)) return;
@@ -8480,16 +8495,16 @@ function sjNotifyCheck(){
 setInterval(sjNotifyCheck, 3000);
 function sjRows(data, pass){
   const now=Date.now();
-  return (data.ils||[]).filter(b=>{ const t=sjT(b); return t && ((now-t<SJ_KEEP_MS && !b.batam) || (b.sj && now-t<SJ_KEEP_MS) || (b.undo && b.outTs && now-b.outTs<DELOUT_UNDO_MS)) && pass(b); }).sort((a,b)=>sjT(b)-sjT(a));
+  return (data.ils||[]).filter(b=>{ const t=sjT(b); return t && ((now-t<SJ_KEEP_MS && !b.batam) || (b.sj && now-t<SJ_KEEP_MS) || (b.undo && b.outTs && now-b.outTs<DELOUT_UNDO_MS) || (b.batam && b.sjkb && b.outTs && now-b.outTs<12*3600000 && tlsOutRole())) && pass(b); })   /* 16 Des: Batam tanpa PDF tetap tampil 12 jam untuk Delivery Out TLS */.sort((a,b)=>sjT(b)-sjT(a));
 }
 function sjRowHtml(b, now){
   const _sjCanUp=!!currentUser && currentUser.role!=="cc" && currentUser.role!=="display";   // CC tidak mengunggah; Delivery/Koordinator/Leader/Admin boleh
   const arc=!!b._arc, sjCanUp=_sjCanUp && !arc;
   const exp=sjFmt(sjT(b)+sjPdfKeepMs()), sh=String(b.shift||"").toUpperCase();
   const _un=!arc && sjUnread(b);
-  return `<div class="kitem ${_un?"sjNew":""}" style="margin-top:8px;border-left:6px solid ${_un?"#E8590C":ccColor(b.ccPlat)};${_un?"background:#FFF3E6;":""}">${_un?`<span class="sjNewTag">🆕 BARU · belum dibuka</span>`:""}<b>📄 ${escH(b.ccPlat)}</b> · LP ${escH(b.lp||"-")}${sh?` · <span class="badge">${sh}</span>`:""}
+  return `<div class="kitem ${_un?"sjNew":""}" style="margin-top:8px;border-left:6px solid ${_un?"#E8590C":ccColor(b.ccPlat)};${_un?"background:#FFF3E6;":""}">${_un?`<span class="sjNewTag">🆕 BARU · belum dibuka</span>`:""}<b>📄 ${escH(b.ccPlat)}</b> · LP ${escH(b.lp||"-")}${b.batam?` <span style="background:#E8833A;color:#fff;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:800;">🟠 BATAM</span>`:""}${sh?` · <span class="badge">${sh}</span>`:""}
       ${(()=>{ const sk=String(b.sjkb||"").toUpperCase(); if(!sk || arc) return ""; const o=(DB.get().ils||[]).filter(x=>x && x.id!==b.id && String(x.sjkb||"").toUpperCase()===sk); return o.length?`<div style="margin-top:6px;background:#FEE2E2;color:#991B1B;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;">⚠ No. SJKB sama dengan ILS ${o.map(x=>escH(x.ccPlat)).join(", ")}. Salah satu PDF tertukar: buka Lihat e-SJKB, cocokkan No. Rangka dengan unit CC ini, lalu Ganti PDF yang salah.</div>`:""; })()}
-      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${b.sjkb?`<b>${escH(b.sjkb)}</b> · `:""}${b.units.length} unit · ${sjWhen(b)}${arc?` · <span class="badge">arsip</span>`:""}${b.sj?` · terhapus otomatis ${exp}`:" · PDF TLS belum masuk"}</div>${(currentUser && currentUser.role!=="cc")?ilsTrailHtml(b):""}${(!arc && b.outTs && !b.batam && tlsOutRole())?tlsOutRowHtml(b):""}${(!arc && typeof ldRevBtnHtml==="function")?ldRevBtnHtml(b):""}
+      <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">${b.sjkb?`<b>${escH(b.sjkb)}</b> · `:""}${b.units.length} unit · ${sjWhen(b)}${arc?` · <span class="badge">arsip</span>`:""}${b.sj?` · terhapus otomatis ${exp}`:" · PDF TLS belum masuk"}</div>${(currentUser && currentUser.role!=="cc")?ilsTrailHtml(b):""}${(!arc && b.outTs && tlsOutRole())?tlsOutRowHtml(b):""}${(!arc && typeof ldRevBtnHtml==="function")?ldRevBtnHtml(b):""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">${b.batam?(b.sj?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:110px;" onclick="sjView(${b.id})">👁 Lihat</button><button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjDownload(${b.id})">⬇ Download PDF</button>`:""):(b.sj||b.sjkb)?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:130px;" onclick="esjOpen(${b.id})">🧾 Lihat e-SJKB</button><button class="btn btn-sm" style="flex:1;min-width:130px;background:#0F2A4A;color:#fff;" onclick="esjDownload(${b.id})">⬇ Download e-SJKB</button>${b.sj?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjView(${b.id})">📑 ILS (TLS)</button><button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjDownload(${b.id})">⬇ PDF TLS</button>`:""}`:arc?`<div style="font-size:12px;color:var(--text-dim);">PDF surat jalan tidak tersimpan untuk ILS ini.</div>`:`<div style="font-size:12px;color:#b45309;font-weight:700;">⏳ Menunggu PDF validasi dari TLS. e-SJKB muncul setelah No. SJKB terbaca.</div>${sjCanUp?`<button class="btn btn-primary btn-sm" style="flex:1;min-width:130px;" onclick="sjUploadPick(${b.id})">⬆ Unggah PDF validasi</button>`:""}`}${(sjCanUp && sjCanReplace() && (b.sj||b.sjkb) && !b.batam)?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;" onclick="sjUploadPick(${b.id})">⬆ Ganti PDF</button>`:""}${(!arc&&b.undo&&now-b.outTs<DELOUT_UNDO_MS&&canUndoDelout())?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;color:#b91c1c;" onclick="delOutUndo(${b.id})">↩ Batalkan Delout</button>`:""}</div></div>`;
 }
 /* 17 Nov 19.30: plat bisa dipakai banyak driver (beda shift / beda hari). Driver hanya melihat surat jalan rit yang dibuat
@@ -25031,7 +25046,7 @@ function btmShow(){
       return `<label class="btm-u ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="btmTick('${escH(f)}',this.checked)"><span><b class="mono">${escH(f)}</b><small>${escH(u.model||"")} · ${escH(isOffKey(k)?"Luar stall":"Stall "+k)}${u.batam?"":` · <em class="btm-rg">⚠ tercatat reguler</em>`}</small></span>${on?`<i>✓</i>`:""}</label>`; }).join("");
     const extra=[...B.fr].filter(f=>!U.some(([k,u])=>String(u.frame).toUpperCase()===f));
     body=`<div class="btm-step">Langkah 1 dari 2 · upload PDF ILS / surat jalan</div>
-      ${B.pdf?"":`<div style="background:#E8F6F1;border:1px solid #9FD9C4;border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:12.5px;line-height:1.5;color:#0B5E4A;">ℹ️ <b>Cukup upload PDF ILS / surat jalan</b>: unit Batam di dalamnya <b>otomatis dihapus dari stall</b> dan <b>manifest ter-update otomatis</b> (siap dicek Security). Tidak perlu mengosongkan stall manual.</div>`}
+      ${B.pdf?"":`<div style="background:#E8F6F1;border:1px solid #9FD9C4;border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:12.5px;line-height:1.5;color:#0B5E4A;">ℹ️ <b>Cukup upload PDF ILS / surat jalan</b>: unit Batam di dalamnya tercentang otomatis. CC yang ada di <b>Stall CC</b> → jadi <b>ILS Batam</b> dan lanjut seperti biasa (🔍 Validasi → 🚚 Loading selesai → 🚪 Delout). CC di luar Stall CC → langsung tercatat berangkat, unit dihapus dari stall dan masuk manifest.</div>`}
       <button type="button" class="btn ${B.pdf?"btn-outline":"btn-primary"}" style="font-weight:800;${B.pdf?"":"background:#0E7C66;border-color:#0E7C66;"}" onclick="btmPdfPick()">📄 ${B.pdf?"Ganti PDF":"Upload PDF ILS / surat jalan"}</button>
       ${B.pdfMsg?`<div class="btm-pdf"><span>${escH(B.pdfMsg)}</span></div>`:pdfBar}
       <div style="display:flex;gap:6px;margin-top:8px;"><input id="btmSk" class="mono sec-in" placeholder="No. SJKB (terisi otomatis dari PDF)" value="${escH(B.sk)}" style="flex:1;" oninput="_btm.sk=this.value.trim().toUpperCase()"></div>
@@ -25081,12 +25096,11 @@ async function btmSave(){
   const drv=String(B.drv||"").trim().toUpperCase(); if(drv.length<3) return err("Isi nama driver.");
   const d0=DB.get(), row=btmDccpRow(d0, plat), st0=btmStallCc(d0, plat), lp=(row&&row.lp)||B.lp||(st0&&st0.c.lp)||"ACT", noD=!row;
   const kp=normPlat(plat), inQ=(d0.queue||[]).some(q=>q && normPlat(q.plat)===kp) || (d0.hold||[]).some(q=>q && normPlat(q.plat)===kp);
-  const ld0=st0 ? (d0.ils||[]).find(b=>b && b.status==="open" && !b.outTs && b.ccNum==st0.n && normPlat(b.ccPlat)===kp) : null;
-  if(ld0 && ld0.loadTs){ alert(plat+" di Stall "+ccLbl(st0.n)+" sudah LOADING SELESAI untuk ILS reguler #"+ld0.id+".\n\nUnit Batam dan reguler tidak boleh dicampur. Delout / batalkan ILS reguler itu dulu."); return; }
-  const nx0=st0 ? ((d0.queue||[]).find(q=>q && normPlat(q.plat)!==kp)||null) : null;
-  const relTxt=st0 ? "\n• "+plat+" dilepas dari Stall "+ccLbl(st0.n)+" (seperti Delout)"+(ld0?", ILS reguler #"+ld0.id+" yang belum loading dibatalkan":"")+(nx0?"\n• CC berikutnya naik: "+nx0.plat:"") : inQ ? "\n• "+plat+" dihapus dari waiting list / Parkir Luar" : "";
   const frs=new Set([...B.fr]), S0=btmSel(d0,B).filter(([k,u])=>frs.has(String(u.frame).toUpperCase())), nReg=S0.filter(([k,u])=>!u.batam).length;
-  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+(noD?"\n⚠ CC ini tidak ada di jadwal DCCP (jalur khusus Batam)":"")+relTxt+"\n• "+S0.length+" unit keluar dari stall"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan)":"")+"\n• Masuk manifest (BTM), siap dicek security"+(B.pdf?"\n• PDF surat jalan ikut disimpan":""))) return;
+  /* 16 Des 23.50 (Khairul: "Batam tetap bisa Delout … tetap bisa validasi juga"): CC yang ada di Stall CC → dibuatkan ILS Batam biasa
+     (Validasi Koordinator → Loading selesai → Delout → Delivery Out TLS), TIDAK langsung dianggap selesai. */
+  if(st0) return btmSaveStall(B, plat, drv, lp, st0, S0, nReg);
+  if(!confirm("Simpan surat jalan Batam?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+(noD?"\n⚠ CC ini tidak ada di jadwal DCCP (jalur khusus Batam)":"")+"\n• CC tidak ada di Stall CC → langsung dicatat berangkat (Delout)"+(inQ?"\n• "+plat+" dihapus dari waiting list / Parkir Luar":"")+"\n• "+S0.length+" unit keluar dari stall"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan)":"")+"\n• Masuk manifest (BTM), siap dicek security"+(B.pdf?"\n• PDF surat jalan ikut disimpan":""))) return;
   let made=0, nid=0;
   DB.set(d=>{
     if((d.ils||[]).some(b=>b && secNormSk(b.sjkb)===secNormSk(B.sk))) return;
@@ -25101,29 +25115,57 @@ async function btmSave(){
     d.ils=d.ils||[]; d.ils.push(x);
     d.manifest=d.manifest||[]; if(!d.manifest.some(m=>m.id===id)) d.manifest.push(mfRecord(d,x));
     made=units.length; nid=id;
-    /* 16 Des: CC (LP mana pun) yang sudah absen di Stall CC / waiting list sebagai CC reguler → dilepas seperti Delout:
-       stall kosong, CC berikutnya naik, ILS reguler yang belum loading dibatalkan (unit kembali), absen otomatis terkunci seperti sesudah Delout */
-    Object.keys(d.cc||{}).forEach(n=>{ const c=d.cc[n]; if(!c || normPlat(c.plat)!==kp) return;
-      const oi=(d.ils||[]).findIndex(b=>b && b.status==="open" && !b.outTs && b.ccNum==n && normPlat(b.ccPlat)===kp);
-      let oid=null; if(oi>=0){ const y=d.ils[oi]; if(y.loadTs) return; oid=y.id; (y.units||[]).forEach(u=>{ const un=d.units[u.slot]; if(un && un.ilsId===y.id) delete un.ilsId; }); d.ils.splice(oi,1); d.manifest=(d.manifest||[]).filter(m=>m.id!==y.id); }
-      d.ccOutLog=d.ccOutLog||[]; d.ccOutLog.push({ts:now, plat:c.plat, lp:c.lp||"", ccNum:+n||0, why:"otomatis: muat Batam "+B.sk, by:(currentUser&&currentUser.name)||"", ilsId:oid, dl:true}); d.ccOutLog=capLog(d.ccOutLog,200);
-      ccMarkLeft(d,c); d.cc[n]=null; x.ccNum=+n||0;
-      if((d.queue||[]).length && ccStallOpen(d, +n)){ const nx=ccQueueTake(d); if(nx && normPlat(nx.plat)!==kp){ d.cc[n]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, +n); } }
-    });
     ccDropPlat(d, plat);   /* sisa waiting list / Parkir Luar plat ini */
   });
   if(!made){ alert("Tidak tersimpan: No. SJKB sudah dipakai atau unitnya sudah tidak ada di stall."); return; }
   try{ mfaPush([nid]); }catch(x){}
   const pdf=B.pdf; secCamStop(); _btm=null; closeModal();
-  let pn="";
-  if(pdf && nid){
-    /* data unit dari PDF (model, warna, urutan, nopol, driver) langsung dipakai manifest & Security, walau file PDF gagal tersimpan */
-    try{ sjApplyParsed(nid, pdf.r); }catch(x){}
-    let ok=false; try{ ok=await sjStore(nid, pdf.name, pdf.b64, "application/pdf"); }catch(x){}
-    pn=ok?"\nPDF surat jalan ikut tersimpan.":"\n⚠ File PDF belum tersimpan (lihat pesan sebelumnya). Data unit dari PDF tetap dipakai.";
-  }
+  const pn=await btmPdfAttach(pdf, nid);
   alert("✅ Surat jalan Batam tersimpan: "+made+" unit · "+plat+(noD?" (tidak ada di DCCP)":"")+".\nSudah masuk manifest dan bisa di-scan security di gate."+pn);
   render();
+  try{ if(nid) tlsDeloutAfter(nid); }catch(x){}   /* 16 Des: Batam juga Delivery Out di TLS (sama dengan Delout biasa, ikut saklar Admin "Delout → TLS") */
+}
+/* data unit dari PDF (model, warna, urutan, nopol, driver) dipakai manifest & Security, walau file PDF gagal tersimpan */
+async function btmPdfAttach(pdf, id){
+  if(!pdf || !id) return "";
+  try{ sjApplyParsed(id, pdf.r); }catch(x){}
+  let ok=false; try{ ok=await sjStore(id, pdf.name, pdf.b64, "application/pdf"); }catch(x){}
+  return ok?"\nPDF surat jalan ikut tersimpan.":"\n⚠ File PDF belum tersimpan (lihat pesan sebelumnya). Data unit dari PDF tetap dipakai.";
+}
+/* CC di Stall CC: ILS Batam AKTIF (status open) untuk CC itu — unit tetap di stall (terkunci ILS) sampai Delout, Koordinator memvalidasi */
+async function btmSaveStall(B, plat, drv, lp, st0, S0, nReg){
+  const d0=DB.get(), kp=normPlat(plat), n=st0.n;
+  const cur=(d0.ils||[]).find(b=>b && b.status==="open" && !b.outTs && normPlat(b.ccPlat)===kp);
+  if(cur && !cur.batam && cur.loadTs){ alert(plat+" di Stall "+ccLbl(n)+" sudah LOADING SELESAI untuk ILS reguler #"+cur.id+".\n\nUnit Batam dan reguler tidak boleh dicampur. Delout / batalkan ILS reguler itu dulu."); return; }
+  if((d0.ils||[]).some(b=>b && b.id!==(cur&&cur.id) && secNormSk(b.sjkb)===secNormSk(B.sk))){ alert("No. SJKB "+B.sk+" sudah dipakai ILS lain di RADAR."); return; }
+  const pdf=B.pdf;
+  if(cur && cur.batam){   /* ILS Batam untuk CC ini sudah ada (dari kartu draft): cukup tempelkan No. SJKB & PDF */
+    if(!confirm(plat+" sudah punya ILS Batam #"+cur.id+" ("+(cur.units||[]).length+" unit) di Stall CC "+ccLbl(n)+".\n\nTempelkan No. SJKB "+B.sk+(pdf?" + PDF surat jalan":"")+" ke ILS itu?\nLanjut seperti biasa: 🔍 Validasi → 🚚 Loading selesai → 🚪 Delout.")) return;
+    DB.set(d=>{ const x=(d.ils||[]).find(y=>y.id===cur.id); if(!x) return; x.sjkb=B.sk; if(!x.tlsTs){ x.tlsTs=Date.now(); x.tlsBy=sjWho(); } x.sjTuj="PATIMBAN PORT"; x.drvName=drv||x.drvName; });
+    secCamStop(); _btm=null; closeModal();
+    const pn=await btmPdfAttach(pdf, cur.id);
+    alert("✅ No. SJKB "+B.sk+" ditempelkan ke ILS Batam #"+cur.id+" · "+plat+"."+pn+"\n\nLanjut: Koordinator 🔍 Validasi → 🚚 Loading selesai → 🚪 Delout.");
+    render(); setTimeout(()=>{ try{ ilsScrollTo(cur.id); }catch(x){} }, 300); return;
+  }
+  if(!S0.length){ alert("Belum ada unit Batam yang dipilih / unitnya sudah tidak ada di stall."); return; }
+  if(!confirm("Buat ILS Batam untuk CC di Stall CC?\n\n• "+B.sk+"\n• CC "+plat+" · "+drv+(lp?" · "+lp:"")+" · Stall CC "+ccLbl(n)
+    +"\n• "+S0.length+" unit Batam"+(nReg?" ("+nReg+" unit tercatat reguler di RADAR, ikut surat jalan → ditandai Batam)":"")
+    +(cur?"\n• ILS reguler #"+cur.id+" yang belum loading dibatalkan (unitnya kembali bebas di stall)":"")
+    +"\n• Lanjut seperti biasa: 🔍 Validasi (Koordinator) → 🚚 Loading selesai → 🚪 Delout → Delivery Out TLS\n• Unit tetap di stall sampai Delout"+(pdf?"\n• PDF ikut disimpan":""))) return;
+  if(cur){
+    DB.set(d=>{ const i=(d.ils||[]).findIndex(y=>y && y.id===cur.id); if(i<0) return; const y=d.ils[i]; if(y.loadTs) return;
+      (y.units||[]).forEach(u=>{ const un=d.units[u.slot]; if(un && un.ilsId===y.id) delete un.ilsId; }); d.ils.splice(i,1); d.manifest=(d.manifest||[]).filter(m=>m.id!==y.id); });
+    try{ if(sjCanStore()) FBS.db.ref(SJ_PATH+"/"+cur.id).remove(); }catch(x){}
+  }
+  const slots=S0.map(([k])=>k);
+  if(nReg) DB.set(d=>{ slots.forEach(k=>{ const u=d.units[k]; if(u && !u.ilsId) u.batam=true; }); });   /* surat jalan yang menentukan tujuan */
+  if(!createILS(n, slots)) return;
+  const id=_ilsNewId; if(!id) return;
+  DB.set(d=>{ const x=(d.ils||[]).find(y=>y.id===id); if(!x) return; x.batam=true; x.sjkb=B.sk; x.tlsTs=Date.now(); x.tlsBy=sjWho(); x.sjTuj="PATIMBAN PORT"; x.btmManual=true; if(drv) x.drvName=drv; if(lp && !x.lp) x.lp=lp; });
+  secCamStop(); _btm=null; closeModal();
+  const pn=await btmPdfAttach(pdf, id);
+  alert("✅ ILS Batam #"+id+" dibuat · "+plat+" · Stall CC "+ccLbl(n)+" · "+slots.length+" unit."+pn+"\n\nLanjut seperti biasa: Koordinator 🔍 Validasi → 🚚 Loading selesai → 🚪 Delout (lalu Delivery Out di TLS).");
+  render(); setTimeout(()=>{ try{ ilsScrollTo(id); }catch(x){} }, 300);
 }
 function btmPdfPick(){
   if(!_btm) return;
@@ -25259,7 +25301,7 @@ function btmClearGuard(g, keys){
     const adm=currentUser && currentUser.role==="admin";
     showModal(`<h3 style="margin:0 28px 6px 0;">🚢 Ada ${bk.length} unit Batam</h3>
       <div style="font-size:14px;margin-bottom:8px;">Unit Batam yang sudah dimuat ke CC dikeluarkan lewat <b>upload PDF ILS / surat jalan</b>, supaya tercatat di manifest &amp; bisa dicek security di gate.</div>
-      <div style="background:#E8F6F1;border:1px solid #9FD9C4;border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:12.5px;line-height:1.5;color:#0B5E4A;">ℹ️ <b>Cukup upload PDF ILS / surat jalan</b>: unit Batam di dalamnya <b>otomatis dihapus dari stall</b> dan <b>manifest ter-update otomatis</b> (siap dicek Security). Tidak perlu mengosongkan stall manual.</div>
+      <div style="background:#E8F6F1;border:1px solid #9FD9C4;border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:12.5px;line-height:1.5;color:#0B5E4A;">ℹ️ <b>Cukup upload PDF ILS / surat jalan</b>: unit Batam di dalamnya tercentang otomatis. CC yang ada di <b>Stall CC</b> → jadi <b>ILS Batam</b> dan lanjut seperti biasa (🔍 Validasi → 🚚 Loading selesai → 🚪 Delout). CC di luar Stall CC → langsung tercatat berangkat, unit dihapus dari stall dan masuk manifest.</div>
       <button type="button" class="btn btn-primary" style="margin-bottom:8px;background:#0E7C66;border-color:#0E7C66;" onclick="_btmGuardRes(false);btmOpen();btmPdfPick()">📄 Upload PDF ILS / surat jalan</button>
       ${rk.length?`<button type="button" class="btn btn-outline" style="margin-bottom:8px;" onclick="_btmGuardRes('R')">Kosongkan ${rk.length} unit reguler saja</button>`:""}
       ${adm?`<button type="button" class="btn btn-outline" style="margin-bottom:8px;color:var(--red);border-color:var(--red);" onclick="_btmGuardRes('A')">Admin: kosongkan semua (tanpa surat jalan)</button>`:""}
