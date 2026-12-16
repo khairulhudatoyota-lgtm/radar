@@ -2042,7 +2042,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="16 Des 2026 22.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="16 Des 2026 23.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -4940,7 +4940,7 @@ function renderOrderStall(){
         ${ccQueueCtl(data,idx,q)}
       </div>
       ${ccSusTagHtml(data,q)}
-      ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)}${ccFlagTag(data,q)}
+      ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)+ritBtmTag(data,q.plat)}${ccFlagTag(data,q)}
     </div>
   `).join("");
 
@@ -5008,7 +5008,7 @@ function ccCardsHtml(data){
     if(!isOpen && !occ){
       html += `<div class="cccard closed"><div class="num">STALL ${ccLbl(i)}</div><div class="status" style="color:var(--text-dim);">${isEmergency?"DITUTUP":"MATI"}</div><div class="lp">${isEmergency?"Cadangan/darurat":"Tidak dipakai"}</div>${stallBtn(data,i)}</div>`;
     }else if(occ){
-      html += `<div class="cccard filled"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)}${stallBtn(data,i)}</div>`;
+      html += `<div class="cccard filled"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)+ritBtmTag(data,occ.plat,true)}${stallBtn(data,i)}</div>`;
     }else{
       html += `<div class="cccard empty"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div><div class="lp">TERSEDIA</div>${stallBtn(data,i)}</div>`;
     }
@@ -5027,6 +5027,28 @@ function ccEffTs(d, plat, ts){
   return Math.max(ts||0, du);   // jam efektif = yang lebih akhir antara jadwal dan kedatangan: sama-sama telat -> yang lebih dulu datang didahulukan
 }
 function ccEarlyMin(d){ const v=Number((d||DB.get()).earlyMin); return isFinite(v)&&v>=0 ? v : 30; }
+/* 16 Des 2026 (Khairul, DCCP 16 Des Night): tujuan ditulis PER RIT di kotak jam DCCP — NKRW = reguler NVDC, T-BTM = Batam (Patimban).
+   Rit yang sedang berjalan = rit ke-(jumlah ILS plat ini di shift ini + 1). Dulu hanya tujuan rit pertama yang disimpan dan hanya kata "batam"
+   yang dikenali, jadi CC KPLM rit T-BTM terbaca reguler. */
+const BTM_DEST_RE=/BTM|BATAM|PTB|PATIMBAN/i;
+function dccpTripDest(r, t){ const T=r && r.tdest; if(T && typeof T==="object") return String(T[t]||""); return String((r&&r.dest)||""); }   /* baris lama tanpa tdest: tujuan baris berlaku untuk semua rit */
+function dccpRowBtmAny(r){ if(!r) return false; const T=r.tdest; if(T && typeof T==="object") return Object.keys(T).some(k=>BTM_DEST_RE.test(String(T[k]||""))); return BTM_DEST_RE.test(String(r.dest||"")); }
+function ccRitNow(d, plat){
+  const k=normPlat(plat); if(!k) return null; const r=(d.dccpSchedule||[]).find(x=>x && normPlat(x.police)===k); if(!r) return null;
+  const T=dccpTripList(r); if(!T.length) return {i:-1, t:"", n:0, dest:String(r.dest||""), btm:BTM_DEST_RE.test(String(r.dest||""))};
+  let done=0; try{ done=dccpDoneCount(r,d); }catch(e){}
+  if(done>=T.length){ const all=T.every(t=>BTM_DEST_RE.test(dccpTripDest(r,t))); return {i:T.length, t:"", n:T.length, dest:all?"T-BTM":"", btm:all, extra:true}; }
+  const t=T[done], dest=dccpTripDest(r,t); return {i:done, t, n:T.length, dest, btm:BTM_DEST_RE.test(dest)};
+}
+function dccpDestTxt(r){ const T=r && r.tdest; if(T && typeof T==="object"){ const L=dccpTripList(r).map(t=>T[t]).filter(Boolean), u=[...new Set(L)];
+    if(u.length) return u.map(v=>BTM_DEST_RE.test(v)?`<b style="color:#C9661A;">${escH(v)}</b>${u.length>1?` (${L.filter(x=>x===v).length})`:""}`:`${escH(v)}${u.length>1?` (${L.filter(x=>x===v).length})`:""}`).join(" · "); }
+  const v=String((r&&r.dest)||""); return v ? (BTM_DEST_RE.test(v)?`<b style="color:#C9661A;">${escH(v)}</b>`:escH(v)) : "-"; }
+function ccRitBtm(d, plat){ try{ const x=ccRitNow(d, plat); return !!(x && x.btm); }catch(e){ return false; } }
+function ritBtmTag(d, plat, big){
+  let x=null; try{ x=ccRitNow(d, plat); }catch(e){} if(!x || !x.btm) return "";
+  const lbl=`🟠 BATAM${x.t?" · rit "+(x.i+1)+" "+escH(x.t):""}`;
+  return big ? `<div class="lp" style="color:#C9661A;font-weight:900;">${lbl}</div>` : ` <span title="Rit ini di DCCP: ${escH(x.dest||"T-BTM")} (Batam / Patimban)" style="background:#E8833A;color:#fff;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:800;white-space:nowrap;">${lbl}</span>`;
+}
 function ccNextDue(d, plat){   // ts jam ritase berikutnya milik plat ini; null = tidak terjadwal / semua ritase sudah jalan
   if(csRowPaused(d, plat)) return null;   /* baris DCCP belum aktif selama Change Shift */
   const k=normPlat(plat), r=(d.dccpSchedule||[]).find(x=>normPlat(x.police)===k); if(!r) return null;
@@ -5870,7 +5892,7 @@ function ccHoldRowsHtml(data){
     const H=(data.hold||[]).slice().sort((a,b)=>ccEffTs(data,a.plat,a.ts)-ccEffTs(data,b.plat,b.ts)); if(!H.length) return "";
     const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}), em=ccEarlyMin(data)*60000;
     return `<div style="margin-top:10px;padding-top:8px;border-top:2px dashed var(--border);"><div style="font-size:12px;font-weight:800;color:#B4570E;margin-bottom:4px;">🅿️ Sudah absen, di luar waiting list (${H.length})</div>`+
-      H.map(q=>{ const du=ccNextDue(data,q.plat); return `<div style="padding:7px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>${escH(q.plat)}</b> <span style="font-size:11px;color:var(--text-dim);">${escH(q.lp||"")}${qDrv(data,q.plat)}${q.ts?" · absen "+hm(q.ts):""}${q.absenDistKm!=null?" · "+q.absenDistKm.toFixed(1)+" km":""}</span>${armadaTag(data,q.plat)}${ccFlagTag(data,q)}</div><div style="text-align:right;"><span style="background:#E8833A;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">Parkir Luar</span>${du!=null?`<div style="font-size:11px;color:var(--text-dim);">jadwal ${holdHm(du)} · masuk antrian ±${holdHm(du-em)}</div>`:""}${canKeluarkanCC()&&!isViewer()?`<button type="button" onclick="keluarkanQ('${escH(q.plat).replace(/'/g,"")}')" title="Keluarkan dari Parkir Luar" style="margin-top:4px;border:1px solid var(--red);color:var(--red);background:#fff;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:800;">🚪 Keluarkan</button>`:""}</div></div>`; }).join("")+`</div>`;
+      H.map(q=>{ const du=ccNextDue(data,q.plat); return `<div style="padding:7px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>${escH(q.plat)}</b> <span style="font-size:11px;color:var(--text-dim);">${escH(q.lp||"")}${qDrv(data,q.plat)}${q.ts?" · absen "+hm(q.ts):""}${q.absenDistKm!=null?" · "+q.absenDistKm.toFixed(1)+" km":""}</span>${armadaTag(data,q.plat)+ritBtmTag(data,q.plat)}${ccFlagTag(data,q)}</div><div style="text-align:right;"><span style="background:#E8833A;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;">Parkir Luar</span>${du!=null?`<div style="font-size:11px;color:var(--text-dim);">jadwal ${holdHm(du)} · masuk antrian ±${holdHm(du-em)}</div>`:""}${canKeluarkanCC()&&!isViewer()?`<button type="button" onclick="keluarkanQ('${escH(q.plat).replace(/'/g,"")}')" title="Keluarkan dari Parkir Luar" style="margin-top:4px;border:1px solid var(--red);color:var(--red);background:#fff;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:800;">🚪 Keluarkan</button>`:""}</div></div>`; }).join("")+`</div>`;
   }catch(e){ return ""; }
 }
 function ccSemuaAbsenHtml(data){
@@ -6762,7 +6784,7 @@ function ccProposals(data){
   const ordM = (typeof nvoActiveStalls==="function") ? nvoActiveStalls(data) : new Map(), oRank = x=>ordM.has(x.stall) ? (+ordM.get(x.stall).ts||0) : Infinity;   /* 21 Nov: stall order NVDC didahulukan */
   for(let i=1;i<=CONFIG.CC_TOTAL;i++){ if(data.cc[i]) ccs.push({n:i, c:data.cc[i]}); }
   ccs.sort((a,b)=>(a.c.ts||0)-(b.c.ts||0));
-  const wantBOf = (n,c)=>{ const row = (data.dccpSchedule||[]).find(r=>normPlat(r.police)===normPlat(c.plat)); return draftType[n]!==undefined ? draftType[n]==="B" : /batam/i.test((row&&row.dest)||""); };
+  const wantBOf = (n,c)=>{ const row = (data.dccpSchedule||[]).find(r=>normPlat(r.police)===normPlat(c.plat)); return draftType[n]!==undefined ? draftType[n]==="B" : (row ? ccRitBtm(data, c.plat) : false); };   /* 16 Des: tujuan rit berjalan di DCCP (T-BTM = Batam) */
   const okFor = (x,wantB)=> !x.mixed && (wantB ? x.batam>0 : x.reg>0);
   const active = ccs.filter(({n,c})=>!c.dismissed && !(data.ils||[]).some(b=>b.status==="open" && b.ccNum==n && normPlat(b.ccPlat)===normPlat(c.plat)));
   const manual = {};
@@ -6887,9 +6909,10 @@ function draftCardsHtml(data){
         return `<div class="unitrow compact ${on?'checked':''}" style="${tk?'opacity:.45;':''}" onclick="${tk?`alert('Unit ini sudah dicentang untuk CC lain.')`:`draftOffToggle(${p.n},'${k}')`}"><div class="info"><b>${u.frame}</b>${unitTagsHtml(u)}<span>${escH(u.model||"")} · 📍 ${escH(u.loc||"-")}${tk?" · dicentang untuk CC lain":""}</span></div><div class="chk"></div></div>`; }).join("")}</div>
     </details>`; };
   const drvRow = p=>`<div style="display:flex;gap:6px;margin:6px 0;align-items:center;"><span style="font-size:11px;color:var(--text-dim);white-space:nowrap;">Kode driver TLS:</span><input id="drvIn${p.n}" type="text" value="${escH(p.drvCode||"")}" placeholder="mis. KMDCCDRV302" onchange="draftSetDrv(${p.n},this.value)" style="flex:1;min-width:0;text-transform:uppercase;padding:6px 8px;border:1px solid ${p.drvCode?"var(--border,#ccd)":"#D64545"};border-radius:8px;"></div>${p.drvCode?"":`<div style="font-size:11px;color:#D64545;margin:-2px 0 4px;">Kode driver belum diisi — TLS akan memakai nama driver (bisa tertukar).</div>`}`;
-  const outBtn = p=>!canKeluarkanCC()?"":`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;color:var(--red);border-color:var(--red);" onclick="keluarkanCC(${p.n})">🚪 Keluarkan CC</button>`;
+  const outBtn = p=>(!canKeluarkanCC()?"":`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;color:var(--red);border-color:var(--red);" onclick="keluarkanCC(${p.n})">🚪 Keluarkan CC</button>`)
+    +((p.batam && canKeluarkanCC() && !isViewer())?`<button type="button" class="btn btn-outline btn-sm" style="flex:1 1 100%;color:#C9661A;border-color:#E8833A;font-weight:800;" onclick="btmOpenFor('${escH(p.plat)}','${escH(p.lp||"")}')">🚢 Muat Batam ke ${escH(p.plat)} · upload PDF ILS / surat jalan</button>`:"");
   return `<div class="dl-draft">` + P.map(p=>{
-    const who = `LP <b>${p.lp||"-"}</b> · <b>${p.plat}</b>${p.sc?armadaTag(data,p.plat):""}${p.driver?` · Driver <b>${p.driver}</b>`:` · <span style="color:#c0392b;font-weight:700;">⚠ Driver belum ada di jadwal DCCP</span>`}${p.nvo?` <span class="nvo-b" title="Order NVDC oleh ${escH(p.nvo.by)}">📦 ORDER NVDC · Stall ${escH(p.stall)}</span>`:""}`;
+    const who = `LP <b>${p.lp||"-"}</b> · <b>${p.plat}</b>${p.sc?armadaTag(data,p.plat):""}${ritBtmTag(data,p.plat)}${p.driver?` · Driver <b>${p.driver}</b>`:` · <span style="color:#c0392b;font-weight:700;">⚠ Driver belum ada di jadwal DCCP</span>`}${p.nvo?` <span class="nvo-b" title="Order NVDC oleh ${escH(p.nvo.by)}">📦 ORDER NVDC · Stall ${escH(p.stall)}</span>`:""}`;
     if(!p.dismissed && draftOffSel(data,p).length){
       const mix=draftMixUnits(data,p), nOff=mix.filter(k=>isOffKey(k)).length, nSt=mix.length-nOff;
       return `<div class="card" style="border:2px solid var(--green);background:#F3FBF6;">
@@ -6949,7 +6972,7 @@ function checkDraftAlerts(){
   const P = ccProposals(DB.get()).filter(p=>!p.dismissed); let fired = false;
   for(const p of P){
     let key, txt;
-    const who = `LP ${p.lp||"-"} ${p.plat}${p.driver?` · Driver ${p.driver}`:""}`;
+    const who = `${p.batam?"BATAM · ":""}LP ${p.lp||"-"} ${p.plat}${p.driver?` · Driver ${p.driver}`:""}`;
     if(p.ready){ key = `${normPlat(p.plat)}|${p.ccTs}|${p.stall}`; txt = `${who} siap loading unit di stall ${p.stall} (penuh ${p.units.length} unit). Lanjutkan atau Batalkan?`; }
     else if(!p.waiting){ key = `${normPlat(p.plat)}|${p.ccTs}|wait`; txt = `${who} siap loading, tapi ${p.units.length?`stall ${p.stall} baru ${p.have}/${CONFIG.SLOTS_PER_STALL}`:"belum ada unit siap"}. Tetap buat ILS atau menunggu?`; }
     else continue;
@@ -7861,7 +7884,7 @@ function renderKoordinator(){
     <div class="card" style="margin-bottom:10px;">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>#${idx+1} · ${q.plat}</b><br><span style="font-size:11px; color:var(--text-dim);">${q.lp}${qDrv(data,q.plat)} · ${ccNextDue(data,q.plat)!=null?"jadwal "+holdHm(ccNextDue(data,q.plat)):new Date(q.ts).toLocaleTimeString('id-ID')}</span></div>${ccQueueCtl(data,idx,q)}</div>
       ${ccSusTagHtml(data,q)}
-      ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)}${ccFlagTag(data,q)}
+      ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)+ritBtmTag(data,q.plat)}${ccFlagTag(data,q)}
     </div>`).join("");
 
   return `
@@ -11147,15 +11170,16 @@ function dccpParse(grid, opt){
     if(lpOf(row[cLp])) lp=lpOf(row[cLp]);
     const police=txt(row[cPol]);
     if(!police || DCCP_NOT_LP.test(police)) continue;
-    let sched="", dest=""; const trips=[];
+    let sched="", dest=""; const trips=[], tdest={};
     for(const tc of timeCols){ const cell=row[tc.c];
       const filled=(typeof cell==="string" && cell.trim()!=="") || (typeof cell==="number" && cell>0 && !(cell<1));
-      if(filled){ trips.push(tc.t); if(!sched){ sched=tc.t; dest=typeof cell==="string"?cell.trim():""; } } }
+      if(filled){ trips.push(tc.t); if(typeof cell==="string" && cell.trim()) tdest[tc.t]=cell.trim().toUpperCase().slice(0,12); if(!sched){ sched=tc.t; dest=typeof cell==="string"?cell.trim():""; } } }
     const nTrip=cTrip>=0?Number(row[cTrip]):NaN, nUnit=cLoad>=0?Number(row[cLoad]):NaN;
     const planTrip=nTrip>0?nTrip:(trips.length||1);
     const planUnit=nUnit>0?nUnit:planTrip*unitPerOf(police, cModel>=0?txt(row[cModel]):"");   /* Single Carrier / towing: 1 unit per rit */
     const _dc=cDrvCode>=0?txt(row[cDrvCode]).toUpperCase():"", hint=dccpLpHint(row);
     res.rows.push({lp: lp || lpFromDrvCode(_dc) || hint, police: platFmt(police), model: cModel>=0?txt(row[cModel]):"", driver: cDriver>=0?txt(row[cDriver]):"", drvCode:_dc, schedTime:sched, dest, trips, planTrip, planUnit}); if(hint) res.rows[res.rows.length-1].lpHint=hint;
+    if(Object.keys(tdest).length) res.rows[res.rows.length-1].tdest=tdest;   /* 16 Des: tujuan per rit (NKRW / T-BTM) */
   }
   res.hr=hr; res.H=H; res.cols={lp:cLp, pol:cPol, model:cModel, drv:cDriver}; res.maxCol=firstTime;
   res.sig=(H.slice(0,firstTime).map(x=>txt(x).toLowerCase()).filter(Boolean).join("|"))+"#"+((grid[hr-1]||[]).slice(0,firstTime).map(x=>txt(x).toLowerCase()).filter(Boolean).length);
@@ -11853,7 +11877,8 @@ function ccTripChipsHtml(r, data){
     let bg="#EEF1F6", fg="#6B7686", sub="";
     if(i<done.length){ bg="#E7F7EE"; fg="#1E9E5A"; sub=done[i].hint?"✓":`✓ ${ldrHM(done[i].ts)}`; }
     else if(due<=now){ bg="#FDECEC"; fg="#D64545"; sub="belum"; }
-    return `<span style="display:inline-block;text-align:center;background:${bg};color:${fg};border-radius:8px;padding:3px 7px;margin:2px 3px 2px 0;font-weight:700;font-size:12px;line-height:1.2;">${t}${sub?`<br><span style="font-size:10px;font-weight:600;">${sub}</span>`:""}</span>`;
+    const btm=BTM_DEST_RE.test(dccpTripDest(r,t));   /* 16 Des: rit Batam (T-BTM) diberi garis oranye + label BTM */
+    return `<span ${btm?`title="Rit Batam (${escH(dccpTripDest(r,t))})" `:""}style="display:inline-block;text-align:center;background:${bg};color:${fg};border-radius:8px;padding:3px 7px;margin:2px 3px 2px 0;font-weight:700;font-size:12px;line-height:1.2;${btm?"box-shadow:inset 0 0 0 2px #E8833A;":""}">${btm?`<span style="color:#C9661A;font-size:10px;font-weight:900;">BTM</span> `:""}${t}${sub?`<br><span style="font-size:10px;font-weight:600;">${sub}</span>`:""}</span>`;
   }).join("");
   const fx=(canKeluarkanCC()&&!r.extra)?`<button type="button" onclick="dccpFixOpen('${escH(r.police)}')" style="border:1px solid var(--border);background:#fff;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;color:var(--text-dim);margin:2px 0;">✎ Koreksi${(data.dccpFix||{})[k]?" ●":""}</button>`:"";
   return `<div style="min-width:150px;white-space:normal;">${chips}${fx?"<br>"+fx:""}</div>`;
@@ -11901,7 +11926,7 @@ function dccpSwLogHtml(meta){
 }
 function dccpPreviewTbl(rows, pv){
   const K=new Set((pv&&pv.known)||DCCP_LP_DEF);
-  return `<div style="overflow-x:auto;"><table><tr><th>LP</th><th>Plat</th><th>Model</th><th>Driver</th><th>Jam Ritase</th><th>Tujuan</th></tr>${dccpSortedIdx(rows).map(([r])=>{ const W=pv?dccpRowWarn(r,K):[]; return `<tr${W.length?` style="background:#FDECEC;"`:""}><td>${r.lp||"—"}${W.length?`<div style="color:#B91C1C;font-size:10.5px;font-weight:700;line-height:1.2;">⚠ ${W.join(", ")}</div>`:""}</td><td><b>${platFmt(r.police)}</b></td><td>${r.model}</td><td>${r.driver}</td><td>${r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-")}${(r.planTrip&&r.trips&&r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${r.dest||"-"}</td></tr>`; }).join("")}</table></div>`;
+  return `<div style="overflow-x:auto;"><table><tr><th>LP</th><th>Plat</th><th>Model</th><th>Driver</th><th>Jam Ritase</th><th>Tujuan</th></tr>${dccpSortedIdx(rows).map(([r])=>{ const W=pv?dccpRowWarn(r,K):[]; return `<tr${W.length?` style="background:#FDECEC;"`:""}><td>${r.lp||"—"}${W.length?`<div style="color:#B91C1C;font-size:10.5px;font-weight:700;line-height:1.2;">⚠ ${W.join(", ")}</div>`:""}</td><td><b>${platFmt(r.police)}</b></td><td>${r.model}</td><td>${r.driver}</td><td>${r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-")}${(r.planTrip&&r.trips&&r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${dccpDestTxt(r)}</td></tr>`; }).join("")}</table></div>`;
 }
 function renderDccpUpload(){
   const data = DB.get();
@@ -11913,7 +11938,7 @@ function renderDccpUpload(){
       ${dccpSortedIdx(rows).map(([r,ri])=>{
         const a = withActual ? findActualArrival(r.police,data) : null;
         if(withActual && !lpMine(r.lp)) return "";
-        return `<tr${csRowPaused(data, r.police)?` style="background:#FAF7FF;"`:""}><td>${r.lp}</td><td><b>${platFmt(r.police)}</b>${csPausedBadge(data, r.police)}${(withActual&&currentUser&&currentUser.role==="koordinator")?`<div><button class="btn btn-sm" style="margin-top:4px;" onclick="dccpOpenEdit(${ri})">✏️ Edit</button></div>`:""}${(withActual&&currentUser&&["koordinator","delivery","admin"].includes(currentUser.role))?`<div><button class="btn btn-sm" style="margin-top:4px;background:#fff4d6;color:#8a5a00;border:1px solid #e7c76a;" onclick="dccpAddRit(${ri})">➕ +1 Rit</button>${(r.addRit>0)?` <button class="btn btn-sm" style="margin-top:4px;background:#fdecec;color:#b02a2a;border:1px solid #e9a3a3;" onclick="dccpSubRit(${ri})">➖ Hapus rit tambahan</button>`:""}</div>`:""}${r.extra?` <span style="background:#E60012;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">SPOT</span>`:""}${r.pengganti?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">PENGGANTI</span>`:""}${r.gantiDari?`<div style="font-size:10px;color:var(--text-dim);">mengganti ${r.gantiDari}</div>`:""}${(r.gantiLog||[]).map(g=>`<div style="font-size:10px;color:#C9661A;">rit ${g.trips.join(", ")} diganti → ${g.to}</div>`).join("")}${(r.origPolice&&!r.tukar)?`<div style="font-size:10px;color:var(--text-dim);">ganti dari ${r.origPolice}</div>`:""}${r.tukar?`<div style="font-size:10px;color:#2F6FB5;">⇄ tukar dgn ${r.tukar}</div>`:""}${dccpNoteTxt(r)?`<div style="font-size:10px;color:var(--text-dim);">${dccpNoteTxt(r)}</div>`:""}</td><td>${r.model||"-"}${r.src==="DSCP"?` <span class="srctag ds">DSCP</span>`:""}</td><td>${r.driver}</td><td>${withActual ? ccTripChipsHtml(r,data) : (r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-"))}${(!withActual && r.planTrip && r.trips && r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${r.dest||"-"}</td>
+        return `<tr${csRowPaused(data, r.police)?` style="background:#FAF7FF;"`:""}><td>${r.lp}</td><td><b>${platFmt(r.police)}</b>${csPausedBadge(data, r.police)}${(withActual&&currentUser&&currentUser.role==="koordinator")?`<div><button class="btn btn-sm" style="margin-top:4px;" onclick="dccpOpenEdit(${ri})">✏️ Edit</button></div>`:""}${(withActual&&currentUser&&["koordinator","delivery","admin"].includes(currentUser.role))?`<div><button class="btn btn-sm" style="margin-top:4px;background:#fff4d6;color:#8a5a00;border:1px solid #e7c76a;" onclick="dccpAddRit(${ri})">➕ +1 Rit</button>${(r.addRit>0)?` <button class="btn btn-sm" style="margin-top:4px;background:#fdecec;color:#b02a2a;border:1px solid #e9a3a3;" onclick="dccpSubRit(${ri})">➖ Hapus rit tambahan</button>`:""}</div>`:""}${r.extra?` <span style="background:#E60012;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">SPOT</span>`:""}${r.pengganti?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">PENGGANTI</span>`:""}${r.gantiDari?`<div style="font-size:10px;color:var(--text-dim);">mengganti ${r.gantiDari}</div>`:""}${(r.gantiLog||[]).map(g=>`<div style="font-size:10px;color:#C9661A;">rit ${g.trips.join(", ")} diganti → ${g.to}</div>`).join("")}${(r.origPolice&&!r.tukar)?`<div style="font-size:10px;color:var(--text-dim);">ganti dari ${r.origPolice}</div>`:""}${r.tukar?`<div style="font-size:10px;color:#2F6FB5;">⇄ tukar dgn ${r.tukar}</div>`:""}${dccpNoteTxt(r)?`<div style="font-size:10px;color:var(--text-dim);">${dccpNoteTxt(r)}</div>`:""}</td><td>${r.model||"-"}${r.src==="DSCP"?` <span class="srctag ds">DSCP</span>`:""}</td><td>${r.driver}</td><td>${withActual ? ccTripChipsHtml(r,data) : (r.trips&&r.trips.length?r.trips.join(", "):(r.schedTime||"-"))}${(!withActual && r.planTrip && r.trips && r.trips.length!==r.planTrip)?` <span style="color:#D64545;font-size:11px;font-weight:700;">⚠ terbaca ${r.trips.length} dari ${r.planTrip} ritase</span>`:""}</td><td>${dccpDestTxt(r)}</td>
         ${withActual?`<td>${a?new Date(a.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+(a.stall?` (Stall ${ccLbl(a.stall)})`:" (antri)")+" "+dccpDelayBadge(r.trips&&r.trips.length?r.trips:r.schedTime,a):"<span style='color:var(--text-dim)'>belum</span>"}</td><td style="white-space:nowrap;"><div class="dact"><button type="button" class="btn btn-sm" onclick="dccpOpenEdit(${ri})">✏️ Edit</button><button type="button" class="btn btn-sm" onclick="dccpGantiOpen(${ri})">🔁 Ganti</button><button type="button" class="btn btn-sm dact-more" data-popbtn="1" title="Tukar jam / izin masuk awal / hapus" onclick="dccpEditMore(this,${ri})">⋯</button></div></td>`:""}</tr>`;
       }).join("")}
     </table></div>`;
@@ -20973,7 +20998,7 @@ function ccBayRowHtml(data){
     if(!isOpen && !occ){
       html += `<div class="ccbay closed" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status" style="color:var(--text-dim);">${isEmergency?"TUTUP":"MATI"}</div></div>`;
     }else if(occ){
-      html += `<div class="ccbay filled" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)}</div>`;
+      html += `<div class="ccbay filled" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)+ritBtmTag(data,occ.plat,true)}</div>`;
     }else{
       html += `<div class="ccbay empty" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div></div>`;
     }
@@ -21280,7 +21305,7 @@ function renderDisplay(){
           <div style="padding:10px 0; border-bottom:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>#${i+1} · ${q.plat}</b> <span style="font-size:11px; color:var(--text-dim);">${qDrv(data,q.plat)} · ${new Date(q.ts).toLocaleTimeString('id-ID')}</span></div>${ccQueueCtl(data,i,q)}</div>
             ${ccSusTagHtml(data,q)}
-      ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)}${ccFlagTag(data,q)}
+      ${q.absenDistKm!=null ? `<div style="font-size:11px; color:var(--green); margin-top:4px;">${q.manual?"✍ Absen manual · ":"📍 Absen "}${q.absenDistKm.toFixed(1)} km dari yard</div>` : (q.manual ? `<div style="font-size:11px; color:var(--gold); margin-top:4px;">✍ Absen manual</div>` : "")}${armadaTag(data,q.plat)+ritBtmTag(data,q.plat)}${ccFlagTag(data,q)}
           </div>
         `).join("")}
         ${ccHoldRowsHtml(data)}
@@ -24979,7 +25004,7 @@ function btmPlatHint(){
 function btmStallCc(d, plat){ const k=normPlat(plat); if(!k) return null; const n=Object.keys(d.cc||{}).find(m=>d.cc[m] && normPlat(d.cc[m].plat)===k); return n ? {n:+n, c:d.cc[n]} : null; }
 function btmCcList(d){
   const rows=(d.dccpSchedule||[]).filter(r=>r && r.police);
-  let L=rows.filter(r=>/BTM|BATAM|PTB|PATIMBAN/i.test(String(r.dest||"")));
+  let L=rows.filter(r=>dccpRowBtmAny(r));
   const fb=!L.length; if(fb) L=rows.filter(r=>/^(ACT|ANG)/i.test(String(r.lp||"")));
   const inSt=Object.keys(d.cc||{}).map(n=>d.cc[n]).filter(c=>c && c.plat).map(c=>{ const r=btmDccpRow(d, c.plat)||{};
     let drv=""; try{ drv=(typeof ccDriverAny==="function" && ccDriverAny(c.plat))||""; }catch(e){}
@@ -24992,6 +25017,7 @@ function btmOpen(){
   if(!canKeluarkanCC() || isViewer()){ alert("Hanya Delivery / Admin."); return; }
   _btm={sk:"", fr:new Set(), step:1, pick:-1, drv:"", plat:"", pdf:null, pdfMsg:""}; btmShow();
 }
+function btmOpenFor(plat, lp){ btmOpen(); if(!_btm) return; _btm.plat=platFmt(plat||""); if(lp) _btm.lp=String(lp); btmShow(); btmPdfPick(); }
 function btmClose(){ secCamStop(); _btm=null; closeModal(); render(); }
 function btmShow(){
   secCss(); const d=DB.get(), B=_btm; if(!B) return;
