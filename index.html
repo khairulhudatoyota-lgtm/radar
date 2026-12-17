@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="17 Des 2026 02.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="17 Des 2026 17.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2286,7 +2286,7 @@ function shiftChangeDo(sh){
   if(currentUser.role==="cc"){ try{ if(shareTrk.on) stopShare(true); }catch(e){} ccPlatOk=false; setTimeout(ccPlatGateCheck,120); }   // ganti shift: plat diisi lagi seperti awal shift
   try{ const x=getSession()||{}; x.shift=sh; localStorage.setItem(SESS_KEY, JSON.stringify(x)); }catch(e){}
   closeModal();
-  const el=document.getElementById("curUserRole"); if(el) el.textContent=((ROLES.find(r=>r.key===currentUser.role)||{label:"DISPLAY"}).label||"DISPLAY")+" · SHIFT "+rsShift(sh);
+  const el=document.getElementById("curUserRole"); if(el) el.textContent=(userRoleLabel(currentUser)||"DISPLAY")+" · SHIFT "+rsShift(sh);
   render();
 }
 const SAVE_LOGIN = false;   // sementara: user & password TIDAK disimpan / diisi otomatis. Ubah ke true untuk menyalakan lagi.
@@ -2454,7 +2454,7 @@ function shiftAutoApply(g){   /* pergantian shift saat masih login: grup ikut be
   loginShift=g; try{ localStorage.setItem("radar_shift", g); }catch(e){}
   currentUser=Object.assign({}, currentUser, {shift:g});
   try{ const x=getSession(); if(x){ x.shift=g; localStorage.setItem(SESS_KEY, JSON.stringify(x)); } }catch(e){}
-  try{ const el=document.getElementById("curUserRole"); if(el && currentUser.role!=="security") el.textContent=((ROLES.find(r=>r.key===currentUser.role)||{label:"DISPLAY"}).label||"DISPLAY")+" · SHIFT "+rsShift(g); }catch(e){}
+  try{ const el=document.getElementById("curUserRole"); if(el && currentUser.role!=="security") el.textContent=(userRoleLabel(currentUser)||"DISPLAY")+" · SHIFT "+rsShift(g); }catch(e){}
 }
 function shiftRotSwap(){
   if(!(currentUser && currentUser.role==="admin") || isViewer()) return;
@@ -3267,7 +3267,7 @@ function enterApp(forceTab){
   document.getElementById("credScreen").classList.add("hidden");
   document.getElementById("mainView").classList.remove("hidden");
   document.getElementById("curUserName").textContent = currentUser.name;
-  document.getElementById("curUserRole").textContent = ((ROLES.find(r=>r.key===currentUser.role)||{label:"DISPLAY"}).label || "DISPLAY") + (currentUser.shift?" · SHIFT "+rsShift(currentUser.shift):"");
+  document.getElementById("curUserRole").textContent = (userRoleLabel(currentUser) || "DISPLAY") + (currentUser.shift?" · SHIFT "+rsShift(currentUser.shift):"");
   const isDisplay = currentUser.role==="display";
   { const mb=document.getElementById("menuBtn"); if(mb) mb.style.display = (!isDisplay && currentUser.roles && currentUser.roles.length>1) ? "" : "none"; }
   { const lb = document.querySelector(".logoutBtn"); if(lb) lb.textContent = isDisplay ? "← Menu Login" : "⎋ Keluar"; }
@@ -6757,12 +6757,20 @@ function armadaFromModel(m){ m=String(m||""); if(!m) return "CC"; if(SC_RE.test(
 function armadaOf(d, plat){
   const k=normPlat(plat); if(!k) return "CC";
   const m=(d && d.armada && typeof d.armada==="object") ? d.armada[k] : null;
-  if(m && (ARM_CAP[m.t] || m.t==="CC")) return m.t;
+  if(m && !m.auto && (ARM_CAP[m.t] || m.t==="CC")) return m.t;   /* setelan Admin / Delivery */
   const chk=r=>r && r.model && normPlat(r.police)===k;
   let r=(d.dccpSchedule||[]).find(chk);
   if(!r){ const S=d.dccpStore||{}; for(const sh of Object.keys(S)){ r=((S[sh]&&S[sh].rows)||[]).find(chk); if(r) break; } }
-  return r ? armadaFromModel(r.model) : "CC";
+  if(r) return armadaFromModel(r.model);                          /* kolom CC Model di DCCP / DSCP */
+  if(m && m.auto && ARM_CAP[m.t]) return m.t;                       /* 17 Des: petunjuk dari akun Driver SC / DC (plat di luar jadwal) */
+  return "CC";
 }
+/* 17 Des 2026 (Khairul: "besok mulai Single Carrier & Double Carrier — di pendaftaran tambahkan driver SC & driver DC"):
+   tetap role "cc" (alur sama persis), jenis armada disimpan di akun (u.arm = "SC" / "DC"; kosong = Car Carrier). */
+const DRV_ARM_OPT=[["cc","🚚 Driver CC (Car Carrier)"],["cc:SC","🚐 Driver SC (Single Carrier)"],["cc:DC","🚛 Driver DC (Double Carrier)"]];
+function drvArmOf(u){ const a=String((u&&u.arm)||"").toUpperCase(); return (a==="SC"||a==="DC") ? a : ""; }
+function userRoleLabel(u){ if(!u) return ""; if(u.role==="cc"){ const a=drvArmOf(u); return a ? "Driver "+a : "Driver CC"; } return ((ROLES.find(r=>r.key===u.role)||{}).label)||u.role||""; }
+function armSelHtml(id, cur){ const a=String(cur||""); return `<select id="${id}"><option value="" ${!a?"selected":""}>🚚 Car Carrier (CC)</option><option value="SC" ${a==="SC"?"selected":""}>🚐 Single Carrier (SC · 1 unit)</option><option value="DC" ${a==="DC"?"selected":""}>🚛 Double Carrier (DC · 2 unit)</option></select>`; }
 function ccIsSC(d, plat){ return armadaOf(d, plat)!=="CC"; }   /* "armada kecil": Single/Towing/Double/Triple — unit diambil FIFO, bukan 1 stall penuh */
 function armadaCap(t){ return ARM_CAP[t] || CONFIG.MAX_LOAD_PER_CC; }
 function ccCapOf(d, plat){ return armadaCap(armadaOf(d, plat)); }
@@ -6770,7 +6778,7 @@ function armadaName(t){ return ARM_NAME[t] || "Car Carrier"; }
 function armadaModa(t){ return ARM_MODA[t] || "CC"; }
 function armadaTag(d, plat){ const t=armadaOf(d, plat); return t==="CC" ? "" : `<span class="armtag" title="${armadaName(t)} · ${armadaCap(t)} unit per rit">${ARM_SHORT[t]||t} · ${armadaCap(t)} unit</span>`; }
 function armadaStallTag(d, plat){ const t=armadaOf(d, plat); return t==="CC" ? "" : `<div class="lp" style="color:#5B3FA8;font-weight:800;">${ARM_BIG[t]||t} · ${armadaCap(t)} unit</div>`; }
-function unitPerOf(plat, model){ try{ const m=(DB.get().armada||{})[normPlat(plat)]; if(m && m.t) return armadaCap(m.t); }catch(e){} return armadaCap(armadaFromModel(model)); }
+function unitPerOf(plat, model){ try{ const m=(DB.get().armada||{})[normPlat(plat)]; if(m && m.t && (!m.auto || !model)) return armadaCap(m.t); }catch(e){} return armadaCap(armadaFromModel(model)); }
 function rowUnitPer(r, d){ try{ return ccCapOf(d||DB.get(), r && r.police); }catch(e){ return 6; } }   /* unit per rit untuk plan default */
 /* 25 Nov 2026: Moda SC di TLS punya Tipe Pengiriman sendiri — SCUT (Single Carrier Unit Reguler), sesuai pilihan Khairul. */
 /* 9 Des 2026: Tipe Pengiriman ikut Moda (pilihan Tipe di TLS berubah sesuai Moda). Moda CC2 → CC2UT "CAR CARRIER 2 BY UNIT" (dicek Khairul di TLS).
@@ -9471,9 +9479,9 @@ function regOpen(){
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:12px;">Isi data di bawah. Akun bisa dipakai setelah <b>disetujui Admin</b>.</div>
     <div class="field"><label>Nama lengkap</label><input id="rgName" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="contoh: Budi Santoso"></div>
     <div class="field"><label>Username (untuk login)</label><input id="rgUser" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="huruf kecil/angka, tanpa spasi"></div>
-    <div class="field"><label>Daftar sebagai</label><select id="rgRole" onchange="document.getElementById('rgLpBox').style.display=(this.value==='cc'||this.value==='koordinator')?'':'none';document.getElementById('rgDispBox').style.display=(this.value==='dispatcher')?'':'none'">
-      <option value="">-- pilih --</option>${ROLES.filter(r=>REG_ROLES.includes(r.key) && !(PDI_OFF && r.key==="pdi")).map(r=>`<option value="${r.key}">${r.icon} ${r.label}</option>`).join("")}</select></div>
-    <div class="field" id="rgLpBox" style="display:none;"><label>LP (wajib untuk Driver CC &amp; Koordinator)</label><select id="rgLp"><option value="">-- pilih LP --</option>${lps.map(l=>`<option value="${xlEsc(l)}">${xlEsc(l)}</option>`).join("")}</select></div>
+    <div class="field"><label>Daftar sebagai</label><select id="rgRole" onchange="document.getElementById('rgLpBox').style.display=(this.value.indexOf('cc')===0||this.value==='koordinator')?'':'none';document.getElementById('rgDispBox').style.display=(this.value==='dispatcher')?'':'none'">
+      <option value="">-- pilih --</option>${ROLES.filter(r=>REG_ROLES.includes(r.key) && !(PDI_OFF && r.key==="pdi")).map(r=>r.key==="cc" ? DRV_ARM_OPT.map(([v,l])=>`<option value="${v}">${l}</option>`).join("") : `<option value="${r.key}">${r.icon} ${r.label}</option>`).join("")}</select></div>
+    <div class="field" id="rgLpBox" style="display:none;"><label>LP (wajib untuk Driver CC / SC / DC &amp; Koordinator)</label><select id="rgLp"><option value="">-- pilih LP --</option>${lps.map(l=>`<option value="${xlEsc(l)}">${xlEsc(l)}</option>`).join("")}</select></div>
     <div id="rgDispBox" style="display:none;"><div class="field"><label>Area kerja (wajib untuk Dispatcher)</label><select id="rgArea">${areaOptions("")}</select></div>
       <div class="field"><label>Nama vendor</label><input id="rgVendor" type="text" autocomplete="off" placeholder="contoh: nama perusahaan vendor"></div></div>
     <div class="field"><label>Password</label><div style="position:relative;"><input id="rgP1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="padding-right:44px;"><button type="button" onclick="pwEye('rgP1',this)" style="position:absolute; right:4px; top:4px; bottom:4px; width:38px; background:transparent; color:var(--text-dim); font-size:17px;">👁</button></div></div>
@@ -9485,7 +9493,8 @@ function regOpen(){
 }
 async function regSubmit(){
   const g=id=>(document.getElementById(id)||{}).value||"";
-  const name=g("rgName").trim().replace(/\s+/g," "), user=g("rgUser").trim().toLowerCase(), role=g("rgRole"), lp=regNeedLp(role)?g("rgLp"):"";
+  const rr=g("rgRole"), role=rr.indexOf("cc:")===0?"cc":rr, arm=rr==="cc:SC"?"SC":rr==="cc:DC"?"DC":"";
+  const name=g("rgName").trim().replace(/\s+/g," "), user=g("rgUser").trim().toLowerCase(), lp=regNeedLp(role)?g("rgLp"):"";
   const area=role==="dispatcher"?g("rgArea"):"", vendor=role==="dispatcher"?g("rgVendor").trim().slice(0,60):"";
   const p1=g("rgP1"), p2=g("rgP2"), msg=document.getElementById("rgMsg"), btn=document.getElementById("rgBtn");
   const err=t=>{ msg.innerHTML=`<div class="msg err">${t}</div>`; };
@@ -9510,7 +9519,8 @@ async function regSubmit(){
       const L=xlArr(d.regs).filter(r=>r.status==="pending" || Date.now()-(r.doneTs||r.ts)<REG_KEEP_MS);
       if((d.users||[]).some(x=>String(x.username).toLowerCase()===user) || L.some(r=>r.status==="pending"&&r.username===user)){ dup=true; d.regs=L; return; }
       L.filter(r=>r.username===user).forEach(r=>{ r.status="old"; });
-      L.push({id, username:user, name, role, lp, area, vendor, password:h, ts:Date.now(), status:"pending", dev:(navigator.userAgent||"").slice(0,80)});
+      const rg={id, username:user, name, role, lp, area, vendor, password:h, ts:Date.now(), status:"pending", dev:(navigator.userAgent||"").slice(0,80)}; if(arm) rg.arm=arm;
+      L.push(rg);
       d.regs=L.filter(r=>r.status!=="old");
     });
     if(dup){ window._fbAck=null; btn.disabled=false; btn.textContent="📨 Kirim pendaftaran"; return err("Username baru saja dipakai orang lain. Pilih username lain."); }
@@ -9519,7 +9529,7 @@ async function regSubmit(){
       if(r.timeout){ btn.disabled=false; btn.textContent="📨 Kirim pendaftaran"; return err("Belum ada konfirmasi dari server (sinyal lemah?). Pendaftaran BELUM tentu masuk ke Admin. Pastikan Online, tunggu sebentar, lalu tekan Kirim lagi (kalau sudah masuk, akan muncul pesan username sudah menunggu persetujuan)."); } }
     try{ if(SAVE_LOGIN) localStorage.setItem("radar_lastuser", user); }catch(e){}
     showModal(`<h3 style="margin:0 0 6px;">✅ Pendaftaran terkirim</h3>
-      <div style="font-size:13px;line-height:1.7;">Username: <b style="font-family:monospace;font-size:16px;">${xlEsc(user)}</b><br>Daftar sebagai: <b>${xlEsc((ROLES.find(r=>r.key===role)||{}).label||role)}</b>${lp?` · LP <b>${xlEsc(lp)}</b>`:""}</div>
+      <div style="font-size:13px;line-height:1.7;">Username: <b style="font-family:monospace;font-size:16px;">${xlEsc(user)}</b><br>Daftar sebagai: <b>${xlEsc(userRoleLabel({role, arm}))}</b>${lp?` · LP <b>${xlEsc(lp)}</b>`:""}</div>
       <div style="font-size:12px;color:var(--text-dim);margin:10px 0 14px;">Tunggu persetujuan Admin${role==="cc"?" (Admin akan mengisi Kode Driver kamu)":""}. Setelah disetujui, login dengan username dan password yang tadi kamu buat.</div>
       <button type="button" class="btn btn-primary" onclick="closeModal();try{document.getElementById('loginUser').value='${xlEsc(user)}';}catch(e){}">OK</button>`);
   }catch(e){ btn.disabled=false; btn.textContent="📨 Kirim pendaftaran"; err(xlEsc(e.message||e)); }
@@ -9537,14 +9547,14 @@ function renderRegCard(){
   const P=regPending(); if(!P.length) return "";
   const data=DB.get(), lps=data.lpList||[];
   return `<div class="card" style="border:2px solid #f59e0b;"><h3>📝 Pendaftaran menunggu persetujuan (${P.length})</h3>
-    <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">Password dibuat sendiri oleh pendaftar (terenkripsi). Driver CC wajib diisi <b>Kode Driver</b> sebelum disetujui.</div>
-    ${P.map(r=>{ const rl=ROLES.find(x=>x.key===r.role)||{label:r.role,icon:"•"};
+    <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">Password dibuat sendiri oleh pendaftar (terenkripsi). Driver CC / SC / DC wajib diisi <b>Kode Driver</b> sebelum disetujui.</div>
+    ${P.map(r=>{ const rl=Object.assign({}, ROLES.find(x=>x.key===r.role)||{label:r.role,icon:"•"}); if(r.role==="cc"){ rl.label=userRoleLabel(r); rl.icon=drvArmOf(r)==="SC"?"🚐":drvArmOf(r)==="DC"?"🚛":"🚚"; }
       return `<div style="border:1px solid var(--line,rgba(0,0,0,.12));border-radius:10px;padding:10px 12px;margin-bottom:10px;">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><b>${xlEsc(r.name)}</b> <span class="mono" style="font-size:12px;">@${xlEsc(r.username)}</span></div><div style="font-size:11px;color:var(--text-dim);">${xlTime(r.ts)}</div></div>
         <div style="font-size:12px;margin:4px 0 8px;"><span class="badge gold">${rl.icon} ${xlEsc(rl.label)}</span>${r.lp?` <span class="badge">LP ${xlEsc(r.lp)}</span>`:""}${r.area?` <span class="badge">${xlEsc(r.area)}</span>`:""}${r.vendor?` <span class="badge">${xlEsc(r.vendor)}</span>`:""}</div>
         ${regNeedLp(r.role)?`<div class="field" style="margin-bottom:8px;"><label>LP</label><select id="rgaLp_${r.id}">${lps.map(l=>`<option value="${xlEsc(l)}" ${lpKey(l)===lpKey(r.lp)?"selected":""}>${xlEsc(l)}</option>`).join("")}</select></div>`:""}
         ${r.role==="dispatcher"?`<div class="field" style="margin-bottom:8px;"><label>Area kerja</label><select id="rgaArea_${r.id}">${areaOptions(String(r.area||""))}</select></div><div class="field" style="margin-bottom:8px;"><label>Nama vendor</label><input id="rgaVen_${r.id}" type="text" value="${xlEsc(r.vendor||"")}"></div>`:""}
-        ${r.role==="cc"?`<div class="field" style="margin-bottom:8px;"><label>Kode Driver (wajib)</label><input id="rgaDrv_${r.id}" type="text" placeholder="KMDCCDRV302" style="text-transform:uppercase;"></div>`:""}
+        ${r.role==="cc"?`<div class="field" style="margin-bottom:8px;"><label>Jenis armada</label>${armSelHtml("rgaArm_"+r.id, drvArmOf(r))}</div><div class="field" style="margin-bottom:8px;"><label>Kode Driver (wajib)</label><input id="rgaDrv_${r.id}" type="text" placeholder="KMDCCDRV302" style="text-transform:uppercase;"></div>`:""}
         <div style="display:flex;gap:8px;"><button type="button" class="btn btn-primary btn-sm" style="flex:2;" onclick="regApprove('${r.id}')">✔ Setuju</button>
         <button type="button" class="btn btn-danger btn-sm" style="flex:1;" onclick="regReject('${r.id}')">✖ Tolak</button></div></div>`; }).join("")}
   </div>`;
@@ -9554,6 +9564,7 @@ function regApprove(id){
   const lpEl=document.getElementById("rgaLp_"+id), drvEl=document.getElementById("rgaDrv_"+id);
   const lp=regNeedLp(r.role)?((lpEl&&lpEl.value)||r.lp||""):"";
   const drv=r.role==="cc"?((drvEl&&drvEl.value)||"").trim().toUpperCase():"";
+  const armEl=document.getElementById("rgaArm_"+id), arm=r.role==="cc"?(armEl?armEl.value:drvArmOf(r)):"";
   const arEl=document.getElementById("rgaArea_"+id), veEl=document.getElementById("rgaVen_"+id);
   const area=r.role==="dispatcher"?((arEl&&arEl.value)||r.area||""):"", vendor=r.role==="dispatcher"?(((veEl&&veEl.value)||r.vendor||"").trim().slice(0,60)):"";
   if(r.role==="dispatcher" && !area){ alert("Pilih Area kerja (KP1 / KP2) untuk "+r.name+"."); return; }
@@ -9567,7 +9578,8 @@ function regApprove(id){
     const x=xlArr(d.regs).find(y=>y.id===id && y.status==="pending"); if(!x) return;
     if((d.users||[]).some(u=>String(u.username).toLowerCase()===x.username)) return;
     if(drv && (d.users||[]).some(u=>u.drvCode===drv)) return;
-    d.users.push({username:x.username, name:x.name, password:x.password, role:x.role, lp, area, vendor, drvCode:drv, regTs:x.ts, approvedBy:(currentUser&&currentUser.name)||"", approvedTs:Date.now()});
+    const nu={username:x.username, name:x.name, password:x.password, role:x.role, lp, area, vendor, drvCode:drv, regTs:x.ts, approvedBy:(currentUser&&currentUser.name)||"", approvedTs:Date.now()}; if(arm) nu.arm=arm;
+    d.users.push(nu);
     d.regs=xlArr(d.regs).filter(y=>y.id!==id);
     ok=true;
   });
@@ -11602,7 +11614,7 @@ function dccpSaveEdit(){
     return;
   }
   editExecIdx(idx, rec);
-  { const ae=document.getElementById("dfArmada"); if(ae && canKeluarkanCC()){ const v=ae.value, k=normPlat(rec.police), cur=((DB.get().armada||{})[k]||{}).t||"";
+  { const ae=document.getElementById("dfArmada"); if(ae && canKeluarkanCC()){ const v=ae.value, k=normPlat(rec.police), _cm=((DB.get().armada||{})[k]||{}), cur=_cm.auto?"":(_cm.t||"");
       if(k && v!==cur) DB.set(d=>{ d.armada=(d.armada&&typeof d.armada==="object")?d.armada:{}; if(v) d.armada[k]={t:v, ts:Date.now(), by:(currentUser&&currentUser.name)||""}; else delete d.armada[k]; }); } }
   dccpEditIdx=null; render();
   if(idx===-1){ const r=spotAbsenNow(rec.police, rec.lp); if(r && !r.dup && !r.offline && !r.far) alert("Spot Order "+rec.police+" tersimpan.\n\nCC ini sudah di dekat yard, langsung "+(r.stall?"masuk STALL "+ccLbl(r.stall)+". HP driver berbunyi (perintah masuk).":r.hold?"tercatat di Parkir Luar sampai jam "+holdHm(r.due)+".":"masuk waiting list no. "+r.queue+". HP driver mendapat kabar.")); }
@@ -11976,7 +11988,7 @@ function dccpEditForm(data){
       <label>Plat CC<input id="dfPolice" value="${r.police}" placeholder="B 1234 ABC" ${idx!==-1?'readonly style="background:#F1F3F6;color:#555;"':""}>${idx!==-1?'<span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Ganti plat lewat 🔁 CC Pengganti</span>':""}</label>
       <label>LP<input id="dfLP" list="dfLPlist" value="${r.lp}"><datalist id="dfLPlist">${lpOpts}</datalist></label>
       <label>Model<input id="dfModel" value="${r.model||""}"></label>
-      ${(canKeluarkanCC()&&!isViewer())?(()=>{ const m=((DB.get().armada||{})[normPlat(r.police)]||{}).t||""; return `<label>Jenis armada<select id="dfArmada"><option value="" ${!m?"selected":""}>Ikuti DCCP / DSCP (kolom CC Model)</option><option value="CC" ${m==="CC"?"selected":""}>Car Carrier (maks. 6 unit)</option><option value="SC" ${m==="SC"?"selected":""}>Single Carrier (1 unit)</option><option value="TOW" ${m==="TOW"?"selected":""}>Towing (1 unit)</option><option value="DC" ${m==="DC"?"selected":""}>Double Carrier (2 unit)</option><option value="TC" ${m==="TC"?"selected":""}>Triple Carrier (3 unit)</option></select><span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Disimpan per plat, berlaku juga di jadwal berikutnya.</span></label>`; })():""}
+      ${(canKeluarkanCC()&&!isViewer())?(()=>{ const _mm=((DB.get().armada||{})[normPlat(r.police)]||{}), m=_mm.auto?"":(_mm.t||""); return `<label>Jenis armada<select id="dfArmada"><option value="" ${!m?"selected":""}>Ikuti DCCP / DSCP (kolom CC Model)</option><option value="CC" ${m==="CC"?"selected":""}>Car Carrier (maks. 6 unit)</option><option value="SC" ${m==="SC"?"selected":""}>Single Carrier (1 unit)</option><option value="TOW" ${m==="TOW"?"selected":""}>Towing (1 unit)</option><option value="DC" ${m==="DC"?"selected":""}>Double Carrier (2 unit)</option><option value="TC" ${m==="TC"?"selected":""}>Triple Carrier (3 unit)</option></select><span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Disimpan per plat, berlaku juga di jadwal berikutnya.</span></label>`; })():""}
       <label>Nama Driver<input id="dfDriver" value="${r.driver||""}"></label>
       ${canSetDrvCode()?`<label>Kode Driver (untuk TLS)<input id="dfDrvCode" value="${r.drvCode||""}" placeholder="KMDCCDRV302" style="text-transform:uppercase;"></label>`:""}
       <label>Jadwal (jam)<input id="dfTime" type="time" value="${r.schedTime||""}"></label>
@@ -17632,7 +17644,7 @@ function usrRender(){
   el.innerHTML=(show.map(([u,i])=>`<div class="urow">
     <div class="urow-main">
       <div style="min-width:0;"><b>${esc(u.name)}</b>${u.off?` <span class="badge" style="background:#FDE2E2;color:#B91C1C;">⛔ NONAKTIF</span>`:""}<div style="font-size:12px;color:var(--text-dim);word-break:break-all;">${esc(u.username)}</div></div>
-      <div style="text-align:right;"><span class="badge gold">${esc(u.role)}</span>${u.lp?` <span class="badge">LP ${esc(u.lp)}</span>`:''}${u.area?` <span class="badge">${esc(u.area)}</span>`:''}${u.vendor?` <span class="badge">${esc(u.vendor)}</span>`:''}${u.drvCode?` <span class="badge">${esc(u.drvCode)}</span>`:''}${String(u.username).toLowerCase()==="user"?` <span class="badge" style="background:#1a7f3c;color:#fff;">BEBAS PLAT</span>`:''}</div>
+      <div style="text-align:right;"><span class="badge gold">${esc(u.role==="cc"?userRoleLabel(u):u.role)}</span>${u.lp?` <span class="badge">LP ${esc(u.lp)}</span>`:''}${u.area?` <span class="badge">${esc(u.area)}</span>`:''}${u.vendor?` <span class="badge">${esc(u.vendor)}</span>`:''}${u.drvCode?` <span class="badge">${esc(u.drvCode)}</span>`:''}${String(u.username).toLowerCase()==="user"?` <span class="badge" style="background:#1a7f3c;color:#fff;">BEBAS PLAT</span>`:''}</div>
     </div>
     <div class="urow-act">
       <button type="button" class="btn-outline btn btn-sm" onclick="pwResetOpen(${i})">🔑 Reset</button>
@@ -17690,6 +17702,7 @@ function renderAdmin(){
         <div class="field"><label>Password</label><input id="newPass" type="text"></div>
         <div class="field"><label>Role</label>
           <select id="newRole">${ROLES.map(r=>`<option value="${r.key}">${r.label}</option>`).join("")}</select>
+          <div style="margin-top:6px;"><label style="font-size:12px;">Jenis armada (khusus Driver CC / SC / DC)</label>${armSelHtml("newArm","")}</div>
         </div>
         <div class="field"><label>LP (wajib untuk Koordinator &amp; Driver CC)</label><select id="newLP"><option value="">-- pilih LP --</option>${(data.lpList||[]).map(l=>`<option value="${l}">${l}</option>`).join("")}</select></div>
         <div class="field"><label>Area kerja (untuk Dispatcher)</label><select id="newArea">${areaOptions("")}</select></div>
@@ -19163,7 +19176,11 @@ function ccShiftPlatSave(plat){
       const prev=(d.ccShiftPlat||[]).filter(x=>x.u===un && (ccPlatNorm(x.plat)||x.plat)===k && ((x.day===day && (x.slot||"")===slot) || Date.now()-(+x.ts||0)<14*3600000)).sort((p,q)=>(+p.ts||0)-(+q.ts||0))[0];
       const a=(d.ccShiftPlat||[]).filter(x=>x.u!==un && x.day>=day-2*86400000); const ne={u:un, plat:ccPlatNorm(plat)||plat, shift:sh, day, slot, ts:Date.now()};
       if(prev) ne.since=+prev.since||+prev.ts||ne.ts;   /* login ulang (shift sama, atau shift berikutnya ≤14 jam): surat jalan sejak awal pegang plat tetap terlihat */
-      a.push(ne); d.ccShiftPlat=a; });
+      a.push(ne); d.ccShiftPlat=a;
+      /* 17 Des: akun Driver SC / DC → plat ini ditandai SC / DC sebagai PETUNJUK (dipakai hanya kalau plat tidak ada di DCCP/DSCP
+         dan belum diatur Admin; jadwal & setelan Admin tetap yang menang) */
+      const _arm=drvArmOf(currentUser), _ak=normPlat(plat);
+      if(_arm && _ak){ d.armada=d.armada||{}; const cur=d.armada[_ak]; if(!cur || cur.auto) d.armada[_ak]={t:_arm, auto:1, by:"akun "+un, ts:Date.now()}; } });
   }catch(e){}
 }
 /* Plat diingat dari HP (shift yang sama): pastikan akun ini tercatat sebagai pemegang plat di server.
@@ -20904,7 +20921,8 @@ function addUser(){
   if(DB.get().users.some(x=>x.username===u)){ alert("Username sudah dipakai. Pilih username lain."); return; }
   if(drvCode && DB.get().users.some(x=>x.drvCode===drvCode)){ alert("Kode driver "+drvCode+" sudah dipakai akun lain."); return; }
   const area=r==="dispatcher"?((document.getElementById("newArea")||{}).value||""):"", vendor=r==="dispatcher"?((document.getElementById("newVendor")||{}).value||"").trim().slice(0,60):"";
-  pwHash(p).then(h=>{ DB.set(d=>{ d.users.push({username:u, name:n, password:h, mustChange:true, role:r, lp, area, vendor, drvCode}); }); })
+  const arm=r==="cc"?((document.getElementById("newArm")||{}).value||""):"";
+  pwHash(p).then(h=>{ DB.set(d=>{ const nu={username:u, name:n, password:h, mustChange:true, role:r, lp, area, vendor, drvCode}; if(arm) nu.arm=arm; d.users.push(nu); }); })
     .catch(e=>alert(e.message||e));
 }
 function deleteUser(i){
@@ -20932,6 +20950,7 @@ function editUser(i){
     </div>
     <div class="field"><label>Area kerja Dispatcher (KP1 / KP2)</label><select id="editArea">${areaOptions(String(u.area||"").toUpperCase())}</select></div>
     <div class="field"><label>Nama vendor (Dispatcher)</label><input id="editVendor" type="text" value="${xlEsc(u.vendor||"")}" placeholder="contoh: nama perusahaan vendor"></div>
+    <div class="field"><label>Jenis armada (khusus Driver CC / SC / DC)</label>${armSelHtml("editArm", drvArmOf(u))}</div>
     <div class="field"><label>Kode Driver (opsional, biasanya diisi Delivery)</label><input id="editDrv" type="text" value="${u.drvCode||""}" style="text-transform:uppercase;"></div>
     <div style="font-size:11px;color:var(--text-dim);margin:-4px 0 10px;">Password tersimpan terenkripsi, jadi Admin tidak bisa melihatnya. Kalau user lupa, isi password baru di atas; user wajib menggantinya saat login berikutnya.</div>
     <button class="btn btn-primary" onclick="saveUserEdit(${i})">💾 Simpan Perubahan</button>
@@ -20949,7 +20968,7 @@ function saveUserEdit(i){
   if(drvCode && DB.get().users.some((x,k)=>k!==i && x.drvCode===drvCode)){ alert("Kode driver "+drvCode+" sudah dipakai akun lain."); return; }
   const prev = DB.get().users[i]||{}, prevName = prev.username, prevRole = prev.role;
   const apply = h=>{ DB.set(d=>{ let k=i; if(!d.users[k] || d.users[k].username!==prevName || d.users[k].role!==prevRole) k=d.users.findIndex(x=>x.username===prevName && x.role===prevRole); if(k<0) return;
-      const o=d.users[k]; d.users[k]=Object.assign({}, o, {username:u, name:n, role:r, lp, drvCode, area:(r==="dispatcher"?((document.getElementById("editArea")||{}).value||""):""), vendor:(r==="dispatcher"?((document.getElementById("editVendor")||{}).value||"").trim().slice(0,60):"")}, h?{password:h, mustChange:true}:{}); }); closeModal(); };
+      const o=d.users[k], _arm=r==="cc"?((document.getElementById("editArm")||{}).value||""):""; d.users[k]=Object.assign({}, o, {username:u, name:n, role:r, lp, drvCode, arm:_arm, area:(r==="dispatcher"?((document.getElementById("editArea")||{}).value||""):""), vendor:(r==="dispatcher"?((document.getElementById("editVendor")||{}).value||"").trim().slice(0,60):"")}, h?{password:h, mustChange:true}:{}); }); closeModal(); };
   if(p) pwHash(p).then(apply).catch(e=>alert(e.message||e)); else apply(null);
 }
 const MODEL_PALETTE=["#3C86D4","#8E5BD6","#E3B23C","#DE4B4B","#0E9F8E","#D6336C","#8A6C24","#F08C00","#2F9E44","#5C7CFA","#495057","#C2255C"];
