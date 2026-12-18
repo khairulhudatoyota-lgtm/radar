@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 21.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 22.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6840,14 +6840,20 @@ let draftPick = {};
 /* 18 Des 07.20 (Khairul: "FIFO: kalau 16A no.1 sudah diambil, selama stall itu belum habis tidak boleh ambil stall lain — ini mencar-mencar").
    Stall yang SUDAH MULAI diambil (ada unitnya di ILS aktif, atau ILS ≤7 hari terakhir mengambil unit dari stall itu dan masih tersisa unit
    yang diparkir sebelum ILS itu dibuat) dihabiskan dulu oleh Single / Double / Triple Carrier sebelum membuka stall lain. */
+/* 18 Des 22.10 (Khairul: "17B dan 16B kenapa tidak ketarik" — semua stall tertulis HABISKAN): unit yang dipindah dari luar stall membawa
+   jam input lama, jadi stall yang diisi ulang dianggap masih sisa batch lama. Sekarang: jam MASUK SLOT (inTs) yang dipakai, dan stall yang
+   PENUH 6/6 tanpa unit di ILS tidak pernah dianggap bolong. */
+function uPlaceTs(u){ return +((u && (u.inTs || u.ts)) || 0); }
 function stallStartedSet(data){
-  const S=new Set(), now=Date.now(), first={};
+  const S=new Set(), now=Date.now(), first={}, cnt={}, inIls={};
   try{
     for(const [k,u] of Object.entries(data.units||{})){ if(!u || isOffKey(k)) continue; const g=groupOf(k);
-      if(u.ilsId){ if(!u.prio) S.add(g); continue; }   /* unit PRIORITAS yang diambil duluan tidak "membuka" stall */
-      const t=+u.ts||0; if(first[g]==null || t<first[g]) first[g]=t; }
+      cnt[g]=(cnt[g]||0)+1;
+      if(u.ilsId){ inIls[g]=1; if(!u.prio) S.add(g); continue; }   /* unit PRIORITAS yang diambil duluan tidak "membuka" stall */
+      const t=uPlaceTs(u); if(first[g]==null || t<first[g]) first[g]=t; }
     (data.ils||[]).forEach(b=>{ if(!b || now-(+b.ts||0)>7*86400000) return;
       (b.units||[]).forEach(x=>{ const sl=String((x&&x.slot)||""); if(!sl || isOffKey(sl) || x.prio) return; const g=groupOf(sl); if(first[g]!=null && first[g] < (+b.ts||0)) S.add(g); }); });
+    Object.keys(cnt).forEach(g=>{ if(cnt[g]>=CONFIG.SLOTS_PER_STALL && !inIls[g]) S.delete(g); });   /* 6/6 utuh = stall penuh, bukan sisa */
   }catch(e){}
   return S;
 }
@@ -6875,7 +6881,7 @@ function stallFifoInfo(data){
   const M={}, opened=stallStartedSet(data);
   for(const [k,u] of Object.entries(data.units||{})){ if(!u || isOffKey(k)) continue; const g=groupOf(k), t=+u.ts||0;
     const x=M[g]||(M[g]={stall:g, all:0, maxTs:0, firstTs:Infinity, ils:0, df:0, b:0, prio:0});
-    x.all++; if(t>x.maxTs) x.maxTs=t; if(t<x.firstTs) x.firstTs=t; if(u.ilsId) x.ils++; else if(dfBlockOf(data,u.frame)) x.df++; if(u.batam) x.b++; if(u.prio && !u.ilsId) x.prio++; }
+    x.all++; { const pt=uPlaceTs(u); if(pt>x.maxTs) x.maxTs=pt; if(pt<x.firstTs) x.firstTs=pt; } if(u.ilsId) x.ils++; else if(dfBlockOf(data,u.frame)) x.df++; if(u.batam) x.b++; if(u.prio && !u.ilsId) x.prio++; }
   Object.values(M).forEach(x=>{ x.opened=opened.has(x.stall); x.closed=x.opened || x.all>=CONFIG.SLOTS_PER_STALL; x.rank=x.closed ? x.maxTs : 1e15+x.firstTs; x.free=x.all-x.ils-x.df; x.mixed=x.b>0 && x.b<x.all; });
   return M;
 }
@@ -17296,7 +17302,7 @@ function parkOffStall(){
 function moveOffToSlot(d, offKey, slot){
   const o = d.units[offKey]; if(!o) return;
   const n = d.units[slot];
-  n.ts = o.ts; n.driver = o.driver || n.driver; n.movedFrom = o.loc || "";
+  n.ts = o.ts; n.inTs = Date.now(); n.driver = o.driver || n.driver; n.movedFrom = o.loc || "";   /* 18 Des 22.10: ts = jam input awal (FIFO unit), inTs = jam masuk slot ini */
   if(o.batam) n.batam = true; if(o.prio) n.prio = true;   /* tanda BATAM / PRIORITAS dari luar stall tidak boleh hilang */
   delete d.units[offKey];
 }
