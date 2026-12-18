@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 07.25";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 08.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6883,8 +6883,11 @@ function ccProposals(data){
   scQ.forEach(({n, base, wantB, man})=>{
     const scan = pool=>{ let best=null;
       pool.forEach(([st,pr])=>{ (st.units||[]).forEach(k=>{ const u=data.units[k]; if(!u || scTaken.has(k) || !!u.batam!==!!wantB) return;
-        const key=[oRank(st), u.prio?0:1, opened.has(String(st.stall))?0:1, pr, uTs(k), k];   /* order NVDC → unit prioritas → stall yang sudah dibuka → stall bebas → paling lama */
-        const lt=(A,B)=>{ for(let i=0;i<5;i++){ if(A[i]<B[i]) return true; if(A[i]>B[i]) return false; } return String(A[5])<String(B[5]); };
+        /* 18 Des 08.40 (Khairul: "FIFO itu ikut yang PENUH duluan — 16A penuh duluan → 16A sampai habis"): stall penuh diurutkan menurut
+           waktu penuhnya (unit ke-6 diparkir); stall yang belum penuh baru dipakai kalau tidak ada stall penuh. */
+        const fullR = st.n>=CONFIG.SLOTS_PER_STALL ? (+st.fullTs||0) : 1e15+(+st.firstTs||0);
+        const key=[oRank(st), u.prio?0:1, opened.has(String(st.stall))?0:1, fullR, pr, uTs(k), k];   /* order NVDC → unit prioritas → stall yang sudah dibuka → stall yang penuh duluan → stall bebas → unit paling lama */
+        const lt=(A,B)=>{ for(let i=0;i<6;i++){ if(A[i]<B[i]) return true; if(A[i]>B[i]) return false; } return String(A[6])<String(B[6]); };
         if(!best || lt(key, best.key)) best={k, st, key}; }); });
       return best; };
     /* 9 Des: Double/Triple Carrier — unit pertama = unit paling lama (FIFO); unit berikutnya diutamakan dari STALL YANG SAMA (paling lama dulu),
