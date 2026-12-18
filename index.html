@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 10.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 10.25";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6827,7 +6827,7 @@ function stallStats(data){
 }
 let draftStall = {};            // {ccNum: nomor stall} pilihan manual MP
 /* 18 Des 07.20 (Khairul: "FIFO: kalau 16A no.1 sudah diambil, selama stall itu belum habis tidak boleh ambil stall lain — ini mencar-mencar").
-   Stall yang SUDAH MULAI diambil (ada unitnya di ILS aktif, atau ILS ≤3 hari terakhir mengambil unit dari stall itu dan masih tersisa unit
+   Stall yang SUDAH MULAI diambil (ada unitnya di ILS aktif, atau ILS ≤7 hari terakhir mengambil unit dari stall itu dan masih tersisa unit
    yang diparkir sebelum ILS itu dibuat) dihabiskan dulu oleh Single / Double / Triple Carrier sebelum membuka stall lain. */
 function stallStartedSet(data){
   const S=new Set(), now=Date.now(), first={};
@@ -6835,7 +6835,7 @@ function stallStartedSet(data){
     for(const [k,u] of Object.entries(data.units||{})){ if(!u || isOffKey(k)) continue; const g=groupOf(k);
       if(u.ilsId){ if(!u.prio) S.add(g); continue; }   /* unit PRIORITAS yang diambil duluan tidak "membuka" stall */
       const t=+u.ts||0; if(first[g]==null || t<first[g]) first[g]=t; }
-    (data.ils||[]).forEach(b=>{ if(!b || now-(+b.ts||0)>3*86400000) return;
+    (data.ils||[]).forEach(b=>{ if(!b || now-(+b.ts||0)>7*86400000) return;
       (b.units||[]).forEach(x=>{ const sl=String((x&&x.slot)||""); if(!sl || isOffKey(sl) || x.prio) return; const g=groupOf(sl); if(first[g]!=null && first[g] < (+b.ts||0)) S.add(g); }); });
   }catch(e){}
   return S;
@@ -6855,6 +6855,7 @@ function stallFifoInfo(data){
 function ccProposals(data){
   const stats = stallStats(data), used = new Set(), usedBy = {}, manualBy = {}, out = [], ccs = [];
   const FI = stallFifoInfo(data), fRank = x=>{ const f=FI[x.stall]; return f ? f.rank : 1e15+(+x.firstTs||0); };
+  const bolOpen = stallStartedSet(data), ccTaken = new Set(), uTs0 = k=>{ const u=data.units[k]; return (u && +u.ts)||0; };   /* 18 Des: stall bolong + unit yang sudah dijatah CC */
   const ordM = (typeof nvoActiveStalls==="function") ? nvoActiveStalls(data) : new Map(), oRank = x=>ordM.has(x.stall) ? (+ordM.get(x.stall).ts||0) : Infinity;   /* 21 Nov: stall order NVDC didahulukan */
   for(let i=1;i<=CONFIG.CC_TOTAL;i++){ if(data.cc[i]) ccs.push({n:i, c:data.cc[i]}); }
   ccs.sort((a,b)=>(a.c.ts||0)-(b.c.ts||0));
@@ -6876,6 +6877,25 @@ function ccProposals(data){
     if(c.dismissed){ out.push({...base, ready:false, stall:null, units:[], have:0, cands:[]}); continue; }
     if(manual[n] && manual[n].none){ out.push({...base, ready:false, stall:null, units:[], have:0, noStall:true}); continue; }
     let pick = manual[n] || null;
+    /* 18 Des 10.20 (Khairul: "yang sudah terlanjur bolong stall karena sudah diangkut, habisin dulu"): kalau ada stall BOLONG (sebagian unitnya
+       sudah diangkut) yang jenisnya sesuai, CC mengambil sisa stall itu dulu, lalu dilengkapi sampai 6 dari stall berikutnya menurut urutan FIFO
+       (stall bolong lain → stall yang penuh duluan). Stall pilihan manual MP tetap dipakai. */
+    if(!pick){
+      const bol = stats.filter(x=>!used.has(x.stall) && okFor(x,wantB) && bolOpen.has(String(x.stall)) && x.n>0).sort((a,b)=>(oRank(a)-oRank(b))||(fRank(a)-fRank(b)));
+      if(bol.length){
+        const cap = CONFIG.MAX_LOAD_PER_CC, got=[], sts=[];
+        const takeFrom = st=>{ const fresh=st.units.filter(k=>!ccTaken.has(k)).sort((a,b)=>(uTs0(a)-uTs0(b))||a.localeCompare(b));
+          for(const k of fresh){ if(got.length>=cap) break; const u=data.units[k]; if(!u || !!u.batam!==!!wantB) continue; got.push(k); ccTaken.add(k); }
+          if(!sts.includes(String(st.stall)) && fresh.some(k=>got.includes(k))) sts.push(String(st.stall));
+          st.units=st.units.filter(k=>!ccTaken.has(k)); st.n=st.units.length; if(!st.n) used.add(st.stall); else bolOpen.add(String(st.stall)); };
+        takeFrom(bol[0]);
+        if(got.length<cap){ const nx = stats.filter(x=>!used.has(x.stall) && x.n>0 && okFor(x,wantB) && !manualBy[x.stall]).sort((a,b)=>(oRank(a)-oRank(b))||((bolOpen.has(String(a.stall))?0:1)-(bolOpen.has(String(b.stall))?0:1))||(fRank(a)-fRank(b)));
+          for(const st of nx){ if(got.length>=cap) break; takeFrom(st); } }
+        usedBy[sts[0]]=n;
+        out.push({...base, ready:got.length>=cap, stall:sts[0]||null, stalls:sts, units:got, have:got.length, bolong:true});
+        continue;
+      }
+    }
     if(!pick){
       const cand = stats.filter(x=>!used.has(x.stall) && okFor(x,wantB));
       const pR = x=>x.prio>0?0:1;   /* 27 Nov: stall berisi unit PRIORITAS dikirim duluan (sesudah order NVDC) */
@@ -6892,10 +6912,10 @@ function ccProposals(data){
      manual MP dipakai kalau ada. Stall penuh yang sudah jadi jatah CC tidak diganggu. */
   const uTs = k=>{ const u=data.units[k]; return (u && +u.ts)||0; };
   const readyStall = new Set(out.filter(x=>x.ready && x.stall).map(x=>String(x.stall)));
-  const opened = stallStartedSet(data);   /* 18 Des: stall yang sudah mulai diambil → dihabiskan dulu */
+  const opened = bolOpen;   /* 18 Des: stall yang sudah mulai diambil (termasuk yang baru dibuka CC di atas) → dihabiskan dulu */
   scQ.forEach(({n, base, wantB, man})=>{
     const scan = pool=>{ let best=null;
-      pool.forEach(([st,pr])=>{ (st.units||[]).forEach(k=>{ const u=data.units[k]; if(!u || scTaken.has(k) || !!u.batam!==!!wantB) return;
+      pool.forEach(([st,pr])=>{ (st.units||[]).forEach(k=>{ const u=data.units[k]; if(!u || scTaken.has(k) || ccTaken.has(k) || !!u.batam!==!!wantB) return;
         /* 18 Des 08.40 (Khairul: "FIFO itu ikut yang PENUH duluan — 16A penuh duluan → 16A sampai habis"): stall penuh diurutkan menurut
            waktu penuhnya (unit ke-6 diparkir); stall yang belum penuh baru dipakai kalau tidak ada stall penuh. */
         const fullR = fRank(st);
