@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 16.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 21.10";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6892,7 +6892,7 @@ function ccProposals(data){
   const manual = {};
   active.forEach(({n,c})=>{ const want = draftStall[n]; if(!want || want==="PICK") return;
     if(want==="NONE"){ manual[n]={none:true}; return; }   /* MP memilih: ILS hanya dari unit luar stall yang dicentang */
-    const st = stats.find(x=>String(x.stall)===String(want) && !used.has(x.stall) && okFor(x, wantBOf(n,c)));
+    const st = stats.find(x=>String(x.stall)===String(want) && !used.has(x.stall) && okFor(x, wantBOf(n,c)) && (ccIsSC(data, c.plat) || !bolOpen.has(String(x.stall))));
     if(st){ used.add(st.stall); manualBy[st.stall]=n; manual[n]=st; } });
   const scTaken = new Set(), scQ = [];
   for(const {n,c} of ccs){
@@ -6904,27 +6904,12 @@ function ccProposals(data){
     if(c.dismissed){ out.push({...base, ready:false, stall:null, units:[], have:0, cands:[]}); continue; }
     if(manual[n] && manual[n].none){ out.push({...base, ready:false, stall:null, units:[], have:0, noStall:true}); continue; }
     let pick = manual[n] || null;
-    /* 18 Des 10.20 (Khairul: "yang sudah terlanjur bolong stall karena sudah diangkut, habisin dulu"): kalau ada stall BOLONG (sebagian unitnya
-       sudah diangkut) yang jenisnya sesuai, CC mengambil sisa stall itu dulu, lalu dilengkapi sampai 6 dari stall berikutnya menurut urutan FIFO
-       (stall bolong lain → stall yang penuh duluan). Stall pilihan manual MP tetap dipakai. */
+    /* 18 Des 21.00 (Khairul: "kenapa kalau CC ngambil unitnya berantakan"): CC 6 unit kembali mengambil 1 STALL UTUH (stall yang penuh
+       duluan). Stall bolong dihabiskan Single / Double / Triple Carrier, atau dipilih manual lewat "Stall unit". */
+    /* 18 Des 21.05 (Khairul: "CC wajib stall yang penuh; stall yang ada unit SISA karena diambil SC/DC tidak boleh diambil CC — langsung
+       pindah ke stall yang isinya penuh, sisanya biar diambil SC/DC lain"): stall bolong tidak pernah jadi jatah CC, otomatis maupun manual. */
     if(!pick){
-      const bol = stats.filter(x=>!used.has(x.stall) && okFor(x,wantB) && bolOpen.has(String(x.stall)) && x.n>0).sort((a,b)=>(oRank(a)-oRank(b))||(fRank(a)-fRank(b)));
-      if(bol.length){
-        const cap = CONFIG.MAX_LOAD_PER_CC, got=[], sts=[];
-        const takeFrom = st=>{ const fresh=st.units.filter(k=>!ccTaken.has(k)).sort((a,b)=>(slotRank(data,a)-slotRank(data,b))||(uTs0(a)-uTs0(b))||a.localeCompare(b));
-          for(const k of fresh){ if(got.length>=cap) break; const u=data.units[k]; if(!u || !!u.batam!==!!wantB) continue; got.push(k); ccTaken.add(k); }
-          if(!sts.includes(String(st.stall)) && fresh.some(k=>got.includes(k))) sts.push(String(st.stall));
-          st.units=st.units.filter(k=>!ccTaken.has(k)); st.n=st.units.length; if(!st.n) used.add(st.stall); else bolOpen.add(String(st.stall)); };
-        takeFrom(bol[0]);
-        if(got.length<cap){ const nx = stats.filter(x=>!used.has(x.stall) && x.n>0 && okFor(x,wantB) && !manualBy[x.stall]).sort((a,b)=>(oRank(a)-oRank(b))||((bolOpen.has(String(a.stall))?0:1)-(bolOpen.has(String(b.stall))?0:1))||(fRank(a)-fRank(b)));
-          for(const st of nx){ if(got.length>=cap) break; takeFrom(st); } }
-        usedBy[sts[0]]=n;
-        out.push({...base, ready:got.length>=cap, stall:sts[0]||null, stalls:sts, units:got, have:got.length, bolong:true});
-        continue;
-      }
-    }
-    if(!pick){
-      const cand = stats.filter(x=>!used.has(x.stall) && okFor(x,wantB));
+      const cand = stats.filter(x=>!used.has(x.stall) && okFor(x,wantB) && !bolOpen.has(String(x.stall)));
       const pR = x=>x.prio>0?0:1;   /* 27 Nov: stall berisi unit PRIORITAS dikirim duluan (sesudah order NVDC) */
       const full = cand.filter(x=>x.n>=CONFIG.SLOTS_PER_STALL).sort((a,b)=>(oRank(a)-oRank(b))||(pR(a)-pR(b))||(b.prio-a.prio)||(fRank(a)-fRank(b)))[0];
       pick = full || cand.slice().sort((a,b)=>(oRank(a)-oRank(b))||(pR(a)-pR(b))||b.n-a.n||a.firstTs-b.firstTs)[0] || null;
@@ -6974,7 +6959,7 @@ function ccProposals(data){
   });
   out.sort((a,b)=>(a.ccTs||0)-(b.ccTs||0));
   out.forEach(p=>{ if(p.stall && ordM.has(p.stall)) p.nvo=ordM.get(p.stall); });
-  out.forEach(p=>{ p.cands = stats.filter(x=>okFor(x,p.batam) && (!manualBy[x.stall] || manualBy[x.stall]===p.n)).map(x=>({stall:x.stall, n:x.n})); });
+  out.forEach(p=>{ p.cands = stats.filter(x=>okFor(x,p.batam) && (!manualBy[x.stall] || manualBy[x.stall]===p.n)).map(x=>({stall:x.stall, n:x.n, sisa:bolOpen.has(String(x.stall))})); });
   out.forEach(p=>{ if(!p.cap) p.cap=CONFIG.MAX_LOAD_PER_CC; });
   return out;
 }
@@ -7059,7 +7044,7 @@ function fifoQueueHtml(data){
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">${tags}</div></div></div>`; }).join("");
   return `<details ${_fifoOpen?"open":""} ontoggle="_fifoOpen=this.open" class="card" style="padding:10px 12px;margin-bottom:10px;">
     <summary style="cursor:pointer;font-weight:900;font-size:14px;">📋 Urutan FIFO stall <span style="font-weight:600;color:var(--text-dim);font-size:12px;">(yang penuh duluan diambil duluan, sampai habis)</span></summary>
-    <div style="font-size:11.5px;color:var(--text-dim);margin:6px 0 2px;line-height:1.45;">Urutan: order NVDC → stall yang <b>sedang diambil</b> dihabiskan dulu → stall yang <b>penuh duluan</b> (jam unit terakhir diparkir) → stall yang masih diisi. Unit ⭐ prioritas tetap didahulukan. Stall campur Batam+reguler tidak diambil CC 6 unit.</div>
+    <div style="font-size:11.5px;color:var(--text-dim);margin:6px 0 2px;line-height:1.45;"><b>CC 6 unit</b> selalu ambil 1 stall penuh utuh, urut yang <b>penuh duluan</b>. <b>SC / DC</b> menghabiskan dulu stall yang <b>sedang diambil</b>, lalu stall yang penuh duluan. Order NVDC dan unit ⭐ prioritas tetap didahulukan. Stall campur Batam+reguler tidak diambil CC 6 unit.</div>
     ${rows}</details>`;
 }
 function draftCardsHtml(data){
@@ -7094,7 +7079,7 @@ function draftCardsHtml(data){
   const typeSw = p=>`<div style="display:flex;gap:6px;margin:6px 0;"><span style="font-size:11px;color:var(--text-dim);align-self:center;">Muatan:</span>
       <button class="linechip ${!p.batam?'on':''}" style="padding:4px 12px;font-size:12px;" onclick="draftSetType(${p.n},'R')">Reguler</button>
       <button class="linechip ${p.batam?'on':''}" style="padding:4px 12px;font-size:12px;" onclick="draftSetType(${p.n},'B')">🟠 Batam</button></div>`;
-  const stallSel = p=>`<div style="display:flex;gap:6px;margin:6px 0;align-items:center;"><span style="font-size:11px;color:var(--text-dim);">Stall unit:</span><select onchange="draftSetStall(${p.n},this.value)" style="flex:1;max-width:260px;"><option value="">Otomatis (urut FIFO)</option>${p.sc?`<option value="PICK" ${draftStall[p.n]==="PICK"?"selected":""}>✋ Pilih unit sendiri (tap slot)</option>`:""}${(p.cands||[]).map(c=>`<option value="${c.stall}" ${String(draftStall[p.n])===String(c.stall)?"selected":""}>Stall ${c.stall} · ${c.n}/${CONFIG.SLOTS_PER_STALL} unit${c.n>=CONFIG.SLOTS_PER_STALL?" (penuh)":""}</option>`).join("")}${(draftStall[p.n]==="NONE" || draftOffList(data,p).length)?`<option value="NONE" ${draftStall[p.n]==="NONE"?"selected":""}>Tanpa stall (hanya unit luar stall)</option>`:""}</select></div>`;
+  const stallSel = p=>`<div style="display:flex;gap:6px;margin:6px 0;align-items:center;"><span style="font-size:11px;color:var(--text-dim);">Stall unit:</span><select onchange="draftSetStall(${p.n},this.value)" style="flex:1;max-width:260px;"><option value="">Otomatis (urut FIFO)</option>${p.sc?`<option value="PICK" ${draftStall[p.n]==="PICK"?"selected":""}>✋ Pilih unit sendiri (tap slot)</option>`:""}${(p.cands||[]).map(c=>{ const lock=c.sisa && !p.sc; return `<option value="${c.stall}" ${String(draftStall[p.n])===String(c.stall)?"selected":""} ${lock?"disabled":""}>Stall ${c.stall} · ${c.n}/${CONFIG.SLOTS_PER_STALL} unit${c.sisa?" · sisa"+(lock?" (khusus SC/DC)":""):c.n>=CONFIG.SLOTS_PER_STALL?" (penuh)":""}</option>`; }).join("")}${(draftStall[p.n]==="NONE" || draftOffList(data,p).length)?`<option value="NONE" ${draftStall[p.n]==="NONE"?"selected":""}>Tanpa stall (hanya unit luar stall)</option>`:""}</select></div>`;
   const chipsOf = keys=>keys.map(k=>{ const u = data.units[k]; return u?`<span class="dchip" ${isOffKey(k)?'style="border-color:#E8833A;background:#FFF3E0;"':''}>${isOffKey(k)?"📍 ":""}${u.frame.slice(-6)} · ${u.model}${u.prio?" ⭐":""}</span>`:""; }).join("");
   const offBlock = p=>{ const L=draftOffList(data,p); if(!L.length) return ""; const sel=draftOffSel(data,p), taken=draftOffTaken(p.n);
     return `<details ${sel.length||draftOffOpen[p.n]||p.noStall?"open":""} ontoggle="draftOffOpen[${p.n}]=this.open" style="margin:8px 0 0;border:1.5px dashed #E8833A;border-radius:10px;padding:6px 10px;background:#FFFBF5;">
