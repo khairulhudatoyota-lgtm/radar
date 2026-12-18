@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 14.35";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 16.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -7014,11 +7014,17 @@ function draftSaveDrvInput(n){ const el=document.getElementById("drvIn"+n); if(e
 function draftSetStall(n, v){
   if(v==="PICK" && draftStall[n]!=="PICK"){ try{ const p=ccProposals(DB.get()).find(x=>x.n===n); draftPick[n]=(p&&p.units||[]).filter(k=>!isOffKey(k)); }catch(e){ draftPick[n]=[]; } }   /* mulai dari usulan FIFO, tinggal diganti */
   if(v) draftStall[n]=v; else { delete draftStall[n]; delete draftPick[n]; } render(); }
+/* 18 Des 16.40 (Khairul: "seperti unit luar stall — klik stall 17A muncul daftar unitnya, aku centang unit yang diambil; SC/DC
+   ada yang tidak bisa ambil model tertentu"): centang unit di daftar stall → otomatis mode pilih sendiri; semua centang dilepas → FIFO lagi. */
+let draftPickOpen = {}, draftPickTab = {};
 function draftPickTog(n, k){
-  const p=ccProposals(DB.get()).find(x=>x.n===n), cap=(p&&p.cap)||1, L=(draftPick[n]||[]).slice(), i=L.indexOf(k);
-  if(i>=0) L.splice(i,1); else { if(L.length>=cap) L.shift(); L.push(k); }   /* sudah penuh → pilihan paling awal diganti */
-  draftPick[n]=L; render();
+  const p=ccProposals(DB.get()).find(x=>x.n===n), cap=(p&&p.cap)||1;
+  const L=(draftStall[n]==="PICK" ? (draftPick[n]||[]) : []).slice(), i=L.indexOf(k);
+  if(i>=0) L.splice(i,1); else { if(L.length>=cap) L.shift(); L.push(k); }   /* sudah penuh → centang paling awal diganti */
+  if(L.length){ draftPick[n]=L; draftStall[n]="PICK"; } else { delete draftPick[n]; if(draftStall[n]==="PICK") delete draftStall[n]; }
+  draftPickOpen[n]=true; render();
 }
+function draftPickTabSet(n, g){ draftPickTab[n]=g; draftPickOpen[n]=true; render(); }
 function draftGo(n, k){ ilsTry(()=>{ if(!ilsCardOk(n,k)) return; draftSaveDrvInput(n); const p = ccProposals(DB.get()).find(x=>x.n===n); _ilsRetry=ilsRetryFor(n, ()=>draftGo(n, k));
   if(!p){ alert("Draft ILS untuk stall CC ini sudah tidak ada (CC pindah / sudah dibuatkan ILS). Halaman dimuat ulang."); render(); return; }
   if(!p.ready){ alert("Stall unit untuk CC "+p.plat+" belum penuh. Pakai tombol Tetap Buat ILS kalau mau kirim yang ada."); return; }
@@ -7059,19 +7065,28 @@ function fifoQueueHtml(data){
 function draftCardsHtml(data){
   const P = ccProposals(data); if(!P.length) return "";
   const chips = p=>p.units.map(k=>{ const u = data.units[k]; return u?`<span class="dchip"><b>${isOffKey(k)?"📍":escH(k)}</b> · ${u.frame.slice(-6)} · ${u.model}${u.prio?" ⭐":""}</span>`:""; }).join("");
-  /* 18 Des: pilih unit sendiri untuk SC / DC / TC */
-  const pickBlock = p=>{ if(!p.sc || draftStall[p.n]!=="PICK") return "";
-    const sel=draftPick[p.n]||[], cap=p.cap||1, others=new Set(); P.forEach(q=>{ if(q.n!==p.n) (q.units||[]).forEach(k=>others.add(k)); });
-    const rows=PARK_ORDER.map(g=>{ const ks=[]; for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){ const k=g+i, u=data.units[k]; if(u && !!u.batam===!!p.batam) ks.push(k); }
-      if(!ks.length) return "";
-      return `<div style="display:flex;gap:5px;align-items:flex-start;margin-top:6px;"><b style="min-width:38px;font-size:12px;padding-top:6px;">${g}</b><div style="display:flex;gap:5px;flex-wrap:wrap;flex:1;">${ks.map(k=>{ const u=data.units[k];
-        let why=""; if(u.ilsId) why="di ILS"; else if(others.has(k)) why="dipakai armada lain"; else { try{ if(dfBlockOf(data,u.frame)) why="defect"; }catch(e){} }
-        const si=sel.indexOf(k), on=si>=0;
-        return `<button type="button" ${why?"disabled":`onclick="draftPickTog(${p.n},'${k}')"`} title="${escH(u.frame)}" style="border-radius:8px;padding:5px 8px;font-size:11.5px;line-height:1.25;text-align:left;cursor:${why?"default":"pointer"};border:1.5px solid ${on?"#0F2A5F":"var(--border,#d6dde6)"};background:${on?"#0F2A5F":why?"#F1F5F9":"var(--panel,#fff)"};color:${on?"#fff":why?"#94A3B8":"var(--text,#16213E)"};">${on?`<b style="background:#F5B301;color:#0F2A5F;border-radius:999px;padding:0 6px;margin-right:4px;">${si+1}</b>`:""}<b>${k.slice(-1)}</b> · ${escH(u.model||"")}${u.prio?" ⭐":""}<br><span style="opacity:.75;">${escH(String(u.frame||"").slice(-6))}${why?" · "+why:""}</span></button>`; }).join("")}</div></div>`; }).join("");
-    return `<div style="border:1.5px dashed #0F2A5F;border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--panel,#fff);">
-      <div style="font-size:12.5px;font-weight:800;">✋ Pilih ${cap} unit ${p.batam?"Batam":"reguler"} — terpilih <span style="color:${sel.length>=cap?"var(--green,#17803d)":"#C9661A"};">${Math.min(sel.length,cap)}/${cap}</span></div>
-      <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Tap slot untuk memilih / membatalkan. Boleh dari stall mana saja; urutan tap = urutan loading.</div>
-      ${rows||`<div class="msg info" style="margin-top:6px;">Tidak ada unit ${p.batam?"Batam":"reguler"} di stall.</div>`}</div>`; };
+  /* 18 Des: pilih unit sendiri untuk SC / DC / TC — daftar per stall bercentang (seperti Unit luar stall) */
+  const pickBlock = p=>{ if(!p.sc || !stallDirCan()) return "";
+    const pick=draftStall[p.n]==="PICK", sel=pick?(draftPick[p.n]||[]):[], cap=p.cap||1, others=new Set(); P.forEach(q=>{ if(q.n!==p.n) (q.units||[]).forEach(k=>others.add(k)); });
+    const FI=stallFifoInfo(data);
+    const G=PARK_ORDER.filter(g=>{ for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){ const u=data.units[g+i]; if(u && !!u.batam===!!p.batam) return true; } return false; })
+      .sort((a,b)=>(((FI[a]||{}).opened?0:1)-((FI[b]||{}).opened?0:1))||(((FI[a]||{}).rank||1e16)-((FI[b]||{}).rank||1e16)));
+    if(!G.length) return "";
+    const fifoG = (!pick && p.stall && G.includes(String(p.stall))) ? String(p.stall) : G[0];
+    let tab = draftPickTab[p.n]; if(!tab || !G.includes(tab)) tab = (sel.length ? groupOf(sel[sel.length-1]) : fifoG);
+    const cnt=g=>{ let c=0; for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){ const u=data.units[g+i]; if(u && !!u.batam===!!p.batam) c++; } return c; };
+    const nSel=g=>sel.filter(k=>groupOf(k)===g).length;
+    const tabs=G.map(g=>`<button type="button" onclick="draftPickTabSet(${p.n},'${g}')" style="border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;border:1.5px solid ${g===tab?"#0F2A5F":"var(--border,#d6dde6)"};background:${g===tab?"#0F2A5F":"var(--panel,#fff)"};color:${g===tab?"#fff":"var(--text,#16213E)"};">${g} · ${cnt(g)}${g===fifoG&&!pick?" · FIFO":""}${nSel(g)?` · ✔${nSel(g)}`:""}</button>`).join("");
+    const rows=[]; for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){ const k=tab+i, u=data.units[k]; if(!u || !!u.batam!==!!p.batam) continue;
+      let why=""; if(u.ilsId) why="sudah di ILS"; else if(others.has(k)) why="dipakai armada lain"; else { try{ if(dfBlockOf(data,u.frame)) why="defect"; }catch(e){} }
+      const si=sel.indexOf(k), on=si>=0;
+      rows.push(`<div class="unitrow compact ${on?'checked':''}" style="${why?'opacity:.45;':''}" onclick="${why?`alert('${k}: ${why}.')`:`draftPickTog(${p.n},'${k}')`}"><div class="info"><b>${on?`<span style="background:#F5B301;color:#0F2A5F;border-radius:999px;padding:0 6px;margin-right:4px;">${si+1}</span>`:""}${k} · ${escH(u.frame)}</b>${unitTagsHtml(u)}<span>${escH(u.model||"")}${why?" · "+why:""}</span></div><div class="chk"></div></div>`); }
+    return `<details ${pick||draftPickOpen[p.n]?"open":""} ontoggle="draftPickOpen[${p.n}]=this.open" style="margin:8px 0 0;border:1.5px dashed #0F2A5F;border-radius:10px;padding:6px 10px;background:var(--panel,#fff);">
+      <summary style="cursor:pointer;font-size:13px;font-weight:800;color:#0F2A5F;">📋 Pilih unit di stall${pick?` · <span style="color:${sel.length>=cap?"var(--green,#17803d)":"#C9661A"};">${sel.length}/${cap} dicentang</span>`:` · usulan FIFO: ${escH(String(p.stall||"-"))}`}</summary>
+      <div style="font-size:11px;color:var(--text-dim);margin:4px 0 6px;">Pilih stall, lalu centang unit yang diangkut (maks. ${cap} unit${cap>1?"; urutan centang = urutan loading":""}). Kalau semua centang dilepas, kembali ke urutan FIFO otomatis.</div>
+      <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;">${tabs}</div>
+      <div class="unitlist" style="margin-top:6px;">${rows.join("")||`<div class="msg info">Tidak ada unit ${p.batam?"Batam":"reguler"} di stall ${tab}.</div>`}</div>
+    </details>`; };
   /* 18 Des: pilih arah ambil stall (No. 1 → 6 atau No. 6 → 1) */
   const dirSw = p=>{ if(p.picked) return ""; const g=p.stall || (p.stalls||[])[0]; if(!g || isOffKey(String(g)) || !stallDirCan()) return "";
     const d=stallDir(data,g), b=(v,t)=>`<button type="button" onclick="stallDirSet('${escH(String(g))}',${v})" style="border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ${d===v?"#0F2A5F":"var(--border,#d6dde6)"};background:${d===v?"#0F2A5F":"var(--panel,#fff)"};color:${d===v?"#fff":"var(--text,#16213E)"};">${t}</button>`;
@@ -7117,17 +7132,17 @@ function draftCardsHtml(data){
     if(p.ready) return `<div class="card" style="border:2px solid var(--green);background:#F3FBF6;">
       <h3 style="color:var(--green);">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.cap||1)+" unit ("+(p.picked?"pilihan sendiri":"urut FIFO")+")":"CC Siap Loading — Draft ILS"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>Siap loading unit di <b style="font-size:17px;">Stall ${(p.stalls&&p.stalls.length>1)?p.stalls.join(" + "):p.stall}</b> · ${p.units.length} unit${p.batam?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:800;">BATAM</span>`:""}</div>
-      ${typeSw(p)}${stallSel(p)}${pickBlock(p)}${dirSw(p)}${drvRow(p)}<div class="dchips">${chips(p)}</div>${offBlock(p)}
+      ${typeSw(p)}${stallSel(p)}${dirSw(p)}${drvRow(p)}<div class="dchips">${chips(p)}</div>${pickBlock(p)}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button class="btn btn-primary" style="flex:2;" onclick="draftGo(${p.n},'${escH(normPlat(p.plat))}')">✔ Lanjutkan — Buat ILS</button>
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftDismiss(${p.n},true)">⏭ Lewati dulu</button>
         ${outBtn(p)}
       </div></div>`;
-    const info = p.sc ? (p.units.length ? `Baru ada <b>${p.have}/${p.cap}</b> unit ${p.batam?"Batam":"reguler"} yang bisa diambil (Stall ${(p.stalls||[p.stall]).join(" + ")}). Tunggu unit berikutnya, atau Tetap Buat ILS.` : `Belum ada unit ${p.batam?"Batam":"reguler"} yang bisa diambil (semua stall sedang dipakai CC lain / kosong).`) : p.units.length ? `Stall <b>${p.stall}</b> baru <b>${p.have}/${CONFIG.SLOTS_PER_STALL}</b> unit.` : `Belum ada unit ${p.batam?"Batam":"reguler"} yang siap (stall masih kosong).`;
+    const info = p.sc ? (p.picked ? `Baru <b>${p.have}/${p.cap}</b> unit dicentang. Centang ${Math.max(0,(p.cap||1)-p.have)} lagi di daftar 📋 Pilih unit di stall, atau Tetap Buat ILS.` : p.units.length ? `Baru ada <b>${p.have}/${p.cap}</b> unit ${p.batam?"Batam":"reguler"} yang bisa diambil (Stall ${(p.stalls||[p.stall]).join(" + ")}). Tunggu unit berikutnya, atau Tetap Buat ILS.` : `Belum ada unit ${p.batam?"Batam":"reguler"} yang bisa diambil (semua stall sedang dipakai CC lain / kosong).`) : p.units.length ? `Stall <b>${p.stall}</b> baru <b>${p.have}/${CONFIG.SLOTS_PER_STALL}</b> unit.` : `Belum ada unit ${p.batam?"Batam":"reguler"} yang siap (stall masih kosong).`;
     if(!p.waiting) return `<div class="card" style="border:2px solid #E8833A;background:#FFF8EF;">
       <h3 style="color:#C9661A;">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.units.length?"unit belum "+p.cap:"belum ada unit"):"CC Siap Loading — Stall Belum Penuh"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>${info}</div>
-      ${typeSw(p)}${stallSel(p)}${pickBlock(p)}${dirSw(p)}${drvRow(p)}${p.units.length?`<div class="dchips">${chips(p)}</div>`:""}${offBlock(p)}
+      ${typeSw(p)}${stallSel(p)}${dirSw(p)}${drvRow(p)}${p.units.length?`<div class="dchips">${chips(p)}</div>`:""}${pickBlock(p)}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         ${p.units.length?`<button class="btn btn-primary" style="flex:2;min-width:150px;" onclick="draftSendRest(${p.n},true,'${escH(normPlat(p.plat))}')">✔ Tetap Buat ILS (${p.units.length} unit)</button>`:""}
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftWait(${p.n})">⏳ Menunggu</button>
