@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 22.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 22.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6808,6 +6808,30 @@ function ccIsSC(d, plat){ return armadaOf(d, plat)!=="CC"; }   /* "armada kecil"
 function armadaCap(t){ return ARM_CAP[t] || CONFIG.MAX_LOAD_PER_CC; }
 function ccCapOf(d, plat){ return armadaCap(armadaOf(d, plat)); }
 function armadaName(t){ return ARM_NAME[t] || "Car Carrier"; }
+/* 18 Des 22.45 (Khairul: "ini SC kenapa isi 6 — Spot Order; tolong kasih tombol edit moda di Delivery dan Koordinator"):
+   ganti moda armada langsung dari kartu Draft ILS (Delivery / Admin) dan dari Status Loading (Koordinator, hanya LP-nya sendiri). */
+const ARM_OPTS=[["CC","CC · 6"],["SC","SC · 1"],["DC","DC · 2"],["TC","TC · 3"],["TOW","Towing · 1"]];
+function armadaCanEdit(lp){
+  if(!currentUser || isViewer()) return false; const r=currentUser.role;
+  if(r==="admin"||r==="delivery") return true;
+  if(r==="koordinator") return lpMine(lp);
+  return false;
+}
+function armadaSet(plat, t, lp){
+  if(!armadaCanEdit(lp) || !(t==="CC" || ARM_CAP[t])) return;
+  const d0=DB.get(), k=normPlat(plat); if(!k) return; const cur=armadaOf(d0, plat); if(cur===t) return;
+  const open=(d0.ils||[]).find(b=>b && b.status==="open" && normPlat(b.ccPlat)===k);
+  if(!confirm("Ubah moda "+platFmt(plat)+":\n"+armadaName(cur)+" → "+armadaName(t)+" ("+(t==="CC"?"maks. 6":ARM_CAP[t])+" unit)?"
+    +(open?"\n\nILS "+platFmt(plat)+" sudah dibuat ("+((open.units||[]).length)+" unit). Moda baru berlaku untuk ILS berikutnya — kalau ILS ini salah, batalkan ILS-nya dulu.":""))) return;
+  DB.set(d=>{ d.armada=(d.armada&&typeof d.armada==="object")?d.armada:{}; d.armada[k]={t, ts:Date.now(), by:(currentUser&&currentUser.name)||"", role:(currentUser&&currentUser.role)||""}; });
+  try{ miniToast("Moda "+platFmt(plat)+" → "+armadaName(t), 3000); }catch(e){}
+  try{ render(); }catch(e){}
+}
+function armadaSwHtml(plat, lp){
+  if(!plat || !armadaCanEdit(lp)) return "";
+  const cur=armadaOf(DB.get(), plat), P=escH(platFmt(plat)), L=escH(String(lp||""));
+  return `<div style="display:flex;gap:5px;margin:6px 0;align-items:center;flex-wrap:wrap;"><span style="font-size:11px;color:var(--text-dim);">Moda:</span>${ARM_OPTS.map(([t,l])=>`<button type="button" onclick="armadaSet('${P}','${t}','${L}')" style="border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ${cur===t?"#5B21B6":"var(--border,#d6dde6)"};background:${cur===t?"#5B21B6":"var(--panel,#fff)"};color:${cur===t?"#fff":"var(--text,#16213E)"};">${l}</button>`).join("")}</div>`;
+}
 function armadaModa(t){ return ARM_MODA[t] || "CC"; }
 function armadaTag(d, plat){ const t=armadaOf(d, plat); return t==="CC" ? "" : `<span class="armtag" title="${armadaName(t)} · ${armadaCap(t)} unit per rit">${ARM_SHORT[t]||t} · ${armadaCap(t)} unit</span>`; }
 function armadaStallTag(d, plat){ const t=armadaOf(d, plat); return t==="CC" ? "" : `<div class="lp" style="color:#5B3FA8;font-weight:800;">${ARM_BIG[t]||t} · ${armadaCap(t)} unit</div>`; }
@@ -7104,7 +7128,7 @@ function draftCardsHtml(data){
       return `<div class="card" style="border:2px solid var(--green);background:#F3FBF6;">
       <h3 style="color:var(--green);">🚚 Draft ILS — dengan unit luar stall</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br><b style="font-size:17px;">${mix.length} unit</b>: ${nOff} dari luar stall${nSt?` + ${nSt} dari <b>Stall ${p.stall}</b>`:""}${mix.length<(p.cap||CONFIG.MAX_LOAD_PER_CC)?` <span style="color:#C9661A;font-weight:700;">(belum ${p.cap||CONFIG.MAX_LOAD_PER_CC})</span>`:""}${p.batam?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:800;">BATAM</span>`:""}</div>
-      ${typeSw(p)}${stallSel(p)}${drvRow(p)}<div class="dchips">${chipsOf(mix)}</div>${offBlock(p)}
+      ${typeSw(p)}${armadaSwHtml(p.plat,p.lp)}${stallSel(p)}${drvRow(p)}<div class="dchips">${chipsOf(mix)}</div>${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button class="btn btn-primary" style="flex:2;min-width:150px;" onclick="draftGoMix(${p.n},'${escH(normPlat(p.plat))}')">✔ Buat ILS (${mix.length} unit)</button>
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftOffClear(${p.n})">✖ Hapus centang</button>
@@ -7114,7 +7138,7 @@ function draftCardsHtml(data){
     if(p.noStall) return `<div class="card" style="border:2px solid #E8833A;background:#FFF8EF;">
       <h3 style="color:#C9661A;">🚚 CC Siap Loading — Unit Luar Stall</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>Centang unit luar stall di bawah untuk dibuatkan ILS.</div>
-      ${typeSw(p)}${stallSel(p)}${drvRow(p)}${offBlock(p)||`<div class="msg info" style="margin-top:8px;">Tidak ada unit ${p.batam?"Batam":"reguler"} di luar stall.</div>`}
+      ${typeSw(p)}${armadaSwHtml(p.plat,p.lp)}${stallSel(p)}${drvRow(p)}${offBlock(p)||`<div class="msg info" style="margin-top:8px;">Tidak ada unit ${p.batam?"Batam":"reguler"} di luar stall.</div>`}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftDismiss(${p.n},true)">⏭ Lewati dulu</button>
         ${outBtn(p)}
@@ -7123,7 +7147,7 @@ function draftCardsHtml(data){
     if(p.ready) return `<div class="card" style="border:2px solid var(--green);background:#F3FBF6;">
       <h3 style="color:var(--green);">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.cap||1)+" unit ("+(p.picked?"pilihan sendiri":"urut FIFO")+")":"CC Siap Loading — Draft ILS"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>Siap loading unit di <b style="font-size:17px;">Stall ${(p.stalls&&p.stalls.length>1)?p.stalls.join(" + "):p.stall}</b> · ${p.units.length} unit${p.batam?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:800;">BATAM</span>`:""}</div>
-      ${typeSw(p)}${stallSel(p)}${dirSw(p)}${drvRow(p)}<div class="dchips">${chips(p)}</div>${pickBlock(p)}${offBlock(p)}
+      ${typeSw(p)}${armadaSwHtml(p.plat,p.lp)}${stallSel(p)}${dirSw(p)}${drvRow(p)}<div class="dchips">${chips(p)}</div>${pickBlock(p)}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button class="btn btn-primary" style="flex:2;" onclick="draftGo(${p.n},'${escH(normPlat(p.plat))}')">✔ Lanjutkan — Buat ILS</button>
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftDismiss(${p.n},true)">⏭ Lewati dulu</button>
@@ -7133,7 +7157,7 @@ function draftCardsHtml(data){
     if(!p.waiting) return `<div class="card" style="border:2px solid #E8833A;background:#FFF8EF;">
       <h3 style="color:#C9661A;">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.units.length?"unit belum "+p.cap:"belum ada unit"):"CC Siap Loading — Stall Belum Penuh"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>${info}</div>
-      ${typeSw(p)}${stallSel(p)}${dirSw(p)}${drvRow(p)}${p.units.length?`<div class="dchips">${chips(p)}</div>`:""}${pickBlock(p)}${offBlock(p)}
+      ${typeSw(p)}${armadaSwHtml(p.plat,p.lp)}${stallSel(p)}${dirSw(p)}${drvRow(p)}${p.units.length?`<div class="dchips">${chips(p)}</div>`:""}${pickBlock(p)}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         ${p.units.length?`<button class="btn btn-primary" style="flex:2;min-width:150px;" onclick="draftSendRest(${p.n},true,'${escH(normPlat(p.plat))}')">✔ Tetap Buat ILS (${p.units.length} unit)</button>`:""}
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftWait(${p.n})">⏳ Menunggu</button>
@@ -7143,7 +7167,7 @@ function draftCardsHtml(data){
     return `<div class="card" style="border:2px dashed var(--gold-dim);">
       <h3>⏳ ${p.sc?"Menunggu Unit ("+armadaName(p.sc)+")":"Menunggu Stall Penuh"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>${info} Kamu akan diberi notifikasi lagi begitu ${p.sc?"unitnya lengkap":"stall penuh"}.</div>
-      ${typeSw(p)}${stallSel(p)}${pickBlock(p)}${drvRow(p)}${offBlock(p)}
+      ${typeSw(p)}${armadaSwHtml(p.plat,p.lp)}${stallSel(p)}${pickBlock(p)}${drvRow(p)}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
         ${p.units.length?`<button class="btn btn-outline btn-sm" style="flex:1;" onclick="draftSendRest(${p.n})">Tetap buat sekarang (${p.units.length})</button>`:""}
         <button class="btn btn-outline btn-sm" style="flex:1;" onclick="draftDismiss(${p.n},true)">⏭ Lewati dulu</button>
@@ -8123,18 +8147,18 @@ function koordStatusHtml(data){
     const st=(t,done,txt)=>`<span class="${done?'ok':''}">${done?'✔ ':''}${txt}${done&&t?' '+hhmm(t):''}</span>`;
     const steps=`<div class="steps">${st(x.absenTs,true,'Absen')}${st(b&&b.ts,!!b,b?'ILS dibuat':'ILS belum dibuat')}${st(b&&b.tlsTs,!!(b&&b.tlsTs),b&&b.tlsTs?'Di TLS':'Input ke TLS')}${valNew()?st(b&&b.valTs,!!(b&&b.valTs),b&&b.valTs?'Validasi TLS':'Validasi TLS (Delivery)'):st(b&&b.valTs,!!(b&&b.valTs),b&&b.valTs?'Validasi selesai':'Validasi unit')}${st(b&&b.loadTs,!!(b&&b.loadTs),b&&b.loadTs?'Loading selesai':'Loading')}<span>Delout</span></div>`;
     if(b && !b.tlsTs){
-      return `<div class="kitem wait"><b>⏳ ILS dibuat di RADAR — menunggu Delivery input ke TLS</b><div style="font-size:13px; margin-top:4px;">${who}</div><div style="font-size:12px; color:var(--text-dim); margin-top:2px;">Stall CC ${ccLbl(x.n)} · ${b.units.length} unit${b.batam?' (BATAM)':''} · ${valNew()?"loading boleh disiapkan, ILS belum ada di TLS":"belum bisa divalidasi sampai ILS ada di TLS"}</div>${steps}${dvLineHtml(b)}${dvKoHtml(b)}</div>`;
+      return `<div class="kitem wait"><b>⏳ ILS dibuat di RADAR — menunggu Delivery input ke TLS</b><div style="font-size:13px; margin-top:4px;">${who}</div><div style="font-size:12px; color:var(--text-dim); margin-top:2px;">Stall CC ${ccLbl(x.n)} · ${b.units.length} unit${b.batam?' (BATAM)':''} · ${valNew()?"loading boleh disiapkan, ILS belum ada di TLS":"belum bisa divalidasi sampai ILS ada di TLS"}</div>${armadaSwHtml(x.plat,x.lp)}${steps}${dvLineHtml(b)}${dvKoHtml(b)}</div>`;
     }
     if(b){
       const stalls=[...new Set(b.units.map(u=>u.loc?'luar stall':groupOf(u.slot)))].join(", ");
       const head=!valNew()?(!b.valStartTs?'✅ ILS sudah di TLS — siap validasi unit':(!b.valTs?'🔍 Sedang validasi unit':(!b.loadTs?'🚚 Validasi selesai — proses loading':'📄 Loading selesai — siap Delout'))):(b.dvReq && !b.valTs)?(b.loadTs?'📄 Loading selesai — tunggu Validasi TLS (Delivery)':'⏳ ILS di TLS — tunggu Validasi TLS (Delivery)'):(!b.loadTs?(dvNeed(b) && !dvDone(b) && !b.dvSkip?'📍 Siap Validasi RADAR &amp; loading':(dvNeed(b) && dvDone(b)?'✅ Validasi RADAR cocok semua — tekan Loading selesai':'✅ Siap loading')):'📄 Loading selesai — siap Delout');
       return `<div class="kitem"><b>${head}</b><div style="font-size:13px; margin-top:4px;">${who}</div><div style="font-size:12px; color:var(--text-dim); margin-top:2px;">Stall CC ${ccLbl(x.n)} · ${b.units.length} unit${b.batam?' (BATAM)':''} dari stall ${stalls} · oleh ${b.mp||'-'}</div>${steps}${sjActionsHtml(b)}</div>`;
     }
-    return `<div class="kitem wait"><b>⏳ CC sudah absen — ILS belum dibuat</b><div style="font-size:13px; margin-top:4px;">${who}</div><div style="font-size:12px; color:var(--text-dim); margin-top:2px;">Stall CC ${ccLbl(x.n)} · menunggu Delivery membuat ILS</div>${steps}</div>`;
+    return `<div class="kitem wait"><b>⏳ CC sudah absen — ILS belum dibuat</b><div style="font-size:13px; margin-top:4px;">${who}</div><div style="font-size:12px; color:var(--text-dim); margin-top:2px;">Stall CC ${ccLbl(x.n)} · menunggu Delivery membuat ILS</div>${armadaSwHtml(x.plat,x.lp)}${steps}</div>`;
   }).join("");
   const _ml=myKoordLP();
   const _w=[...(data.queue||[]).map(q=>({q,t:"Antrian"})),...(data.hold||[]).map(q=>({q,t:"Ruang tunggu jadwal"}))].filter(x=>{ if(!x.q) return false; const r=(data.dccpSchedule||[]).find(r=>normPlat(r.police)===normPlat(x.q.plat)); return lpMine(x.q.lp)||(r&&lpMine(r.lp)); });
-  const waitHtml=_w.length?`<div class="kitem wait"><b>🕒 Sudah absen, belum masuk stall (${_w.length})</b>${_w.map(x=>`<div style="font-size:13px;margin-top:4px;">${escH(x.q.plat)} · LP ${escH(x.q.lp||"-")} · ${x.t} · absen ${hhmm(x.q.ts||Date.now())}</div>`).join("")}<div style="font-size:12px;color:var(--text-dim);margin-top:2px;">ILS baru bisa dibuat setelah CC masuk stall.</div></div>`:"";
+  const waitHtml=_w.length?`<div class="kitem wait"><b>🕒 Sudah absen, belum masuk stall (${_w.length})</b>${_w.map(x=>`<div style="font-size:13px;margin-top:4px;">${escH(x.q.plat)} · LP ${escH(x.q.lp||"-")} · ${x.t} · absen ${hhmm(x.q.ts||Date.now())}</div>${armadaSwHtml(x.q.plat,x.q.lp)}`).join("")}<div style="font-size:12px;color:var(--text-dim);margin-top:2px;">ILS baru bisa dibuat setelah CC masuk stall.</div></div>`:"";
   return `<div class="card kstatus"><h3>📋 Status Loading CC${_ml?` <span class="badge">LP ${_ml}</span>`:''}${ready?` <span class="badge gold">${ready} ${valNew()?"siap loading":"siap validasi"}</span>`:''}</h3>${waitHtml}${L.length?items:`<div class="emptystate">Belum ada CC ${_ml?'LP '+_ml+' ':''}di stall.</div>`}</div>`;
 }
 let _koordSeen=new Set(); try{ _koordSeen=new Set(JSON.parse(localStorage.getItem("apcc_koordseen")||"[]")); }catch(e){}
@@ -12456,7 +12480,7 @@ function dccpSaveEdit(){
     return;
   }
   editExecIdx(idx, rec);
-  { const ae=document.getElementById("dfArmada"); if(ae && canKeluarkanCC()){ const v=ae.value, k=normPlat(rec.police), _cm=((DB.get().armada||{})[k]||{}), cur=_cm.auto?"":(_cm.t||"");
+  { const ae=document.getElementById("dfArmada"); if(ae && armadaCanEdit(rec.lp)){ const v=ae.value, k=normPlat(rec.police), _cm=((DB.get().armada||{})[k]||{}), cur=_cm.auto?"":(_cm.t||"");
       if(k && v!==cur) DB.set(d=>{ d.armada=(d.armada&&typeof d.armada==="object")?d.armada:{}; if(v) d.armada[k]={t:v, ts:Date.now(), by:(currentUser&&currentUser.name)||""}; else delete d.armada[k]; }); } }
   dccpEditIdx=null; render();
   if(idx===-1){ const r=spotAbsenNow(rec.police, rec.lp); if(r && !r.dup && !r.offline && !r.far) alert("Spot Order "+rec.police+" tersimpan.\n\nCC ini sudah di dekat yard, langsung "+(r.stall?"masuk STALL "+ccLbl(r.stall)+". HP driver berbunyi (perintah masuk).":r.hold?"tercatat di Parkir Luar sampai jam "+holdHm(r.due)+".":"masuk waiting list no. "+r.queue+". HP driver mendapat kabar.")); }
@@ -12830,7 +12854,7 @@ function dccpEditForm(data){
       <label>Plat CC<input id="dfPolice" value="${r.police}" placeholder="B 1234 ABC" ${idx!==-1?'readonly style="background:#F1F3F6;color:#555;"':""}>${idx!==-1?'<span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Ganti plat lewat 🔁 CC Pengganti</span>':""}</label>
       <label>LP<input id="dfLP" list="dfLPlist" value="${r.lp}"><datalist id="dfLPlist">${lpOpts}</datalist></label>
       <label>Model<input id="dfModel" value="${r.model||""}"></label>
-      ${(canKeluarkanCC()&&!isViewer())?(()=>{ const _mm=((DB.get().armada||{})[normPlat(r.police)]||{}), m=_mm.auto?"":(_mm.t||""); return `<label>Jenis armada<select id="dfArmada"><option value="" ${!m?"selected":""}>Ikuti DCCP / DSCP (kolom CC Model)</option><option value="CC" ${m==="CC"?"selected":""}>Car Carrier (maks. 6 unit)</option><option value="SC" ${m==="SC"?"selected":""}>Single Carrier (1 unit)</option><option value="TOW" ${m==="TOW"?"selected":""}>Towing (1 unit)</option><option value="DC" ${m==="DC"?"selected":""}>Double Carrier (2 unit)</option><option value="TC" ${m==="TC"?"selected":""}>Triple Carrier (3 unit)</option></select><span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Disimpan per plat, berlaku juga di jadwal berikutnya.</span></label>`; })():""}
+      ${armadaCanEdit(r.lp||myKoordLP())?(()=>{ const _mm=((DB.get().armada||{})[normPlat(r.police)]||{}), m=_mm.auto?"":(_mm.t||""); return `<label>Jenis armada<select id="dfArmada"><option value="" ${!m?"selected":""}>Ikuti DCCP / DSCP (kolom CC Model)</option><option value="CC" ${m==="CC"?"selected":""}>Car Carrier (maks. 6 unit)</option><option value="SC" ${m==="SC"?"selected":""}>Single Carrier (1 unit)</option><option value="TOW" ${m==="TOW"?"selected":""}>Towing (1 unit)</option><option value="DC" ${m==="DC"?"selected":""}>Double Carrier (2 unit)</option><option value="TC" ${m==="TC"?"selected":""}>Triple Carrier (3 unit)</option></select><span style="display:block;font-size:11px;color:var(--text-dim);font-weight:500;margin-top:2px;">Disimpan per plat, berlaku juga di jadwal berikutnya.</span></label>`; })():""}
       <label>Nama Driver<input id="dfDriver" value="${r.driver||""}"></label>
       ${canSetDrvCode()?`<label>Kode Driver (untuk TLS)<input id="dfDrvCode" value="${r.drvCode||""}" placeholder="KMDCCDRV302" style="text-transform:uppercase;"></label>`:""}
       <label>Jadwal (jam)<input id="dfTime" type="time" value="${r.schedTime||""}"></label>
