@@ -1807,7 +1807,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
+const FB_KEYS_ALL=["stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats","ghm","ghmLog"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN","ghmLog","drvVal"], win:{ils:60} },   /* 11 Des: "ghm" (skema MP, kecil) ikut diterima Dispatcher */
@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 10.25";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 14.35";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -3971,10 +3971,14 @@ function refreshSlotSelection(){
 }
 /* FIFO per stall: stall yang sudah terisi sebagian (1–5 dari 6) diselesaikan dulu sampai penuh sebelum pindah ke stall lain.
    Kalau ada beberapa stall setengah terisi, pilih yang unit pertamanya paling lama (lebih dulu mulai). Stall yang unitnya sudah masuk ILS dilewati. */
+/* 18 Des 11.30 (Khairul: "15B sudah bolong tapi tidak dihabisin, harusnya 1 stall habisin dulu"): stall BOLONG (sebagian unitnya sudah
+   diangkut) sedang dihabiskan → Dispatcher TIDAK diarahkan mengisi slot kosongnya (dulu dianggap "stall belum penuh" sehingga unit baru
+   bercampur dengan unit lama). Stall itu baru diisi lagi sesudah kosong semua. */
+function stallBolong(data, g){ try{ return stallStartedSet(data).has(String(g)); }catch(e){ return false; } }
 function partialStall(data, batam){
-  let best = null;
+  let best = null; const BOL = stallStartedSet(data);
   for(const g of PARK_ORDER){
-    if(!slotAllowed(data, g+"1", batam)) continue;
+    if(!slotAllowed(data, g+"1", batam) || BOL.has(g)) continue;
     let n = 0, minTs = Infinity, ils = false, empty = null;
     for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){
       const u = data.units[g+i];
@@ -3987,17 +3991,21 @@ function partialStall(data, batam){
 }
 function fifoOk(data, slot, batam, auto){
   if(auto) return true;
+  if(stallBolong(data, groupOf(slot)) && !confirm("Stall "+groupOf(slot)+" sedang DIHABISKAN (sebagian unitnya sudah diangkut).\n\nUnit baru jangan diparkir di stall ini sampai stall kosong semua, supaya FIFO tidak tercampur.\n\nTetap parkir di "+slot+"?")) return false;
   const P = partialStall(data, batam);
   if(!P || groupOf(slot)===P.g) return true;
   return confirm("Stall "+P.g+" baru terisi "+P.n+" dari "+CONFIG.SLOTS_PER_STALL+" unit.\n\nSelesaikan dulu "+P.g+" sampai penuh ("+P.slot+" kosong), baru pindah ke stall "+groupOf(slot)+".\n\nTetap pindah ke "+slot+"?");
 }
 function findFirstEmptySlot(data, batam){
   { const P = partialStall(data, batam); if(P) return P.slot; }
-  for(const g of PARK_ORDER){
-    if(!slotAllowed(data, g+"1", batam)) continue;
-    for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){
-      const id = g+i;
-      if(!data.units[id]) return id;
+  const BOL = stallStartedSet(data);
+  for(const pass of [0,1]){   /* stall bolong hanya dipakai kalau stall lain sudah penuh semua */
+    for(const g of PARK_ORDER){
+      if(!slotAllowed(data, g+"1", batam) || (pass===0) === BOL.has(g)) continue;
+      for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){
+        const id = g+i;
+        if(!data.units[id]) return id;
+      }
     }
   }
   return null;
@@ -6826,6 +6834,9 @@ function stallStats(data){
   });
 }
 let draftStall = {};            // {ccNum: nomor stall} pilihan manual MP
+/* 18 Des 14.25 (Khairul: "SC harusnya bisa pilih 1 unit dalam 1 stall atau stall lain, DC bisa pilih stall mana saja untuk 2 unit"):
+   draftStall[n]="PICK" → MP memilih unitnya sendiri (tap slot); urutan tap = urutan loading. {ccNum: [slot]} */
+let draftPick = {};
 /* 18 Des 07.20 (Khairul: "FIFO: kalau 16A no.1 sudah diambil, selama stall itu belum habis tidak boleh ambil stall lain — ini mencar-mencar").
    Stall yang SUDAH MULAI diambil (ada unitnya di ILS aktif, atau ILS ≤7 hari terakhir mengambil unit dari stall itu dan masih tersisa unit
    yang diparkir sebelum ILS itu dibuat) dihabiskan dulu oleh Single / Double / Triple Carrier sebelum membuka stall lain. */
@@ -6844,6 +6855,22 @@ function stallStartedSet(data){
    PENUH DULUAN — itu yang harus habis duluan, baru pindah ke stall ke-2 yang penuh duluan"). Waktu penuh = jam unit terakhir diparkir di stall,
    dihitung dari SEMUA unit yang ada di stall (termasuk yang sudah masuk ILS / defect), supaya stall malam yang kurang 1 unit karena defect
    tidak terlempar ke belakang. Stall yang masih diisi (belum 6 & belum pernah diambil) ada di urutan paling akhir. */
+/* 18 Des 14.15 (Khairul: "unit yang akan di-loading bisa dipilih, mulai stall 16A no. 1 atau 16A no. 6"): arah ambil per stall.
+   Bawaan mulai No. 1 (1→6). Delivery / Admin bisa ganti ke No. 6 (6→1); berlaku untuk isi stall saat itu dan kembali ke No. 1
+   otomatis begitu stall kosong lalu diisi unit baru. Dipakai SC / DC / CC (urutan unit di ILS = urutan loading & scan driver). */
+function stallDir(data, g){
+  const v=(data.stallDir||{})[g]; if(!v || v.d!==6) return 1;
+  let first=Infinity; for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){ const u=(data.units||{})[g+i]; if(u && (+u.ts||0)<first) first=+u.ts||0; }
+  return (first===Infinity || (+v.ts||0) >= first) ? 6 : 1;   /* stall sudah diisi ulang sesudah arah dipilih → kembali No. 1 */
+}
+function slotRank(data, k){ if(isOffKey(k)) return 99; const m=/(\d)$/.exec(String(k)); const n=m?+m[1]:0; return stallDir(data, groupOf(k))===6 ? (CONFIG.SLOTS_PER_STALL+1-n) : n; }
+function stallDirCan(){ return !!(currentUser && (currentUser.role==="admin"||currentUser.role==="delivery") && !isViewer()); }
+function stallDirSet(g, d){
+  if(!stallDirCan() || !g) return;
+  DB.set(x=>{ x.stallDir=Object.assign({}, x.stallDir||{}); if(+d===6) x.stallDir[g]={d:6, by:(currentUser&&currentUser.name)||"", ts:Date.now()}; else delete x.stallDir[g]; });
+  try{ miniToast("Stall "+g+": ambil mulai No. "+(+d===6?"6 (6→1)":"1 (1→6)"), 3000); }catch(e){}
+  try{ render(); }catch(e){}
+}
 function stallFifoInfo(data){
   const M={}, opened=stallStartedSet(data);
   for(const [k,u] of Object.entries(data.units||{})){ if(!u || isOffKey(k)) continue; const g=groupOf(k), t=+u.ts||0;
@@ -6863,7 +6890,7 @@ function ccProposals(data){
   const okFor = (x,wantB)=> !x.mixed && (wantB ? x.batam>0 : x.reg>0);
   const active = ccs.filter(({n,c})=>!c.dismissed && !(data.ils||[]).some(b=>b.status==="open" && b.ccNum==n && normPlat(b.ccPlat)===normPlat(c.plat)));
   const manual = {};
-  active.forEach(({n,c})=>{ const want = draftStall[n]; if(!want) return;
+  active.forEach(({n,c})=>{ const want = draftStall[n]; if(!want || want==="PICK") return;
     if(want==="NONE"){ manual[n]={none:true}; return; }   /* MP memilih: ILS hanya dari unit luar stall yang dicentang */
     const st = stats.find(x=>String(x.stall)===String(want) && !used.has(x.stall) && okFor(x, wantBOf(n,c)));
     if(st){ used.add(st.stall); manualBy[st.stall]=n; manual[n]=st; } });
@@ -6884,7 +6911,7 @@ function ccProposals(data){
       const bol = stats.filter(x=>!used.has(x.stall) && okFor(x,wantB) && bolOpen.has(String(x.stall)) && x.n>0).sort((a,b)=>(oRank(a)-oRank(b))||(fRank(a)-fRank(b)));
       if(bol.length){
         const cap = CONFIG.MAX_LOAD_PER_CC, got=[], sts=[];
-        const takeFrom = st=>{ const fresh=st.units.filter(k=>!ccTaken.has(k)).sort((a,b)=>(uTs0(a)-uTs0(b))||a.localeCompare(b));
+        const takeFrom = st=>{ const fresh=st.units.filter(k=>!ccTaken.has(k)).sort((a,b)=>(slotRank(data,a)-slotRank(data,b))||(uTs0(a)-uTs0(b))||a.localeCompare(b));
           for(const k of fresh){ if(got.length>=cap) break; const u=data.units[k]; if(!u || !!u.batam!==!!wantB) continue; got.push(k); ccTaken.add(k); }
           if(!sts.includes(String(st.stall)) && fresh.some(k=>got.includes(k))) sts.push(String(st.stall));
           st.units=st.units.filter(k=>!ccTaken.has(k)); st.n=st.units.length; if(!st.n) used.add(st.stall); else bolOpen.add(String(st.stall)); };
@@ -6903,8 +6930,9 @@ function ccProposals(data){
       pick = full || cand.slice().sort((a,b)=>(oRank(a)-oRank(b))||(pR(a)-pR(b))||b.n-a.n||a.firstTs-b.firstTs)[0] || null;
       if(pick){ used.add(pick.stall); usedBy[pick.stall]=n; }
     }
-    if(pick && pick.n>=CONFIG.SLOTS_PER_STALL) out.push({...base, ready:true, stall:pick.stall, units:pick.units.slice(0,CONFIG.MAX_LOAD_PER_CC), have:pick.n});
-    else out.push({...base, ready:false, stall:pick?pick.stall:null, units:pick?pick.units:[], have:pick?pick.n:0});
+    const ordU = L=>(L||[]).slice().sort((a,b)=>(slotRank(data,a)-slotRank(data,b))||String(a).localeCompare(String(b)));   /* 18 Des: urutan loading ikut arah stall */
+    if(pick && pick.n>=CONFIG.SLOTS_PER_STALL) out.push({...base, ready:true, stall:pick.stall, units:ordU(pick.units).slice(0,CONFIG.MAX_LOAD_PER_CC), have:pick.n});
+    else out.push({...base, ready:false, stall:pick?pick.stall:null, units:pick?ordU(pick.units):[], have:pick?pick.n:0});
   }
   /* Single Carrier / towing: sesudah CC biasa kebagian stall, tiap SC (urut masuk stall) ambil 1 unit PALING LAMA (FIFO) yang jenisnya
      sesuai (Batam/reguler). Urutan sumber: (1) stall yang tidak sedang dipakai CC — termasuk stall campur Batam+reguler yang tidak bisa
@@ -6912,14 +6940,22 @@ function ccProposals(data){
      manual MP dipakai kalau ada. Stall penuh yang sudah jadi jatah CC tidak diganggu. */
   const uTs = k=>{ const u=data.units[k]; return (u && +u.ts)||0; };
   const readyStall = new Set(out.filter(x=>x.ready && x.stall).map(x=>String(x.stall)));
+  /* 18 Des: unit pilihan sendiri MP (SC/DC/TC) dipesan dulu supaya tidak diambil armada lain */
+  const ccKeys = new Set(); out.forEach(x=>{ if(!x.sc) (x.units||[]).forEach(k=>ccKeys.add(k)); });
+  const pickRes = {};
+  scQ.forEach(({n, base})=>{ if(draftStall[n]!=="PICK") return;
+    const L=[]; (draftPick[n]||[]).forEach(k=>{ const u=data.units[k]; if(!u || isOffKey(k) || u.ilsId || ccKeys.has(k) || scTaken.has(k) || L.includes(k)) return; try{ if(dfBlockOf(data,u.frame)) return; }catch(e){} if(L.length<(base.cap||1)) L.push(k); });
+    L.forEach(k=>scTaken.add(k)); pickRes[n]=L; });
   const opened = bolOpen;   /* 18 Des: stall yang sudah mulai diambil (termasuk yang baru dibuka CC di atas) → dihabiskan dulu */
   scQ.forEach(({n, base, wantB, man})=>{
+    if(pickRes[n]){ const got=pickRes[n]; got.forEach(k=>{ try{ opened.add(String(groupOf(k))); }catch(e){} });
+      out.push({...base, manualStall:true, picked:true, ready:got.length>=(base.cap||1), stall:got.length?groupOf(got[0]):null, stalls:[...new Set(got.map(k=>groupOf(k)))], units:got.slice(), have:got.length}); return; }
     const scan = pool=>{ let best=null;
       pool.forEach(([st,pr])=>{ (st.units||[]).forEach(k=>{ const u=data.units[k]; if(!u || scTaken.has(k) || ccTaken.has(k) || !!u.batam!==!!wantB) return;
         /* 18 Des 08.40 (Khairul: "FIFO itu ikut yang PENUH duluan — 16A penuh duluan → 16A sampai habis"): stall penuh diurutkan menurut
            waktu penuhnya (unit ke-6 diparkir); stall yang belum penuh baru dipakai kalau tidak ada stall penuh. */
         const fullR = fRank(st);
-        const key=[oRank(st), u.prio?0:1, opened.has(String(st.stall))?0:1, fullR, pr, uTs(k), k];   /* order NVDC → unit prioritas → stall yang sudah dibuka → stall yang penuh duluan → stall bebas → unit paling lama */
+        const key=[oRank(st), u.prio?0:1, opened.has(String(st.stall))?0:1, fullR, pr, slotRank(data,k), k];   /* order NVDC → unit prioritas → stall yang sudah dibuka → stall yang penuh duluan → stall bebas → No. 1→6 (atau 6→1 kalau dipilih) */
         const lt=(A,B)=>{ for(let i=0;i<6;i++){ if(A[i]<B[i]) return true; if(A[i]>B[i]) return false; } return String(A[6])<String(B[6]); };
         if(!best || lt(key, best.key)) best={k, st, key}; }); });
       return best; };
@@ -6971,15 +7007,22 @@ function draftGoMix0(n, k){
   const d=DB.get(), p=ccProposals(d).find(x=>x.n===n); if(!p) return;
   const units=draftMixUnits(d,p); if(!units.length){ alert("Belum ada unit yang dipilih."); return; }
   _ilsRetry=ilsRetryFor(n, ()=>draftGoMix(n, k));
-  if(createILS(n, units)){ delete draftType[n]; delete draftStall[n]; delete draftOff[n]; render(); }
+  if(createILS(n, units)){ delete draftType[n]; delete draftStall[n]; delete draftOff[n]; delete draftPick[n]; render(); }
 }
 function draftSetDrv(n, v){ const c=DB.get().cc[n]; if(c) setDrvCode(c.plat, v, n); }
 function draftSaveDrvInput(n){ const el=document.getElementById("drvIn"+n); if(el) draftSetDrv(n, el.value); }
-function draftSetStall(n, v){ if(v) draftStall[n]=v; else delete draftStall[n]; render(); }
+function draftSetStall(n, v){
+  if(v==="PICK" && draftStall[n]!=="PICK"){ try{ const p=ccProposals(DB.get()).find(x=>x.n===n); draftPick[n]=(p&&p.units||[]).filter(k=>!isOffKey(k)); }catch(e){ draftPick[n]=[]; } }   /* mulai dari usulan FIFO, tinggal diganti */
+  if(v) draftStall[n]=v; else { delete draftStall[n]; delete draftPick[n]; } render(); }
+function draftPickTog(n, k){
+  const p=ccProposals(DB.get()).find(x=>x.n===n), cap=(p&&p.cap)||1, L=(draftPick[n]||[]).slice(), i=L.indexOf(k);
+  if(i>=0) L.splice(i,1); else { if(L.length>=cap) L.shift(); L.push(k); }   /* sudah penuh → pilihan paling awal diganti */
+  draftPick[n]=L; render();
+}
 function draftGo(n, k){ ilsTry(()=>{ if(!ilsCardOk(n,k)) return; draftSaveDrvInput(n); const p = ccProposals(DB.get()).find(x=>x.n===n); _ilsRetry=ilsRetryFor(n, ()=>draftGo(n, k));
   if(!p){ alert("Draft ILS untuk stall CC ini sudah tidak ada (CC pindah / sudah dibuatkan ILS). Halaman dimuat ulang."); render(); return; }
   if(!p.ready){ alert("Stall unit untuk CC "+p.plat+" belum penuh. Pakai tombol Tetap Buat ILS kalau mau kirim yang ada."); return; }
-  if(createILS(n, p.units)){ delete draftType[n]; delete draftStall[n]; delete draftOff[n]; render(); } }); }
+  if(createILS(n, p.units)){ delete draftType[n]; delete draftStall[n]; delete draftOff[n]; delete draftPick[n]; render(); } }); }
 function draftWait(n){ DB.set(d=>{ if(d.cc[n]) d.cc[n].waiting = true; }); }
 function draftSendRest(n, noConfirm, k){ ilsTry(()=>{ if(!ilsCardOk(n,k)) return; draftSendRest0(n, noConfirm, k); }); }
 function draftSendRest0(n, noConfirm, k){
@@ -6988,7 +7031,7 @@ function draftSendRest0(n, noConfirm, k){
   if(!p || !p.units.length){ alert("Tidak ada unit tersisa untuk jenis ini."); return; }
   if(!noConfirm && !confirm(`Kirim ${p.units.length} unit dari stall ${(p.stalls||[p.stall]).join(" + ")} (kurang dari ${p.sc?p.cap:CONFIG.SLOTS_PER_STALL}) ke ${p.sc?armadaName(p.sc):"CC"} ${p.plat}?`)) return;
   _ilsRetry=ilsRetryFor(n, ()=>draftSendRest(n, true, k));
-  if(createILS(n, p.units)){ delete draftType[n]; delete draftStall[n]; delete draftOff[n]; render(); }
+  if(createILS(n, p.units)){ delete draftType[n]; delete draftStall[n]; delete draftOff[n]; delete draftPick[n]; render(); }
 }
 function draftDismiss(n, on){ DB.set(d=>{ if(d.cc[n]) d.cc[n].dismissed = !!on; }); }
 function draftSetType(n, t){ draftType[n] = t; render(); }
@@ -7015,11 +7058,28 @@ function fifoQueueHtml(data){
 }
 function draftCardsHtml(data){
   const P = ccProposals(data); if(!P.length) return "";
-  const chips = p=>p.units.map(k=>{ const u = data.units[k]; return u?`<span class="dchip">${u.frame.slice(-6)} · ${u.model}${u.prio?" ⭐":""}</span>`:""; }).join("");
+  const chips = p=>p.units.map(k=>{ const u = data.units[k]; return u?`<span class="dchip"><b>${isOffKey(k)?"📍":escH(k)}</b> · ${u.frame.slice(-6)} · ${u.model}${u.prio?" ⭐":""}</span>`:""; }).join("");
+  /* 18 Des: pilih unit sendiri untuk SC / DC / TC */
+  const pickBlock = p=>{ if(!p.sc || draftStall[p.n]!=="PICK") return "";
+    const sel=draftPick[p.n]||[], cap=p.cap||1, others=new Set(); P.forEach(q=>{ if(q.n!==p.n) (q.units||[]).forEach(k=>others.add(k)); });
+    const rows=PARK_ORDER.map(g=>{ const ks=[]; for(let i=1;i<=CONFIG.SLOTS_PER_STALL;i++){ const k=g+i, u=data.units[k]; if(u && !!u.batam===!!p.batam) ks.push(k); }
+      if(!ks.length) return "";
+      return `<div style="display:flex;gap:5px;align-items:flex-start;margin-top:6px;"><b style="min-width:38px;font-size:12px;padding-top:6px;">${g}</b><div style="display:flex;gap:5px;flex-wrap:wrap;flex:1;">${ks.map(k=>{ const u=data.units[k];
+        let why=""; if(u.ilsId) why="di ILS"; else if(others.has(k)) why="dipakai armada lain"; else { try{ if(dfBlockOf(data,u.frame)) why="defect"; }catch(e){} }
+        const si=sel.indexOf(k), on=si>=0;
+        return `<button type="button" ${why?"disabled":`onclick="draftPickTog(${p.n},'${k}')"`} title="${escH(u.frame)}" style="border-radius:8px;padding:5px 8px;font-size:11.5px;line-height:1.25;text-align:left;cursor:${why?"default":"pointer"};border:1.5px solid ${on?"#0F2A5F":"var(--border,#d6dde6)"};background:${on?"#0F2A5F":why?"#F1F5F9":"var(--panel,#fff)"};color:${on?"#fff":why?"#94A3B8":"var(--text,#16213E)"};">${on?`<b style="background:#F5B301;color:#0F2A5F;border-radius:999px;padding:0 6px;margin-right:4px;">${si+1}</b>`:""}<b>${k.slice(-1)}</b> · ${escH(u.model||"")}${u.prio?" ⭐":""}<br><span style="opacity:.75;">${escH(String(u.frame||"").slice(-6))}${why?" · "+why:""}</span></button>`; }).join("")}</div></div>`; }).join("");
+    return `<div style="border:1.5px dashed #0F2A5F;border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--panel,#fff);">
+      <div style="font-size:12.5px;font-weight:800;">✋ Pilih ${cap} unit ${p.batam?"Batam":"reguler"} — terpilih <span style="color:${sel.length>=cap?"var(--green,#17803d)":"#C9661A"};">${Math.min(sel.length,cap)}/${cap}</span></div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Tap slot untuk memilih / membatalkan. Boleh dari stall mana saja; urutan tap = urutan loading.</div>
+      ${rows||`<div class="msg info" style="margin-top:6px;">Tidak ada unit ${p.batam?"Batam":"reguler"} di stall.</div>`}</div>`; };
+  /* 18 Des: pilih arah ambil stall (No. 1 → 6 atau No. 6 → 1) */
+  const dirSw = p=>{ if(p.picked) return ""; const g=p.stall || (p.stalls||[])[0]; if(!g || isOffKey(String(g)) || !stallDirCan()) return "";
+    const d=stallDir(data,g), b=(v,t)=>`<button type="button" onclick="stallDirSet('${escH(String(g))}',${v})" style="border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ${d===v?"#0F2A5F":"var(--border,#d6dde6)"};background:${d===v?"#0F2A5F":"var(--panel,#fff)"};color:${d===v?"#fff":"var(--text,#16213E)"};">${t}</button>`;
+    return `<div style="display:flex;gap:6px;margin:6px 0;align-items:center;flex-wrap:wrap;"><span style="font-size:11px;color:var(--text-dim);">Ambil stall ${escH(String(g))} mulai:</span>${b(1,"⬇ No. 1 (1→6)")}${b(6,"⬆ No. 6 (6→1)")}</div>`; };
   const typeSw = p=>`<div style="display:flex;gap:6px;margin:6px 0;"><span style="font-size:11px;color:var(--text-dim);align-self:center;">Muatan:</span>
       <button class="linechip ${!p.batam?'on':''}" style="padding:4px 12px;font-size:12px;" onclick="draftSetType(${p.n},'R')">Reguler</button>
       <button class="linechip ${p.batam?'on':''}" style="padding:4px 12px;font-size:12px;" onclick="draftSetType(${p.n},'B')">🟠 Batam</button></div>`;
-  const stallSel = p=>`<div style="display:flex;gap:6px;margin:6px 0;align-items:center;"><span style="font-size:11px;color:var(--text-dim);">Stall unit:</span><select onchange="draftSetStall(${p.n},this.value)" style="flex:1;max-width:260px;"><option value="">Otomatis (urut FIFO)</option>${(p.cands||[]).map(c=>`<option value="${c.stall}" ${String(draftStall[p.n])===String(c.stall)?"selected":""}>Stall ${c.stall} · ${c.n}/${CONFIG.SLOTS_PER_STALL} unit${c.n>=CONFIG.SLOTS_PER_STALL?" (penuh)":""}</option>`).join("")}${(draftStall[p.n]==="NONE" || draftOffList(data,p).length)?`<option value="NONE" ${draftStall[p.n]==="NONE"?"selected":""}>Tanpa stall (hanya unit luar stall)</option>`:""}</select></div>`;
+  const stallSel = p=>`<div style="display:flex;gap:6px;margin:6px 0;align-items:center;"><span style="font-size:11px;color:var(--text-dim);">Stall unit:</span><select onchange="draftSetStall(${p.n},this.value)" style="flex:1;max-width:260px;"><option value="">Otomatis (urut FIFO)</option>${p.sc?`<option value="PICK" ${draftStall[p.n]==="PICK"?"selected":""}>✋ Pilih unit sendiri (tap slot)</option>`:""}${(p.cands||[]).map(c=>`<option value="${c.stall}" ${String(draftStall[p.n])===String(c.stall)?"selected":""}>Stall ${c.stall} · ${c.n}/${CONFIG.SLOTS_PER_STALL} unit${c.n>=CONFIG.SLOTS_PER_STALL?" (penuh)":""}</option>`).join("")}${(draftStall[p.n]==="NONE" || draftOffList(data,p).length)?`<option value="NONE" ${draftStall[p.n]==="NONE"?"selected":""}>Tanpa stall (hanya unit luar stall)</option>`:""}</select></div>`;
   const chipsOf = keys=>keys.map(k=>{ const u = data.units[k]; return u?`<span class="dchip" ${isOffKey(k)?'style="border-color:#E8833A;background:#FFF3E0;"':''}>${isOffKey(k)?"📍 ":""}${u.frame.slice(-6)} · ${u.model}${u.prio?" ⭐":""}</span>`:""; }).join("");
   const offBlock = p=>{ const L=draftOffList(data,p); if(!L.length) return ""; const sel=draftOffSel(data,p), taken=draftOffTaken(p.n);
     return `<details ${sel.length||draftOffOpen[p.n]||p.noStall?"open":""} ontoggle="draftOffOpen[${p.n}]=this.open" style="margin:8px 0 0;border:1.5px dashed #E8833A;border-radius:10px;padding:6px 10px;background:#FFFBF5;">
@@ -7055,9 +7115,9 @@ function draftCardsHtml(data){
       </div></div>`;
     if(p.dismissed) return `<div class="card" style="opacity:.75;"><div style="font-size:13px;">🚚 ${who} — dilewati sementara (stall-nya tidak ditahan).</div><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="draftDismiss(${p.n},false)">↺ Tampilkan lagi</button>${canKeluarkanCC()?`<button class="btn btn-outline btn-sm" style="margin:8px 0 0 8px;color:var(--red);border-color:var(--red);" onclick="keluarkanCC(${p.n})">🚪 Keluarkan CC</button>`:""}</div>`;
     if(p.ready) return `<div class="card" style="border:2px solid var(--green);background:#F3FBF6;">
-      <h3 style="color:var(--green);">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.cap||1)+" unit (urut FIFO)":"CC Siap Loading — Draft ILS"}</h3>
+      <h3 style="color:var(--green);">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.cap||1)+" unit ("+(p.picked?"pilihan sendiri":"urut FIFO")+")":"CC Siap Loading — Draft ILS"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>Siap loading unit di <b style="font-size:17px;">Stall ${(p.stalls&&p.stalls.length>1)?p.stalls.join(" + "):p.stall}</b> · ${p.units.length} unit${p.batam?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:800;">BATAM</span>`:""}</div>
-      ${typeSw(p)}${stallSel(p)}${drvRow(p)}<div class="dchips">${chips(p)}</div>${offBlock(p)}
+      ${typeSw(p)}${stallSel(p)}${pickBlock(p)}${dirSw(p)}${drvRow(p)}<div class="dchips">${chips(p)}</div>${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button class="btn btn-primary" style="flex:2;" onclick="draftGo(${p.n},'${escH(normPlat(p.plat))}')">✔ Lanjutkan — Buat ILS</button>
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftDismiss(${p.n},true)">⏭ Lewati dulu</button>
@@ -7067,7 +7127,7 @@ function draftCardsHtml(data){
     if(!p.waiting) return `<div class="card" style="border:2px solid #E8833A;background:#FFF8EF;">
       <h3 style="color:#C9661A;">🚚 ${p.sc?armadaName(p.sc)+" Siap Loading — "+(p.units.length?"unit belum "+p.cap:"belum ada unit"):"CC Siap Loading — Stall Belum Penuh"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>${info}</div>
-      ${typeSw(p)}${stallSel(p)}${drvRow(p)}${p.units.length?`<div class="dchips">${chips(p)}</div>`:""}${offBlock(p)}
+      ${typeSw(p)}${stallSel(p)}${pickBlock(p)}${dirSw(p)}${drvRow(p)}${p.units.length?`<div class="dchips">${chips(p)}</div>`:""}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         ${p.units.length?`<button class="btn btn-primary" style="flex:2;min-width:150px;" onclick="draftSendRest(${p.n},true,'${escH(normPlat(p.plat))}')">✔ Tetap Buat ILS (${p.units.length} unit)</button>`:""}
         <button class="btn btn-outline" style="flex:1;min-width:110px;" onclick="draftWait(${p.n})">⏳ Menunggu</button>
@@ -7077,7 +7137,7 @@ function draftCardsHtml(data){
     return `<div class="card" style="border:2px dashed var(--gold-dim);">
       <h3>⏳ ${p.sc?"Menunggu Unit ("+armadaName(p.sc)+")":"Menunggu Stall Penuh"}</h3>
       <div style="font-size:14px;line-height:1.5;">${who}<br>${info} Kamu akan diberi notifikasi lagi begitu ${p.sc?"unitnya lengkap":"stall penuh"}.</div>
-      ${typeSw(p)}${stallSel(p)}${drvRow(p)}${offBlock(p)}
+      ${typeSw(p)}${stallSel(p)}${pickBlock(p)}${drvRow(p)}${offBlock(p)}
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
         ${p.units.length?`<button class="btn btn-outline btn-sm" style="flex:1;" onclick="draftSendRest(${p.n})">Tetap buat sekarang (${p.units.length})</button>`:""}
         <button class="btn btn-outline btn-sm" style="flex:1;" onclick="draftDismiss(${p.n},true)">⏭ Lewati dulu</button>
@@ -9519,7 +9579,9 @@ function mfDriver(d,plat,b){
   const r=(d.dccpSchedule||[]).find(x=>normPlat(x.police)===k); const n=(r&&(r.driver||r.drvCode))||""; if(n) return n;
   try{ return ccDriverAny(plat, t||undefined)||""; }catch(err){ return ""; }
 }
-function mfRecord(d,x){ return {id:x.id, out:x.outTs||Date.now(), t:x.tlsTs||x.ts, lp:x.lp||"", plat:x.ccPlat||"", drv:mfDriver(d,x.ccPlat,x), bt:!!x.batam, sk:x.sjkb||"", cb:x.sjCab||{}, u:(x.units||[]).map(u=>[u.frame,u.model||""])}; }
+/* 18 Des 11.20 (Khairul: "Moda di manifest selalu sesuai aktual"): Moda = Moda ILS itu di TLS (CC · SC · CC2 · CC3), bukan selalu "CC". */
+function mfModa(d,b){ try{ return String(tlsModaOf(d,b)||"CC").toUpperCase(); }catch(e){ return "CC"; } }
+function mfRecord(d,x){ return {id:x.id, out:x.outTs||Date.now(), t:x.tlsTs||x.ts, lp:x.lp||"", plat:x.ccPlat||"", drv:mfDriver(d,x.ccPlat,x), bt:!!x.batam, md:mfModa(d,x), sk:x.sjkb||"", cb:x.sjCab||{}, u:(x.units||[]).map(u=>[u.frame,u.model||""])}; }
 function mfTitle(m){ m=String(m||""); return m.charAt(0).toUpperCase()+m.slice(1).toLowerCase(); }
 function mfPad(n){ return String(n).padStart(2,"0"); }
 function mfDateStr(t){ const d=new Date(t); return d.getFullYear()+"-"+mfPad(d.getMonth()+1)+"-"+mfPad(d.getDate()); }
@@ -9536,8 +9598,8 @@ function mfRecords(data){
   /* manifest yatim (ILS sudah dibatalkan/dihapus) atau ILS yang belum Delout tidak ikut; waktu, No. SJKB, cabang selalu mengikuti ILS terkini */
   (data.manifest||[]).forEach(m=>{ if(!m) return; const b=byId[m.id];
     if(ils.length){ if(!b || b.status!=="done") return; }
-    have.add(m.id); L.push(b?Object.assign({},m,{t:b.tlsTs||b.ts||m.t, out:b.outTs||b.doneTs||m.out, lp:b.lp||m.lp, plat:b.ccPlat||m.plat, drv:b.drvName||m.drv||mfDriver(data,b.ccPlat||m.plat,b), bt:!!b.batam, u:(b.units||[]).map(u=>[u.frame,u.model||""])}):(m.drv?m:Object.assign({},m,{drv:mfDriver(data,m.plat,{ts:m.t})}))); });
-  ils.filter(b=>b && b.status==="done" && !have.has(b.id)).forEach(b=>{ have.add(b.id); L.push({id:b.id, out:b.doneTs||b.ts, t:b.tlsTs||b.ts, lp:b.lp||"", plat:b.ccPlat||"", drv:mfDriver(data,b.ccPlat,b), bt:!!b.batam, sk:b.sjkb||"", cb:b.sjCab||{}, u:(b.units||[]).map(u=>[u.frame,u.model||""])}); });
+    have.add(m.id); L.push(b?Object.assign({},m,{t:b.tlsTs||b.ts||m.t, out:b.outTs||b.doneTs||m.out, lp:b.lp||m.lp, plat:b.ccPlat||m.plat, drv:b.drvName||m.drv||mfDriver(data,b.ccPlat||m.plat,b), bt:!!b.batam, md:mfModa(data,b), u:(b.units||[]).map(u=>[u.frame,u.model||""])}):(m.drv?m:Object.assign({},m,{drv:mfDriver(data,m.plat,{ts:m.t})}))); });
+  ils.filter(b=>b && b.status==="done" && !have.has(b.id)).forEach(b=>{ have.add(b.id); L.push({id:b.id, out:b.doneTs||b.ts, t:b.tlsTs||b.ts, lp:b.lp||"", plat:b.ccPlat||"", drv:mfDriver(data,b.ccPlat,b), bt:!!b.batam, md:mfModa(data,b), sk:b.sjkb||"", cb:b.sjCab||{}, u:(b.units||[]).map(u=>[u.frame,u.model||""])}); });
   /* arsip 1 bulan (diambil saat Download): ILS-nya sudah terhapus dari /radar karena umur. ILS yang dihapus lewat koreksi atau dibuka lagi (batal Delout) tidak ikut */
   if(Array.isArray(data._mfArc)){
     const gone=new Set((data.ilsFixLog||[]).map(x=>x&&x.id));
@@ -9555,7 +9617,10 @@ function mfRecRows(data, m, tujuan, n0){
   const d=new Date(m.t), h=d.getHours(), hhmm=mfPad(h)+":"+mfPad(d.getMinutes());
   const si=sjInfo(data,m), serial=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/86400000);
   const U=Array.isArray(m.u)?m.u:(m.u?Object.values(m.u):[]);
-  return U.map((u,i)=>{ const cb=(si.cb[String(u[0]).toUpperCase()]||""); return [(n0||0)+i+1, u[0], mfTitle(u[1]), m.plat, m.drv, m.lp, "EKY", cb||{y:1}, m.bt?"Batam":tujuan, "CC", {d:serial}, mfShiftName(h,d.getMinutes()), hhmm, si.sk||{y:1}]; });
+  return U.map((u,i)=>{ const cb=(si.cb[String(u[0]).toUpperCase()]||"");
+    const row=[(n0||0)+i+1, u[0], mfTitle(u[1]), m.plat, m.drv, m.lp, "EKY", cb||{y:1}, m.bt?"Batam":tujuan, String(m.md||"CC").toUpperCase(), {d:serial}, mfShiftName(h,d.getMinutes()), hhmm, si.sk||{y:1}];
+    if(m.bt) row._bt=8;   /* 18 Des: baris unit Batam diwarnai oranye di Excel (kolom ke-9 "Tujuan Kirim" ditebalkan) */
+    return row; });
 }
 function mfRows(data, dateStr, lp, shift){
   const tujuan=mfTujuanNama();
@@ -9599,10 +9664,12 @@ function mfXlsx(sheets, widths){
   files.push({name:"_rels/.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'});
   files.push({name:"xl/workbook.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map(x=>'<sheet name="'+_xe(x.n)+'" sheetId="'+(x.i+1)+'" r:id="rId'+(x.i+1)+'"/>').join("")+'</sheets></workbook>'});
   files.push({name:"xl/_rels/workbook.xml.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+names.map(x=>'<Relationship Id="rId'+(x.i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(x.i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(names.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'});
-  files.push({name:"xl/styles.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\-mmm\-yy"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy hh:mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'});
+  files.push({name:"xl/styles.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\-mmm\-yy"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy hh:mm"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF9C2E00"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8CBAD"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>'});
   sheets.forEach((sh,si)=>{
     const cols=widths?'<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols>':'';
-    const rows=sh.rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{ const ref=_colName(ci)+(ri+1), st=ri===0?' s="1"':''; if(v && typeof v==="object"){ if(v.y) return '<c r="'+ref+'" s="3"/>'; if(v.d!=null) return '<c r="'+ref+'" s="2"><v>'+v.d+'</v></c>'; if(v.dt!=null) return '<c r="'+ref+'" s="4"><v>'+v.dt+'</v></c>'; v=""; } if(v===""||v===null||v===undefined) return ri===0?'<c r="'+ref+'"'+st+'/>':''; if(typeof v==="number") return '<c r="'+ref+'"'+st+'><v>'+v+'</v></c>'; return '<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+_xe(v)+'</t></is></c>'; }).join("")+'</row>').join("");
+    const rows=sh.rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{ const ref=_colName(ci)+(ri+1), bt=ri>0 && r._bt, st=ri===0?' s="1"':(bt?(ci===r._bt?' s="8"':' s="5"'):'');   /* 18 Des: baris Batam oranye */
+      if(v && typeof v==="object"){ if(v.y) return '<c r="'+ref+'" s="3"/>'; if(v.d!=null) return '<c r="'+ref+'" s="'+(bt?6:2)+'"><v>'+v.d+'</v></c>'; if(v.dt!=null) return '<c r="'+ref+'" s="'+(bt?7:4)+'"><v>'+v.dt+'</v></c>'; v=""; }
+      if(v===""||v===null||v===undefined) return (ri===0||bt)?'<c r="'+ref+'"'+st+'/>':''; if(typeof v==="number") return '<c r="'+ref+'"'+st+'><v>'+v+'</v></c>'; return '<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+_xe(v)+'</t></is></c>'; }).join("")+'</row>').join("");
     files.push({name:"xl/worksheets/sheet"+(si+1)+".xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+cols+'<sheetData>'+rows+'</sheetData><autoFilter ref="A1:'+_colName((sh.rows[0]||[]).length-1)+Math.max(1,sh.rows.length)+'"/></worksheet>'});
   });
   return _zip(files);
@@ -21946,6 +22013,7 @@ function dispStallMapHtml(data){
   const filledCount = Object.entries(data.units).filter(([k,u])=>u && !isOffKey(k)).length;
   const stallNums = [...new Set(CONFIG.STALL_GROUPS.map(g=>g.slice(0,-1)))];
   let _SMc=null; const _SMg=g=>(_SMc||(_SMc=stallLiveMarks(data)))[g];   /* 21 Nov: tanda ILS / loading / order NVDC */
+  let _BOLc=null; const _BOL=g=>(_BOLc||(_BOLc=stallStartedSet(data))).has(String(g));   /* 18 Des: stall bolong → HABISKAN */
   function stallColHtml(num, side){
     const groupId = num+side;
     let cells = "";
@@ -21961,7 +22029,7 @@ function dispStallMapHtml(data){
     }
     const occ = [1,2,3,4,5,6].filter(i=>data.units[groupId+i]).length;
     return `<div class="stallcol side${side} ${stallMarkCls(_SMg(groupId))}">${stallMarkTags(_SMg(groupId))}
-      <div class="colhead">${groupId}${isBatamStall(data,groupId)?' <span style="background:#E8833A;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;">BATAM</span>':""}<span class="n">${occ}/6</span></div>
+      <div class="colhead">${groupId}${isBatamStall(data,groupId)?' <span style="background:#E8833A;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;">BATAM</span>':""}${_BOL(groupId)?' <span title="Sebagian unit sudah diangkut — habiskan dulu, jangan diisi unit baru" style="background:#B45309;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;">HABISKAN</span>':""}<span class="n">${occ}/6</span></div>
       <div class="cellstack">${cells}</div>
     </div>`;
   }
@@ -22136,6 +22204,7 @@ function renderDisplay(){
   const stallNums = [...new Set(CONFIG.STALL_GROUPS.map(g=>g.slice(0,-1)))];
 
   let _SMc=null; const _SMg=g=>(_SMc||(_SMc=stallLiveMarks(data)))[g];   /* 21 Nov: tanda ILS / loading / order NVDC */
+  let _BOLc=null; const _BOL=g=>(_BOLc||(_BOLc=stallStartedSet(data))).has(String(g));   /* 18 Des: stall bolong → HABISKAN */
   function stallColHtml(num, side){
     const groupId = num+side;
     let cells = "";
@@ -22151,7 +22220,7 @@ function renderDisplay(){
     }
     const occ = [1,2,3,4,5,6].filter(i=>data.units[groupId+i]).length;
     return `<div class="stallcol side${side} ${stallMarkCls(_SMg(groupId))}">${stallMarkTags(_SMg(groupId))}
-      <div class="colhead">${groupId}${isBatamStall(data,groupId)?' <span style="background:#E8833A;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;">BATAM</span>':""}<span class="n">${occ}/6</span></div>
+      <div class="colhead">${groupId}${isBatamStall(data,groupId)?' <span style="background:#E8833A;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;">BATAM</span>':""}${_BOL(groupId)?' <span title="Sebagian unit sudah diangkut — habiskan dulu, jangan diisi unit baru" style="background:#B45309;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;">HABISKAN</span>':""}<span class="n">${occ}/6</span></div>
       <div class="cellstack">${cells}</div>
     </div>`;
   }
