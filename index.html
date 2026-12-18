@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 06.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="18 Des 2026 07.25";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2992,8 +2992,8 @@ function ccAutoOutHours(){ const v=DB.get().ccAutoOutH; return (v==null||v==="")
 let _onRef=null, _onKick=null, _onKey="", _onList=null, _onListRef=null;
 /* 9 Des 2026: versi APK ditebak dari fitur yang tersedia (APK tidak melaporkan nomor versi).
    v74 = Delivery Out tetap jalan walau TLS minta login dulu · v73 = suara baca & nada RADAR · v72 = Delivery Out otomatis. */
-const APK_LATEST="v76";
-function apkLevel(){ const A=window.AndroidTLS; if(!A) return ""; try{ if(A.valV){ try{ if(+A.valV()>=2) return "v76"; }catch(x){} return "v75"; } if(A.deloutV) return "v74"; if(A.speak) return "v73"; if(A.deloutOk) return "v72"; if(A.openValidasi) return "v69–71"; return "≤v68"; }catch(e){ return "?"; } }
+const APK_LATEST="v77";
+function apkLevel(){ const A=window.AndroidTLS; if(!A) return ""; try{ if(A.valV){ try{ const v=+A.valV(); if(v>=3) return "v77"; if(v>=2) return "v76"; }catch(x){} return "v75"; } if(A.deloutV) return "v74"; if(A.speak) return "v73"; if(A.deloutOk) return "v72"; if(A.openValidasi) return "v69–71"; return "≤v68"; }catch(e){ return "?"; } }
 function presenceOn(force){
   try{
     if(!FBS.enabled || !FBS.db || !FBS.authed || !FBS.conn) return;
@@ -6826,6 +6826,20 @@ function stallStats(data){
   });
 }
 let draftStall = {};            // {ccNum: nomor stall} pilihan manual MP
+/* 18 Des 07.20 (Khairul: "FIFO: kalau 16A no.1 sudah diambil, selama stall itu belum habis tidak boleh ambil stall lain — ini mencar-mencar").
+   Stall yang SUDAH MULAI diambil (ada unitnya di ILS aktif, atau ILS ≤3 hari terakhir mengambil unit dari stall itu dan masih tersisa unit
+   yang diparkir sebelum ILS itu dibuat) dihabiskan dulu oleh Single / Double / Triple Carrier sebelum membuka stall lain. */
+function stallStartedSet(data){
+  const S=new Set(), now=Date.now(), first={};
+  try{
+    for(const [k,u] of Object.entries(data.units||{})){ if(!u || isOffKey(k)) continue; const g=groupOf(k);
+      if(u.ilsId){ if(!u.prio) S.add(g); continue; }   /* unit PRIORITAS yang diambil duluan tidak "membuka" stall */
+      const t=+u.ts||0; if(first[g]==null || t<first[g]) first[g]=t; }
+    (data.ils||[]).forEach(b=>{ if(!b || now-(+b.ts||0)>3*86400000) return;
+      (b.units||[]).forEach(x=>{ const sl=String((x&&x.slot)||""); if(!sl || isOffKey(sl) || x.prio) return; const g=groupOf(sl); if(first[g]!=null && first[g] < (+b.ts||0)) S.add(g); }); });
+  }catch(e){}
+  return S;
+}
 function ccProposals(data){
   const stats = stallStats(data), used = new Set(), usedBy = {}, manualBy = {}, out = [], ccs = [];
   const ordM = (typeof nvoActiveStalls==="function") ? nvoActiveStalls(data) : new Map(), oRank = x=>ordM.has(x.stall) ? (+ordM.get(x.stall).ts||0) : Infinity;   /* 21 Nov: stall order NVDC didahulukan */
@@ -6865,21 +6879,23 @@ function ccProposals(data){
      manual MP dipakai kalau ada. Stall penuh yang sudah jadi jatah CC tidak diganggu. */
   const uTs = k=>{ const u=data.units[k]; return (u && +u.ts)||0; };
   const readyStall = new Set(out.filter(x=>x.ready && x.stall).map(x=>String(x.stall)));
+  const opened = stallStartedSet(data);   /* 18 Des: stall yang sudah mulai diambil → dihabiskan dulu */
   scQ.forEach(({n, base, wantB, man})=>{
     const scan = pool=>{ let best=null;
-      pool.forEach(st=>{ (st.units||[]).forEach(k=>{ const u=data.units[k]; if(!u || scTaken.has(k) || !!u.batam!==!!wantB) return;
-        const key=[oRank(st), u.prio?0:1, uTs(k), k];   /* 27 Nov: unit prioritas dulu */
-        const lt=(A,B)=>{ for(let i=0;i<3;i++){ if(A[i]<B[i]) return true; if(A[i]>B[i]) return false; } return String(A[3])<String(B[3]); };
+      pool.forEach(([st,pr])=>{ (st.units||[]).forEach(k=>{ const u=data.units[k]; if(!u || scTaken.has(k) || !!u.batam!==!!wantB) return;
+        const key=[oRank(st), u.prio?0:1, opened.has(String(st.stall))?0:1, pr, uTs(k), k];   /* order NVDC → unit prioritas → stall yang sudah dibuka → stall bebas → paling lama */
+        const lt=(A,B)=>{ for(let i=0;i<5;i++){ if(A[i]<B[i]) return true; if(A[i]>B[i]) return false; } return String(A[5])<String(B[5]); };
         if(!best || lt(key, best.key)) best={k, st, key}; }); });
       return best; };
     /* 9 Des: Double/Triple Carrier — unit pertama = unit paling lama (FIFO); unit berikutnya diutamakan dari STALL YANG SAMA (paling lama dulu),
        baru kalau stall itu habis diambil dari unit paling lama berikutnya di stall lain. Kurang dari kapasitas → kartu "belum penuh" (bisa Tetap Buat ILS). */
-    const pools = man ? [[man]] : [stats.filter(x=>!used.has(x.stall)), stats.filter(x=>used.has(x.stall) && !readyStall.has(String(x.stall)))];
-    const scanP = ()=>{ for(const pl of pools){ const b=scan(pl); if(b) return b; } return null; };
+    const pool = man ? [[man,0]] : stats.filter(x=>!readyStall.has(String(x.stall))).map(x=>[x, used.has(x.stall)?1:0]);   /* stall jatah CC yang sudah siap tidak diganggu */
+    const scanP = ()=>scan(pool);
     const cap = base.cap||1, got = [];
     const first = scanP();
-    if(first){ got.push(first); scTaken.add(first.k);
-      while(got.length<cap){ const nx = scan([first.st]) || scanP(); if(!nx) break; got.push(nx); scTaken.add(nx.k); } }
+    const opn = g=>{ const u=data.units[g.k]; if(!(u && u.prio)) opened.add(String(g.st.stall)); };   /* unit prioritas tidak membuka stall */
+    if(first){ got.push(first); scTaken.add(first.k); opn(first);
+      while(got.length<cap){ const nx = scan([[first.st,0]]) || scanP(); if(!nx) break; got.push(nx); scTaken.add(nx.k); opn(nx); } }
     if(got.length){ const sts=[...new Set(got.map(g=>String(g.st.stall)))];
       out.push({...base, ready:got.length>=cap, stall:first.st.stall, stalls:sts, units:got.map(g=>g.k), have:got.length}); }
     else out.push({...base, ready:false, stall:null, units:[], have:0});
@@ -8195,7 +8211,7 @@ function valTlsHtml(b){
       <button type="button" class="btn btn-sm" style="flex:2;min-width:170px;background:#6D28D9;color:#fff;font-weight:800;" onclick="valTlsNext(${b.id})">${nx<0?`🔁 Semua sudah disalin · ulang dari 1`:`📋 Salin No. Rangka ke-${nx+1} dari ${U.length}`}</button>
       <button type="button" class="btn btn-outline btn-sm" style="flex:1;min-width:130px;" onclick="valTlsOpen(${b.id})">↗ Buka Validasi TLS</button>
     </div>
-    ${apkValOk()?`<button type="button" class="btn btn-sm" style="width:100%;margin-top:8px;background:#1D4ED8;color:#fff;font-weight:900;" onclick="apkValTls(${b.id})">🤖 Validasi otomatis di TLS (Vendor · Driver · No. Polisi · Generate · Frame No · Simpan · YA)</button>`:(window.AndroidTLS && typeof window.AndroidTLS.valV==="function")?`<div style="margin-top:8px;font-size:11px;color:#92400E;background:#FFF7E6;border:1px solid #F5D08A;border-radius:8px;padding:6px 8px;">🤖 Validasi otomatis butuh <b>APK v76</b> (APK ini v75 belum mengisi Vendor · Driver · No. Polisi · Generate). Sementara isi manual di TLS.</div>`:""}
+    ${apkValOk()?`<button type="button" class="btn btn-sm" style="width:100%;margin-top:8px;background:#1D4ED8;color:#fff;font-weight:900;" onclick="apkValTls(${b.id})">🤖 Validasi otomatis di TLS (Vendor · Driver · No. Polisi · Generate · Frame No · Simpan · YA)</button>`:(window.AndroidTLS && typeof window.AndroidTLS.valV==="function")?`<div style="margin-top:8px;font-size:11px;color:#92400E;background:#FFF7E6;border:1px solid #F5D08A;border-radius:8px;padding:6px 8px;">🤖 Validasi otomatis butuh <b>APK v77</b> (APK ini v75 belum mengisi Vendor · Driver · No. Polisi · Generate). Sementara isi manual di TLS.</div>`:""}
     ${brValOk()?`<button type="button" class="btn btn-sm" style="width:100%;margin-top:8px;background:#1D4ED8;color:#fff;font-weight:900;" onclick="brValTls(${b.id})">🖥 Validasi otomatis lewat Bridge (Vendor · Driver · No. Polisi · Generate · Frame No · Simpan · YA)</button>`:""}
     <div style="margin-top:8px;">${U.map((x,i)=>{ const c=cp.includes(x.f), now=i===nx;
       return `<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;margin-top:4px;border-radius:8px;border:1.5px solid ${now?"#7C3AED":c?"#C4B5FD":"var(--border)"};background:${now?"#EDE9FE":"transparent"};">
@@ -8241,23 +8257,41 @@ function valAutoPop(id){
    Lama = seperti yang sekarang berjalan, baru = seperti build baru"). d.valMode.m = "lama" (bawaan) | "baru".
    LAMA: KR validasi di TLS (🔍 Validasi), tanpa Validasi TLS Delivery, tanpa Validasi RADAR, tanpa penahan baru.
    BARU: Delivery Validasi TLS (otomatis di APK v75) → Validasi RADAR driver/KR (scan di stall) → Loading selesai → Delout. */
-function valNew(){ try{ const v=DB.get().valMode; return !!(v && v.m==="baru"); }catch(e){ return false; } }
+/* 18 Des 07.10 (Khairul: "tombol metode baru bisa dikunci dulu"): metode BARU TERKUNCI sebagai bawaan → semua HP pakai metode LAMA.
+   Hanya Admin yang bisa membuka kunci (d.valMode.unlock); mengunci lagi langsung mengembalikan semua HP ke LAMA. */
+function valLocked(){ try{ const v=DB.get().valMode; return !(v && v.unlock && v.unlock.ts); }catch(e){ return true; } }
+function valNew(){ try{ const v=DB.get().valMode; return !!(v && v.m==="baru" && !valLocked()); }catch(e){ return false; } }
 function valModeCan(){ return !!(currentUser && (currentUser.role==="admin"||currentUser.role==="delivery") && !isViewer()); }
+function valLockCan(){ return !!(currentUser && currentUser.role==="admin" && !isViewer()); }
+function valLockSet(lock){
+  if(!valLockCan()) return;
+  if(!confirm(lock?"KUNCI metode validasi BARU?\n\n• Semua HP langsung kembali ke metode LAMA (KR validasi di TLS)\n• Delivery tidak bisa memilih BARU sampai Admin membuka kunci lagi"
+    :"BUKA kunci metode validasi BARU?\n\n• Metode tetap LAMA sampai Delivery / Admin memilih BARU\n• Pastikan HP Delivery sudah APK terbaru untuk Validasi TLS otomatis")) return;
+  const by=(currentUser&&currentUser.name)||"";
+  DB.set(d=>{ const v=Object.assign({}, d.valMode||{});
+    if(lock){ delete v.unlock; v.m="lama"; v.lockBy=by; v.lockTs=Date.now(); } else v.unlock={by, ts:Date.now()};
+    d.valMode=v; });
+  try{ miniToast(lock?"🔒 Metode BARU dikunci — semua HP pakai metode LAMA":"🔓 Kunci metode BARU dibuka", 4000); }catch(e){}
+  try{ render(); }catch(e){}
+}
 function valModeSet(m){
   if(!valModeCan()) return; m=m==="baru"?"baru":"lama"; if((valNew()?"baru":"lama")===m) return;
+  if(m==="baru" && valLocked()){ alert("Metode validasi BARU sedang DIKUNCI Admin.\n\nMinta Admin membuka kunci di Admin › TLS."); return; }
   if(!confirm(m==="baru"
-    ?"Pakai METODE VALIDASI BARU untuk semua HP?\n\n• Validasi TLS dikerjakan Delivery (otomatis di APK v75) sesudah surat jalan tersimpan\n• Driver / KR scan unit di stall (Validasi RADAR) sebelum diangkut\n• Loading selesai & Delout ditahan sampai cocok\n\nILS yang sudah jalan tidak ditahan."
+    ?"Pakai METODE VALIDASI BARU untuk semua HP?\n\n• Validasi TLS dikerjakan Delivery (otomatis di APK v77) sesudah surat jalan tersimpan\n• Driver / KR scan unit di stall (Validasi RADAR) sebelum diangkut\n• Loading selesai & Delout ditahan sampai cocok\n\nILS yang sudah jalan tidak ditahan."
     :"Kembali ke METODE VALIDASI LAMA untuk semua HP?\n\n• KR validasi di TLS lewat tombol 🔍 Validasi (seperti sekarang)\n• Tanpa Validasi RADAR & tanpa penahan Delout baru")) return;
-  DB.set(d=>{ d.valMode={m, by:(currentUser&&currentUser.name)||"", ts:Date.now()}; });
+  DB.set(d=>{ d.valMode=Object.assign({}, d.valMode||{}, {m, by:(currentUser&&currentUser.name)||"", ts:Date.now()}); });
   try{ miniToast(m==="baru"?"✅ Metode validasi BARU aktif":"↩ Metode validasi LAMA aktif", 4000); }catch(e){}
   try{ render(); }catch(e){}
 }
 function valModeHtml(){
-  const nw=valNew(), v=DB.get().valMode||{}, can=valModeCan();
-  const seg=(m,t,sub)=>{ const on=(nw?"baru":"lama")===m; return `<button type="button" ${can?`onclick="valModeSet('${m}')"`:"disabled"} style="flex:1;min-width:130px;border-radius:10px;padding:9px 10px;border:2px solid ${on?(m==="baru"?"#7C3AED":"#334155"):"var(--border,#d6dde6)"};background:${on?(m==="baru"?"#7C3AED":"#334155"):"var(--panel,#fff)"};color:${on?"#fff":"var(--text,#16213E)"};font-weight:900;cursor:${can?"pointer":"default"};text-align:left;">${on?"● ":"○ "}${t}<div style="font-size:11px;font-weight:600;opacity:.9;margin-top:2px;">${sub}</div></button>`; };
+  const nw=valNew(), v=DB.get().valMode||{}, can=valModeCan(), lk=valLocked();
+  const seg=(m,t,sub)=>{ const on=(nw?"baru":"lama")===m, dis=!can||(m==="baru"&&lk); if(m==="baru"&&lk) sub="🔒 Dikunci Admin"; return `<button type="button" ${!dis?`onclick="valModeSet('${m}')"`:"disabled"} style="flex:1;min-width:130px;border-radius:10px;padding:9px 10px;border:2px solid ${on?(m==="baru"?"#7C3AED":"#334155"):"var(--border,#d6dde6)"};background:${on?(m==="baru"?"#7C3AED":"#334155"):"var(--panel,#fff)"};color:${on?"#fff":"var(--text,#16213E)"};font-weight:900;cursor:${!dis?"pointer":"default"};opacity:${m==="baru"&&lk?.55:1};text-align:left;">${on?"● ":"○ "}${t}<div style="font-size:11px;font-weight:600;opacity:.9;margin-top:2px;">${sub}</div></button>`; };
   return `<div class="card" style="border-left:6px solid ${nw?"#7C3AED":"#334155"};">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><b style="font-size:15px;">🔍 Metode validasi</b><span style="font-size:11px;font-weight:900;border-radius:999px;padding:2px 10px;background:${nw?"#EDE9FE":"#E2E8F0"};color:${nw?"#5B21B6":"#334155"};">${nw?"BARU":"LAMA"}</span>${v.by?`<span style="font-size:11px;color:var(--text-dim);">diubah ${escH(v.by)} · ${valHm(v.ts)}</span>`:""}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">${seg("lama","LAMA","KR validasi di TLS, seperti sekarang")}${seg("baru","BARU","Delivery Validasi TLS otomatis + Validasi RADAR driver / KR")}</div>
+    ${lk?`<div style="margin-top:8px;font-size:11.5px;color:var(--text-dim);">🔒 Metode BARU dikunci${v.lockBy?" oleh "+escH(v.lockBy)+" · "+valHm(v.lockTs):""}. Semua HP memakai metode LAMA.</div>`:`<div style="margin-top:8px;font-size:11.5px;color:var(--text-dim);">🔓 Kunci metode BARU dibuka${v.unlock&&v.unlock.by?" oleh "+escH(v.unlock.by):""}${v.unlock?" · "+valHm(v.unlock.ts):""}.</div>`}
+    ${valLockCan()?`<button type="button" class="btn btn-sm ${lk?"btn-outline":"btn-danger"}" style="width:100%;margin-top:8px;" onclick="valLockSet(${lk?"false":"true"})">${lk?"🔓 Buka kunci metode BARU":"🔒 Kunci metode BARU (semua HP kembali LAMA)"}</button>`:""}
   </div>`;
 }
 /* 18 Des 06.20 (Khairul: "saat masuk validasi harus isi Vendor, Driver, No. Polisi lalu Generate"): APK v75 langsung mengisi Frame No
@@ -8272,6 +8306,11 @@ function apkValTls(id){
 }
 window.radarValDone=function(id, json){
   id=Number(id); let r={}; try{ r=JSON.parse(json)||{}; }catch(e){ r={}; }
+  /* 18 Des 07.00 (Khairul: "RADAR bisa langsung masuk ke menu validasi"): alamat SJKB Validasi yang ditemukan APK v77 disimpan sekali
+     di pengaturan TLS → semua HP (juga APK lama / validasi manual) langsung membuka halaman itu. Hanya kalau halamannya benar-benar
+     halaman validasi (berkepala Vendor/Driver/No. Polisi atau sudah tervalidasi) dan alamat belum diisi Admin. */
+  try{ const u=String(r.url||""); if(/^https:\/\/tls\.toyota\.astra\.co\.id\/[^?#\s]+$/i.test(u) && (r.saved || r.head || (r.red&&r.red.length)) && !tlsCfg().valUrl)
+    DB.set(d=>{ d.tlsCfg=Object.assign({}, d.tlsCfg||{}, {valUrl:u, valUrlAuto:Date.now()}); }); }catch(e){}
   const x=sjILS(id); if(!x) return;
   if(r.ok && r.saved){
     if(!x.valTs){ valTlsMark(id, true); DB.set(d=>{ const y=(d.ils||[]).find(z=>z.id===id); if(y) y.valAuto="apk"; }); }
