@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="21 Des 2026 10.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="21 Des 2026 20.55";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -3442,9 +3442,32 @@ function setVP(vp, html){
   if(_autoRender && html === _lastVPHtml && _lastVPTab === activeTab){ _vpChanged = false; return; }
   _vpChanged = true; _lastVPHtml = html; _lastVPTab = activeTab;
   vp.innerHTML = html;
+  vpDirtyRestore(vp);
   pcLayout(vp);
   dispFit();
 }
+/* 21 Des 2026 (Khairul: "update spot order g bisa, mental-mental terus — KR juga g bisa"; jadwal malam CC + support SC & DC):
+   layar diperbarui otomatis tiap ada data baru. Isian form yang sudah diubah tapi belum disimpan (Plat, LP, Jenis armada SC/DC, jam, dll.)
+   ikut tergambar ulang dengan nilai lama → pilihan "mental" balik. Sekarang isian yang diubah pengguna diingat dan dipasang lagi sesudah
+   layar diperbarui, sampai pengguna menekan tombol apa pun (Simpan / Batal / menu lain) atau form-nya tertutup. */
+let _vpDirty={};
+function vpDirtyOk(t){
+  try{ const vp=document.getElementById("viewport");
+    if(!t || !t.id || !vp || !vp.contains(t) || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return false;
+    if(/^(vinInput|defectVin|dvIn|nvoNote|pdiKitTxt|pdiAdmN|pdiAdmC|chatIn|lapIn|ldrFindIn)$/.test(t.id) || t.hasAttribute("data-nokeep")) return false;   /* kolom yang dikosongkan sendiri oleh aplikasi sesudah scan / kirim */
+    return !/^(checkbox|radio|file|button|submit|reset|image|hidden|password|range|color)$/i.test(t.type||""); }catch(e){ return false; }
+}
+function vpDirtyRestore(vp){
+  try{ for(const id of Object.keys(_vpDirty)){ const x=_vpDirty[id], el=document.getElementById(id);
+      if(!el || !vp.contains(el) || x.tab!==activeTab || x.tag!==el.tagName){ delete _vpDirty[id]; continue; }
+      if(el.value!==x.v){ if(el.tagName==="SELECT" && ![...el.options].some(o=>o.value===x.v)) { delete _vpDirty[id]; continue; } el.value=x.v; } } }catch(e){}
+}
+try{
+  const mark=e=>{ const t=e.target; if(vpDirtyOk(t)) _vpDirty[t.id]={v:t.value, tab:activeTab, tag:t.tagName}; };
+  document.addEventListener("input", mark, true); document.addEventListener("change", mark, true);
+  document.addEventListener("click", e=>{ const t=e.target; if(t && t.closest && t.closest("button,a,[onclick]") && !t.closest("input,select,textarea,label")) _vpDirty={}; }, true);
+  document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target && e.target.tagName!=="TEXTAREA") _vpDirty={}; }, true);
+}catch(e){}
 /* 9 Des 2026: Display di layar lebar (≥1100px) otomatis DIKECILKAN secukupnya supaya kolom tengah (Peta Stall · Progress CC ·
    grafik Input vs Delivery) muat satu layar tanpa scroll. Batas kecil 70%. Diukur ulang tiap tampilan berubah & saat ukuran jendela berubah. */
 function dispFit(){
@@ -12667,6 +12690,7 @@ function dccpSubRit(ri){
 }
 function dccpSaveEdit(){
   const g = id=>document.getElementById(id).value.trim();
+  const _ae0=document.getElementById("dfArmada"), _armV=_ae0?_ae0.value:null;   /* 21 Des: dibaca SEBELUM simpan — sesudah DB.set layar digambar ulang dan pilihan SC/DC balik ke awal */
   let police = platFmt(g("dfPolice")); const lp=g("dfLP");
   if(dccpEditIdx!==-1 && dccpEditIdx!=null){ const _o=(DB.get().dccpSchedule||[])[dccpEditIdx]; if(_o) police=platFmt(_o.police); }   /* edit tidak boleh mengganti plat: pakai CC Pengganti */
   if(!police || !lp){ document.getElementById("dccpEditMsg").innerHTML=`<div class="msg err">Plat & LP wajib diisi.</div>`; return; }
@@ -12677,12 +12701,20 @@ function dccpSaveEdit(){
   if(idx!==-1 && currentUser && currentUser.role==="koordinator"){
     const o0=DB.get().dccpSchedule[idx]; if(!o0) return;
     const ch=[]; if(normPlat(o0.police)!==normPlat(rec.police)) ch.push("plat "+o0.police+" → "+rec.police); if((o0.driver||"")!==(rec.driver||"")) ch.push("driver "+(o0.driver||"-")+" → "+(rec.driver||"-")); if((o0.lp||"")!==(rec.lp||"")) ch.push("LP "+(o0.lp||"-")+" → "+rec.lp); if((o0.schedTime||"")!==(rec.schedTime||"")) ch.push("jam "+(o0.schedTime||"-")+" → "+(rec.schedTime||"-")); if((o0.dest||"")!==(rec.dest||"")) ch.push("tujuan "+(o0.dest||"-")+" → "+(rec.dest||"-"));
+    /* 21 Des (Khairul: "KR juga g bisa"): Jenis armada (CC / SC / DC / TC) LP sendiri langsung berlaku tanpa menunggu Delivery
+       (sama seperti tombol moda di Status Loading); perubahan lain tetap lewat permintaan ke Delivery. */
+    let armMsg="";
+    if(_armV!==null && armadaCanEdit(o0.lp||rec.lp)){ const k=normPlat(o0.police), _cm=((DB.get().armada||{})[k]||{}), cur=_cm.auto?"":(_cm.t||"");
+      if(k && _armV!==cur){ DB.set(d=>{ d.armada=(d.armada&&typeof d.armada==="object")?d.armada:{}; if(_armV) d.armada[k]={t:_armV, ts:Date.now(), by:(currentUser&&currentUser.name)||"", role:"koordinator"}; else delete d.armada[k]; });
+        armMsg="Jenis armada "+platFmt(o0.police)+" → "+(_armV?((ARM_OPTS.find(o=>o[0]===_armV)||[0,_armV])[1]):"ikuti DCCP / DSCP")+" (langsung berlaku)."; } }
+    const dataSame=!ch.length && (o0.model||"")===(rec.model||"") && (o0.note||"")===(rec.note||"") && (+(o0.planTrip!=null?o0.planTrip:((o0.trips||[]).length||1))||0)===(+rec.planTrip||0) && (+(o0.planUnit!=null?o0.planUnit:(((o0.trips||[]).length||1)*rowUnitPer(o0)))||0)===(+rec.planUnit||0);
+    if(dataSame){ dccpEditIdx=null; render(); if(armMsg) alert("✔ "+armMsg); return; }
     if(!ch.length){ ch.push("ubah data/catatan"); }
-    if(chgReqCreate("edit", {old:o0.police, rec}, "Edit "+o0.police+": "+ch.join("; "), o0.lp, [o0.police, rec.police], "")){ dccpEditIdx=null; alert("Permintaan perubahan dikirim ke Delivery. Belum berlaku sampai Delivery menyetujui."); render(); }
+    if(chgReqCreate("edit", {old:o0.police, rec}, "Edit "+o0.police+": "+ch.join("; "), o0.lp, [o0.police, rec.police], "")){ dccpEditIdx=null; alert((armMsg?"✔ "+armMsg+"\n\n":"")+"Permintaan perubahan lainnya dikirim ke Delivery. Belum berlaku sampai Delivery menyetujui."); render(); }
     return;
   }
   editExecIdx(idx, rec);
-  { const ae=document.getElementById("dfArmada"); if(ae && armadaCanEdit(rec.lp)){ const v=ae.value, k=normPlat(rec.police), _cm=((DB.get().armada||{})[k]||{}), cur=_cm.auto?"":(_cm.t||"");
+  { if(_armV!==null && armadaCanEdit(rec.lp)){ const v=_armV, k=normPlat(rec.police), _cm=((DB.get().armada||{})[k]||{}), cur=_cm.auto?"":(_cm.t||"");
       if(k && v!==cur) DB.set(d=>{ d.armada=(d.armada&&typeof d.armada==="object")?d.armada:{}; if(v) d.armada[k]={t:v, ts:Date.now(), by:(currentUser&&currentUser.name)||""}; else delete d.armada[k]; }); } }
   dccpEditIdx=null; render();
   if(idx===-1){ const r=spotAbsenNow(rec.police, rec.lp); if(r && !r.dup && !r.offline && !r.far) alert("Spot Order "+rec.police+" tersimpan.\n\nCC ini sudah di dekat yard, langsung "+(r.stall?"masuk STALL "+ccLbl(r.stall)+". HP driver berbunyi (perintah masuk).":r.hold?"tercatat di Parkir Luar sampai jam "+holdHm(r.due)+".":"masuk waiting list no. "+r.queue+". HP driver mendapat kabar.")); }
