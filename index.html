@@ -2056,7 +2056,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="18 Des 2026 22.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="21 Des 2026 09.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2354,12 +2354,12 @@ const TABS_BY_ROLE = {
   pdi:         [{key:"pdi", label:"Scan PDI"}, {key:"display", label:"Display"}],
   dispatcher:  [{key:"dispatcher", label:"Scan Unit"}, {key:"defect", label:"Unit Defect/NG"}, {key:"display", label:"Display"}],
   cc:          [{key:"orderstall", label:"Order Stall"}, {key:"ccmap", label:"Peta & Chat"}, {key:"display", label:"Display"}],
-  delivery:    [{key:"delivery", label:"Delivery"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"speedlog", label:"Riwayat Kecepatan"}, {key:"ccmap", label:"Peta CC"}, {key:"confirmdefect", label:"Konfirmasi Defect"}, {key:"dccp", label:"Jadwal DCCP"}, {key:"ccplan", label:"Planning CC"}, {key:"batam", label:"Unit Batam"}, {key:"prio", label:"Unit Prioritas"}, {key:"display", label:"Display"}],
+  delivery:    [{key:"delivery", label:"Delivery"}, {key:"cekstok", label:"Cek Stok"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"speedlog", label:"Riwayat Kecepatan"}, {key:"ccmap", label:"Peta CC"}, {key:"confirmdefect", label:"Konfirmasi Defect"}, {key:"dccp", label:"Jadwal DCCP"}, {key:"ccplan", label:"Planning CC"}, {key:"batam", label:"Unit Batam"}, {key:"prio", label:"Unit Prioritas"}, {key:"display", label:"Display"}],
   koordinator: [{key:"koordinator", label:"Koordinator"}, {key:"dccp", label:"Jadwal DCCP"}, {key:"ccmap", label:"Peta CC"}, {key:"defect", label:"Unit Defect/NG"}, {key:"display", label:"Display"}],
-  leader:      [{key:"dashboard", label:"Dashboard"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"speedlog", label:"Riwayat Kecepatan"}, {key:"ccmap", label:"Peta CC"}, {key:"ccplan", label:"Planning CC"}, {key:"batam", label:"Unit Batam"}, {key:"prio", label:"Unit Prioritas"}, {key:"datadefect", label:"Data Defect"}, {key:"display", label:"Display"}, {key:"unduh", label:"Download"}],
-  viewer:      [{key:"dashboard", label:"Dashboard"}, {key:"rci", label:"📡 RCI NVDC"}, {key:"rciorder", label:"📦 Order Unit NVDC"}, {key:"rcidpp", label:"🏭 DPP vs Aktual (RCI)"}, {key:"rcidef", label:"🛠️ Defect EKY (RCI)"}, {key:"rcimdp", label:"⏰ Delay MDP"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"delivery", label:"Delivery"}, {key:"koordinator", label:"Koordinator"}, {key:"drvview", label:"Layar Driver"}, {key:"dccp", label:"Jadwal DCCP"}, {key:"ccmap", label:"Peta CC"}, {key:"ccplan", label:"Planning CC"}, {key:"defect", label:"Unit Defect/NG"}, {key:"confirmdefect", label:"Konfirmasi Defect"}, {key:"datadefect", label:"Data Defect"}, {key:"speedlog", label:"Riwayat Kecepatan"}, {key:"batam", label:"Unit Batam"}, {key:"prio", label:"Unit Prioritas"}, {key:"display", label:"Display"}, {key:"unduh", label:"Download"}],
+  leader:      [{key:"dashboard", label:"Dashboard"}, {key:"cekstok", label:"Cek Stok"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"speedlog", label:"Riwayat Kecepatan"}, {key:"ccmap", label:"Peta CC"}, {key:"ccplan", label:"Planning CC"}, {key:"batam", label:"Unit Batam"}, {key:"prio", label:"Unit Prioritas"}, {key:"datadefect", label:"Data Defect"}, {key:"display", label:"Display"}, {key:"unduh", label:"Download"}],
+  viewer:      [{key:"dashboard", label:"Dashboard"}, {key:"rci", label:"📡 RCI NVDC"}, {key:"rciorder", label:"📦 Order Unit NVDC"}, {key:"rcidpp", label:"🏭 DPP vs Aktual (RCI)"}, {key:"rcidef", label:"🛠️ Defect EKY (RCI)"}, {key:"rcimdp", label:"⏰ Delay MDP"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"cekstok", label:"Cek Stok"}, {key:"delivery", label:"Delivery"}, {key:"koordinator", label:"Koordinator"}, {key:"drvview", label:"Layar Driver"}, {key:"dccp", label:"Jadwal DCCP"}, {key:"ccmap", label:"Peta CC"}, {key:"ccplan", label:"Planning CC"}, {key:"defect", label:"Unit Defect/NG"}, {key:"confirmdefect", label:"Konfirmasi Defect"}, {key:"datadefect", label:"Data Defect"}, {key:"speedlog", label:"Riwayat Kecepatan"}, {key:"batam", label:"Unit Batam"}, {key:"prio", label:"Unit Prioritas"}, {key:"display", label:"Display"}, {key:"unduh", label:"Download"}],
   rci:         [{key:"rci", label:"📡 Ringkasan"}, {key:"rciorder", label:"📦 Order Unit"}, {key:"ccmap", label:"🗺️ Peta"}, {key:"ccplan", label:"🚚 DCCP"}, {key:"rcidpp", label:"🏭 DPP"}, {key:"rcidef", label:"🛠️ Defect"}, {key:"rcimdp", label:"⏰ Delay MDP"}, {key:"display", label:"🅿️ Display"}],
-  admin:       [{key:"admin", label:"Admin Panel"}, {key:"dashboard", label:"Dashboard"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"ccmap", label:"Peta CC"}, {key:"ccplan", label:"Planning CC"}, {key:"display", label:"Display"}, {key:"unduh", label:"Download"}],
+  admin:       [{key:"admin", label:"Admin Panel"}, {key:"dashboard", label:"Dashboard"}, {key:"cekstok", label:"Cek Stok"}, {key:"ekyrep", label:"Laporan EKY"}, {key:"ccmap", label:"Peta CC"}, {key:"ccplan", label:"Planning CC"}, {key:"display", label:"Display"}, {key:"unduh", label:"Download"}],
 };
 
 let selectedRole = null;
@@ -3491,6 +3491,7 @@ function renderInner(){
   else if(activeTab==="admin"){ setVP(vp, renderAdmin()); if(adminTab==="users") usrRender(); }
   else if(activeTab==="display") setVP(vp, renderDisplay());
   else if(activeTab==="unduh") setVP(vp, renderDownloadHub());
+  else if(activeTab==="cekstok") setVP(vp, renderCekStok());
   else if(/^sec(scan|out|ng|hist)$/.test(activeTab)){ setVP(vp, secPageHtml(activeTab)); if(_vpChanged) setTimeout(secAfterRender,0); }
   try{ rciAfterRender(); }catch(e){}
   try{ if(_dispIn){ _rciSeen.display=true; setTimeout(rciCountUp, 20); } dispHudTick(); }catch(e){}
@@ -6255,6 +6256,7 @@ function renderDelivery(){
         <button class="btn btn-outline btn-sm" style="flex:1;min-width:130px;" onclick="cancelILS(${b.id})">↩ Batal ILS</button>
         ${canKeluarkanCC()?`<button class="btn btn-outline btn-sm" style="flex:1;min-width:130px;color:var(--red);border-color:var(--red);" onclick="keluarkanCC(${b.ccNum})">🚪 Keluarkan CC</button>`:""}
       </div>
+      ${ilsEdHtml(b)}
       ${b.batam?`<div style="margin-top:10px;font-size:12px;color:var(--text-dim);">ILS BATAM: input ke TLS dilakukan manual di PC.</div>`:""}
       ${b.batam?tlsBadgeHtml(b):""}
       ${canKeluarkanCC()?`<div style="margin-top:10px;padding:8px 10px;border:1.5px solid var(--border);border-radius:10px;background:var(--panel);">${b.sj?`<div style="font-size:12px;font-weight:800;color:#17803d;">📄 PDF ILS / Surat Jalan tersimpan${b.sjkb?` · <span style="background:#EAF2FF;color:#1E3A8A;border-radius:6px;padding:1px 8px;">No. SJKB ${escH(b.sjkb)}</span>`:""}</div><div style="font-size:11px;color:var(--text-dim);margin:2px 0 6px;">Hanya Delivery &amp; Admin yang bisa melihat sebelum Delout. Cek dulu kalau ada kesalahan; No. SJKB dipakai untuk batal SJKB.</div><div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" style="flex:1;" onclick="sjView(${b.id})">👁 Lihat PDF</button><button class="btn btn-outline btn-sm" style="flex:1;" onclick="sjDownload(${b.id})">⬇ Unduh</button></div>`:`<div style="font-size:12px;color:#b45309;font-weight:700;">⚠ PDF surat jalan belum masuk.</div>`}</div>`:""}`;
@@ -10559,7 +10561,7 @@ async function wipeGateConfirm(actionLabel){
 function unitOutLogHtml(){
   const L=xlArr(DB.get().unitOutLog).slice().sort((a,b)=>b.ts-a.ts).slice(0,50);
   const can=!!(currentUser && ["admin","delivery"].includes(currentUser.role) && !isViewer());
-  const kl=x=>UOUT_KINDS[x.kind]||(x.kind==="delout"?"otomatis: sudah Delout":x.kind==="hapus-stall"?"Kosongkan stall":"Dikeluarkan (alasan belum dipilih)");
+  const kl=x=>UOUT_KINDS[x.kind]||(x.kind==="delout"?"otomatis: sudah Delout":x.kind==="hapus-stall"?"Kosongkan stall":x.kind==="ils-sisa"?"Sisa ILS (sudah ikut CC"+(x.cc?" "+x.cc:"")+")":"Dikeluarkan (alasan belum dipilih)");
   const btn=(x,k)=>`<button type="button" onclick="unitOutRekind(${x.ts},'${k}')" style="margin:2px 4px 0 0;border:1px solid var(--border);background:#fff;border-radius:7px;padding:1px 6px;font-size:10px;font-weight:700;">${UOUT_KINDS[k]}</button>`;
   return `<div class="card"><h3>🔧 Riwayat unit dikeluarkan (7 hari)</h3>
     <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Hapus / keluarkan unit dari stall / parkir luar wajib pilih alasan + password akun yang login. <b>✏️ Salah input</b> = dianggap tidak pernah diinput (hilang dari Data Input Unit &amp; Rekap). <b>⛔ Scrap</b> = No. Rangka ditolak kalau diinput lagi.${can?" Alasan bisa diubah dengan tombol di kolom Alasan.":""}</div>
@@ -11056,6 +11058,129 @@ function inputXlCardHtml(data, defKind){
   </div>`;
 }
 
+/* ===== CEK STOK — UNIT LAMA DI RADAR (21 Des 2026, Khairul: "stok RADAR lebih banyak ketimbang aktual — bisa g di radar ada data unit yg lama di input") =====
+   Semua unit yang masih tercatat di stall / luar stall, urut dari yang paling lama diinput, supaya bisa dicek fisik satu per satu:
+   • Umur sejak input (lebih dari 1 / 2 / 3 / 7 hari).
+   • ILS menggantung: ILS masih terbuka > 12 jam (CC sudah jalan tapi Loading selesai / Delout belum ditekan), atau ILS sudah Delout /
+     dibatalkan tapi unitnya masih tercatat di stall.
+   • No. Rangka dobel (sama persis di 2 tempat), mirip (6 digit belakang + model sama, beda huruf di depan = salah ketik), bukan 17 karakter.
+   • ✔ Masih ada = sudah dicek fisik (24 jam tidak dihitung "perlu dicek"). 🚪 Keluarkan = alasan seperti biasa (Repair / Salah input / Scrap).
+   Delivery / Admin: keluarkan & bereskan ILS menggantung. Leader: tandai Masih ada. Pengamat: lihat saja. Excel: untuk dicocokkan dengan stok aktual. */
+let csF="2";
+const CS_CHK_MS=24*3600*1000, CS_ILS_OLD_MS=12*3600*1000, CS_DAY=24*3600*1000;
+function csCanMark(){ return !!(currentUser && ["delivery","admin","leader"].includes(currentUser.role) && !isViewer()); }
+function csCanOut(){ return !!(canKeluarkanCC() && !isViewer()); }
+function csAge(ms){ if(!isFinite(ms)) return "jam input ?"; const h=Math.floor(ms/3600000), d=Math.floor(h/24); return d ? d+" hari "+(h%24)+" j" : h+" jam"; }
+function csAgeCol(ms){ return !isFinite(ms)||ms>=7*CS_DAY ? "#991B1B" : ms>=3*CS_DAY ? "#DC2626" : ms>=2*CS_DAY ? "#E8833A" : ms>=CS_DAY ? "#D97706" : "#64748B"; }
+function csRows(data){
+  const now=Date.now(), U=data.units||{}, IL=data.ils||[], byF={}, by6={};
+  Object.keys(U).forEach(k=>{ const u=U[k]; if(!u || !u.frame) return; const f=normVin(u.frame); (byF[f]=byF[f]||[]).push(k);
+    const s=f.slice(-6); if(f.length>=10 && /^\d{6}$/.test(s)){ const g=s+"|"+mfTitle(u.model); (by6[g]=by6[g]||[]).push(k); } });
+  const R=[];
+  Object.keys(U).forEach(k=>{ const u=U[k]; if(!u || !u.frame) return;
+    const f=normVin(u.frame), ts=+u.ts||0, age=ts?Math.max(0,now-ts):Infinity, notes=[];
+    let b=null, ils="";
+    if(u.ilsId){ b=IL.find(x=>x && x.id===u.ilsId)||null;
+      if(!b){ ils="hang"; notes.push("Masih bertanda ILS #"+u.ilsId+", tapi ILS-nya sudah tidak ada (dibatalkan / dihapus)."); }
+      else if(b.outTs || b.status==="done"){ ils="hang"; notes.push("ILS CC "+b.ccPlat+" sudah Delout "+xlTime(b.outTs||b.doneTs)+", tapi unit ini masih tercatat di sini."); }
+      else if(b.loadTs){ ils="hang"; notes.push("ILS CC "+b.ccPlat+" sudah Loading selesai "+xlTime(b.loadTs)+", tapi unit ini masih tercatat di sini."); }
+      else { const ia=now-(+b.ts||now); ils=ia>=CS_ILS_OLD_MS?"open-old":"open";
+        notes.push("Masuk ILS CC "+b.ccPlat+(b.lp?" ("+b.lp+")":"")+" sejak "+csAge(ia)+" lalu, belum Loading selesai"+(ia>=CS_ILS_OLD_MS?" — kalau CC sudah berangkat, selesaikan ILS-nya di Delivery.":".")); } }
+    let dup=false;
+    const same=(byF[f]||[]).filter(x=>x!==k);
+    if(same.length){ dup=true; notes.push("DOBEL: No. Rangka yang sama juga tercatat di "+same.map(x=>slotText(x,U[x])).join(", ")+"."); }
+    const s=f.slice(-6), g6=(f.length>=10 && /^\d{6}$/.test(s)) ? (by6[s+"|"+mfTitle(u.model)]||[]).filter(x=>x!==k && normVin(U[x].frame)!==f) : [];
+    if(g6.length){ dup=true; notes.push("MIRIP (kemungkinan salah ketik): "+g6.map(x=>U[x].frame+" di "+slotText(x,U[x])).join(", ")+"."); }
+    if(f.length!==17){ dup=true; notes.push("No. Rangka "+f.length+" karakter (normal 17)."); }
+    if(!ts) notes.push("Jam input tidak tercatat.");
+    const chk=(u.chk && now-(+u.chk.ts||0)<CS_CHK_MS) ? u.chk : null;
+    R.push({k, u, f, ts, age, b, ils, dup, notes, chk, off:isOffKey(k)}); });
+  return R.sort((a,b)=>(b.age===a.age?0:(b.age>a.age?1:-1)) || String(a.k).localeCompare(String(b.k)));
+}
+function csMatch(r, F){
+  if(F==="all") return true;
+  if(F==="ils") return r.ils==="hang" || r.ils==="open-old";
+  if(F==="dup") return r.dup;
+  const n=+F; return n>0 && r.age>=n*CS_DAY;
+}
+function csSet(F){ csF=F; render(); }
+function csRowHtml(r){
+  const u=r.u, k=JSON.stringify(r.k).replace(/"/g,"&quot;"), col=r.ils==="hang"?"#DC2626":r.dup?"#7C3AED":csAgeCol(r.age);
+  const btn=(oc,l,xs)=>`<button type="button" class="btn btn-sm btn-outline" style="width:auto;margin:6px 6px 0 0;${xs||""}" onclick="${oc}">${l}</button>`;
+  const hasDlv=!!(currentUser && (TABS_BY_ROLE[currentUser.role]||[]).some(t=>t.key==="delivery") && !isViewer());
+  let act="";
+  if(r.ils==="hang"){ if(csCanOut()) act+=btn(`csIlsFix(${k})`,"🧹 Bereskan tanda ILS"); }
+  else if(r.ils==="open" || r.ils==="open-old"){ if(hasDlv) act+=btn(`switchTab('delivery')`,"📦 Buka ILS di Delivery"); }
+  else {
+    if(csCanMark() && !r.chk) act+=btn(`csMark(${k})`,"✔ Masih ada");
+    if(csCanOut()) act+=btn(`unitOutChoose(${k},${r.off?"true":"false"})`,"🚪 Keluarkan","color:var(--red);border-color:var(--red);");
+  }
+  return `<div style="border:1px solid var(--border);border-left:5px solid ${col};border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--card,#fff);${r.chk?"opacity:.62;":""}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+      <div style="min-width:0;"><b class="mono" style="font-size:13px;word-break:break-all;">${escH(u.frame)}</b>${unitTagsHtml(u,true,true)}<span style="font-size:12px;color:var(--text-dim);"> · ${escH(mfTitle(u.model))}</span></div>
+      <span style="background:${csAgeCol(r.age)};color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;white-space:nowrap;">${csAge(r.age)}</span>
+    </div>
+    <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">📍 ${escH(slotText(r.k,u))} · diinput ${escH(u.driver||"-")}${r.ts?" · "+xlTime(r.ts):""}${u.line?" · "+escH(u.line):""}</div>
+    ${r.notes.map(n=>`<div style="font-size:12px;color:${/^(DOBEL|MIRIP|No\. Rangka)/.test(n)?"#6D28D9":/^Masuk ILS/.test(n)&&r.ils==="open"?"var(--text-dim)":"#B45309"};margin-top:3px;">⚠ ${escH(n)}</div>`).join("")}
+    ${r.chk?`<div style="font-size:12px;color:#1E9E5A;margin-top:3px;">✔ Dicek fisik masih ada · ${escH(r.chk.by||"-")} · ${xlTime(r.chk.ts)}</div>`:""}
+    ${act?`<div>${act}</div>`:""}
+  </div>`;
+}
+function renderCekStok(){
+  const data=DB.get(), R=csRows(data), now=Date.now();
+  const nOff=R.filter(r=>r.off).length, nIls=R.filter(r=>r.u.ilsId).length;
+  const cnt=F=>R.filter(r=>csMatch(r,F) && !(r.chk && !(F==="ils"||F==="dup"))).length;
+  const chips=[["1","> 1 hari"],["2","> 2 hari"],["3","> 3 hari"],["7","> 7 hari"],["ils","ILS menggantung"],["dup","Dobel / mirip"],["all","Semua"]];
+  const chip=([F,l])=>{ const n=F==="all"?R.length:cnt(F), on=csF===F, warn=(F==="ils"||F==="dup")&&n>0;
+    return `<button type="button" onclick="csSet('${F}')" style="border:1.5px solid ${on?"var(--navy,#1e2a4a)":warn?"#DC2626":"var(--border)"};background:${on?"var(--navy,#1e2a4a)":"#fff"};color:${on?"#fff":warn?"#DC2626":"inherit"};border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;margin:0 6px 6px 0;cursor:pointer;">${l} <span style="opacity:.8;">${n}</span></button>`; };
+  const L=R.filter(r=>csMatch(r,csF)).sort((a,b)=>(a.chk?1:0)-(b.chk?1:0));
+  const nChk=L.filter(r=>r.chk).length;
+  const oldest=R.find(r=>isFinite(r.age));
+  const hint=csF==="ils" ? "Unit di bawah ini masih dihitung stok karena ILS-nya belum beres. Kalau CC sudah berangkat: tekan <b>Loading selesai / Delout</b> di Delivery. Kalau ILS sudah Delout / dibatalkan tapi unit masih tercatat: <b>Bereskan tanda ILS</b>."
+    : csF==="dup" ? "Satu unit fisik bisa tercatat dua kali (salah ketik lalu diinput ulang). Cek mana yang benar, lalu <b>Keluarkan → ✏️ Salah input</b> untuk yang salah."
+    : "Cek fisik dari yang paling lama. Kalau unit masih ada, tekan <b>✔ Masih ada</b>. Kalau sudah tidak ada (terkirim, repair, salah ketik), tekan <b>🚪 Keluarkan</b> dan pilih alasannya.";
+  return `<div class="card">
+    <h3 style="margin-bottom:4px;">🕰️ Cek Stok — unit lama di RADAR</h3>
+    <div style="font-size:13px;margin-bottom:8px;">Stok RADAR sekarang: <b>${R.length} unit</b> (stall ${R.length-nOff} · luar stall ${nOff}${nIls?` · ${nIls} di antaranya sudah masuk ILS`:""})${oldest?` · paling lama <b>${csAge(oldest.age)}</b>`:""}.</div>
+    <div style="display:flex;flex-wrap:wrap;">${chips.map(chip).join("")}</div>
+    <div class="msg info" style="font-size:12px;margin:4px 0 10px;">${hint}</div>
+    <button type="button" class="btn btn-outline btn-sm" style="width:auto;margin-bottom:10px;" onclick="csDownload()">⬇ Excel semua stok RADAR (untuk dicocokkan dengan stok aktual)</button>
+    ${L.length?L.map(csRowHtml).join(""):`<div style="text-align:center;color:var(--text-dim);padding:16px 0;">Tidak ada unit di kategori ini. 👍</div>`}
+    ${nChk?`<div style="font-size:11px;color:var(--text-dim);">${nChk} unit sudah dicek masih ada dalam 24 jam terakhir (ditampilkan paling bawah, tidak dihitung di angka tombol).</div>`:""}
+  </div>`;
+}
+function csMark(k){
+  if(!csCanMark()) return;
+  const u=(DB.get().units||{})[k]; if(!u) return;
+  DB.set(d=>{ const x=d.units[k]; if(x && normVin(x.frame)===normVin(u.frame)) x.chk={ts:Date.now(), by:(currentUser&&currentUser.name)||""}; });
+  render();
+}
+function csIlsFix(k){
+  if(!csCanOut()) return;
+  const d0=DB.get(), u=(d0.units||{})[k]; if(!u || !u.ilsId) return;
+  const id=u.ilsId, b=(d0.ils||[]).find(x=>x && x.id===id);
+  if(!b){
+    if(!confirm("Unit "+u.frame+" ("+slotText(k,u)+") masih bertanda ILS #"+id+", tapi ILS-nya sudah tidak ada.\n\nLepas tanda ILS-nya?\n\nSesudah itu cek fisik: kalau unit masih ada biarkan (bisa masuk ILS lagi), kalau sudah tidak ada tekan Keluarkan.")) return;
+    DB.set(d=>{ const x=d.units[k]; if(x && x.ilsId===id) delete x.ilsId; });
+  } else {
+    if(!b.outTs && b.status!=="done" && !b.loadTs) return;
+    if(!confirm("ILS CC "+b.ccPlat+" sudah "+(b.outTs||b.status==="done"?"Delout":"Loading selesai")+", tapi unit "+u.frame+" masih tercatat di "+slotText(k,u)+".\n\nKosongkan slot ini? Unit dianggap sudah ikut CC "+b.ccPlat+" (tercatat di Riwayat unit dikeluarkan).")) return;
+    DB.set(d=>{ const x=d.units[k]; if(!x || x.ilsId!==id) return; unitOutLogAdd(d, k, x, "ils-sisa", {ils:id, cc:b.ccPlat}); if(isOffKey(k)) delete d.units[k]; else d.units[k]=null; });
+  }
+  render();
+}
+function csDownload(){
+  const data=DB.get(), R=csRows(data);
+  if(!R.length){ alert("Stok RADAR kosong."); return; }
+  const ser=t=>{ if(!t) return ""; const d=new Date(t); return {d:Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/86400000)}; };
+  const st=r=>r.ils==="hang"?"ILS menggantung":r.u.ilsId?"ILS dibuat (belum kirim)":(r.off?"Luar stall":"Di stall");
+  const rows=R.map((r,i)=>[i+1, r.u.frame, mfTitle(r.u.model), r.u.batam?"Batam":"Reguler", slotText(r.k,r.u), ser(r.ts), r.ts?mfPad(new Date(r.ts).getHours())+":"+mfPad(new Date(r.ts).getMinutes()):"",
+    isFinite(r.age)?Math.round(r.age/CS_DAY*10)/10:"", r.u.driver||"", st(r), r.b?r.b.ccPlat:"", r.notes.join(" | "), r.chk?((r.chk.by||"")+" "+xlTime(r.chk.ts)):""]);
+  const head=["No","No. Rangka","Model","Jenis","Lokasi","Tgl Input","Jam Input","Umur (hari)","Diinput oleh","Status","CC","Catatan","Dicek masih ada"];
+  mfSave("Cek-Stok-RADAR-"+mfDateStr(Date.now())+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    mfXlsx([{name:"Stok RADAR", rows:[head].concat(rows)}],[5,21,10,9,20,11,9,10,18,22,13,60,22]));
+}
+
 /* ===== REKAP KERJA UNIT — Parkir → Delout (19 Nov 2026 10.30, permintaan Khairul) =====
    Satu baris per unit: diparkir siapa / stall / jam → ILS dibuat siapa / jam → CC (plat, LP, driver, stall CC, absen, masuk stall)
    → loading selesai → validasi mulai & selesai → surat jalan (No. SJKB, disimpan siapa) → Delout siapa / jam, plus lama tiap tahap (menit).
@@ -11239,6 +11364,58 @@ function mfPurgeOrphans(){
 setInterval(mfPurgeOrphans, 60000);
 /* ILS aktif di stall n yang platnya sudah tidak ada di stall itu (CC sudah diganti / keluar tanpa ILS ikut dibatalkan) */
 function ilsOrphanAt(d, n){ const c=(d.cc||{})[n]; return (d.ils||[]).find(b=>b && b.status==="open" && !b.outTs && b.ccNum==n && (!c || normPlat(c.plat)!==normPlat(b.ccPlat)))||null; }
+/* 18 Des 22.55 (Khairul: "yang sudah terlanjur masuk bisa diedit kah"): ubah moda ILS yang sudah dibuat (mis. SC terlanjur isi 6) —
+   pilih moda + unit yang tetap diangkut; unit lain kembali ke stall. Hanya sebelum Loading selesai. Kalau ILS sudah masuk TLS,
+   tanda TLS / surat jalan direset (ILS di TLS harus dibatalkan lalu diinput ulang dengan unit yang benar). */
+let ilsEdOpen = {}, ilsEdModa = {}, ilsEdKeep = {};
+function ilsEdCan(b){ return !!(b && canKeluarkanCC() && !isViewer() && b.status==="open" && !b.outTs && !b.loadTs && !b.batam); }
+function ilsEdCap(t){ return t==="CC" ? CONFIG.MAX_LOAD_PER_CC : (ARM_CAP[t]||1); }
+function ilsEdArm(b){ return ilsEdModa[b.id] || b.armada || armadaOf(DB.get(), b.ccPlat) || "CC"; }
+function ilsEdKeepOf(b){ const cap=ilsEdCap(ilsEdArm(b)), all=(b.units||[]).map(u=>u.slot); let k=(ilsEdKeep[b.id]||all.slice(0,cap)).filter(x=>all.includes(x)); return k.slice(0,cap); }
+function ilsEdToggle(id){ ilsEdOpen[id]=!ilsEdOpen[id]; if(!ilsEdOpen[id]){ delete ilsEdModa[id]; delete ilsEdKeep[id]; } render(); }
+function ilsEdSetModa(id, t){ const b=(DB.get().ils||[]).find(x=>x.id===id); if(!b) return; ilsEdModa[id]=t; ilsEdKeep[id]=ilsEdKeepOf(b); render(); }
+function ilsEdTog(id, slot){ const b=(DB.get().ils||[]).find(x=>x.id===id); if(!b) return; const cap=ilsEdCap(ilsEdArm(b)); const L=ilsEdKeepOf(b).slice(); const i=L.indexOf(slot);
+  if(i>=0) L.splice(i,1); else { if(L.length>=cap) L.shift(); L.push(slot); } ilsEdKeep[id]=L; render(); }
+function ilsEdHtml(b){
+  if(!ilsEdCan(b)) return "";
+  if(!ilsEdOpen[b.id]) return `<button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:8px;border-color:#5B21B6;color:#5B21B6;font-weight:800;" onclick="ilsEdToggle(${b.id})">✏️ Ubah moda / unit ILS ini</button>`;
+  const t=ilsEdArm(b), cap=ilsEdCap(t), keep=ilsEdKeepOf(b), cur=b.armada||armadaOf(DB.get(), b.ccPlat)||"CC";
+  const mb=ARM_OPTS.map(([v,l])=>`<button type="button" onclick="ilsEdSetModa(${b.id},'${v}')" style="border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;border:1.5px solid ${t===v?"#5B21B6":"var(--border,#d6dde6)"};background:${t===v?"#5B21B6":"var(--panel,#fff)"};color:${t===v?"#fff":"var(--text,#16213E)"};">${l}</button>`).join("");
+  const rows=(b.units||[]).map(u=>{ const si=keep.indexOf(u.slot), on=si>=0; return `<div class="unitrow compact ${on?'checked':''}" onclick="ilsEdTog(${b.id},'${escH(String(u.slot))}')"><div class="info"><b>${on?`<span style="background:#F5B301;color:#0F2A5F;border-radius:999px;padding:0 6px;margin-right:4px;">${si+1}</span>`:""}${u.loc?"📍 luar stall":escH(String(u.slot))} · ${escH(u.frame)}</b><span>${escH(u.model||"")}${on?"":" · kembali ke stall"}</span></div><div class="chk"></div></div>`; }).join("");
+  const tls=!!(b.tlsTs||b.sjkb||b.sj);
+  return `<div style="margin-top:8px;border:1.5px dashed #5B21B6;border-radius:10px;padding:8px 10px;background:var(--panel,#fff);">
+    <div style="font-size:13px;font-weight:900;color:#5B21B6;">✏️ Ubah moda / unit ILS #${b.id} · sekarang ${escH(armadaName(cur))}, ${(b.units||[]).length} unit</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0;align-items:center;"><span style="font-size:11px;color:var(--text-dim);">Moda:</span>${mb}</div>
+    <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:4px;">Centang unit yang <b>tetap diangkut</b> (maks. ${cap}) — terpilih <b style="color:${keep.length?"var(--green,#17803d)":"#C9661A"};">${keep.length}/${cap}</b>. Unit yang tidak dicentang kembali ke stall.</div>
+    <div class="unitlist">${rows}</div>
+    ${tls?`<div class="msg err" style="margin-top:6px;font-size:12px;">ILS ini sudah masuk TLS${b.sj?" dan punya surat jalan":""}. Sesudah disimpan, tanda TLS & surat jalan direset: batalkan SJKB lama di TLS lalu input ulang dengan unit yang benar.</div>`:""}
+    <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" style="flex:2;" onclick="ilsEdSave(${b.id})">💾 Simpan perubahan</button><button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="ilsEdToggle(${b.id})">Batal</button></div>
+  </div>`;
+}
+function ilsEdSave(id){
+  const b=(DB.get().ils||[]).find(x=>x.id===id); if(!b) return;
+  if(!ilsEdCan(b)){ alert("ILS ini tidak bisa diubah lagi"+(b.loadTs?" (sudah Loading selesai). Pakai ↩ Batal ILS lalu buat ulang.":".")); return; }
+  const t=ilsEdArm(b), cap=ilsEdCap(t), keep=ilsEdKeepOf(b), n0=(b.units||[]).length, cur=b.armada||armadaOf(DB.get(), b.ccPlat)||"CC";
+  if(!keep.length){ alert("Centang minimal 1 unit yang tetap diangkut."); return; }
+  if(keep.length>cap){ alert(armadaName(t)+" maksimal "+cap+" unit."); return; }
+  const tls=!!(b.tlsTs||b.sjkb||b.sj), back=n0-keep.length;
+  if(!confirm("Simpan perubahan ILS #"+id+" ("+b.ccPlat+")?\n\n• Moda: "+armadaName(cur)+" → "+armadaName(t)+"\n• Unit: "+n0+" → "+keep.length+(back?"\n• "+back+" unit kembali ke stall":"")
+    +(tls?"\n\nILS ini sudah masuk TLS: tanda TLS & surat jalan direset. Batalkan SJKB lama di TLS, lalu input ulang ILS ini.":""))) return;
+  const by=(currentUser&&currentUser.name)||"";
+  DB.set(d=>{ const x=(d.ils||[]).find(y=>y.id===id); if(!x || x.outTs || x.loadTs) return;
+    const ks=new Set(keep), order=new Map(keep.map((k,i)=>[k,i]));
+    (x.units||[]).forEach(u=>{ if(ks.has(u.slot)) return; const cu=d.units[u.slot]; if(cu && cu.ilsId===id) delete cu.ilsId; });
+    x.units=(x.units||[]).filter(u=>ks.has(u.slot)).sort((a,c)=>order.get(a.slot)-order.get(c.slot));
+    if(t==="CC"){ delete x.moda; delete x.armada; } else { x.moda=armadaModa(t); x.armada=t; }
+    if(tls){ ["tlsTs","tlsSend","sjkb","sj","sjCab","valStartTs","valTs"].forEach(f=>{ delete x[f]; }); }
+    x.edits=(Array.isArray(x.edits)?x.edits:[]).concat([{ts:Date.now(), by, from:{n:n0, m:cur}, to:{n:keep.length, m:t}}]).slice(-5);
+    d.armada=(d.armada&&typeof d.armada==="object")?d.armada:{}; d.armada[normPlat(x.ccPlat)]={t, ts:Date.now(), by, role:(currentUser&&currentUser.role)||""}; });
+  if(tls){ try{ if(sjCanStore()) FBS.db.ref(SJ_PATH+"/"+id).remove(); }catch(e){} }
+  delete ilsEdOpen[id]; delete ilsEdModa[id]; delete ilsEdKeep[id];
+  try{ miniToast("ILS #"+id+" diubah: "+armadaName(t)+" · "+keep.length+" unit", 4000); }catch(e){}
+  render();
+  if(tls) tlsCancelAsk(b);
+}
 function cancelILS(id){
   const b=(DB.get().ils||[]).find(x=>x.id===id); if(!b) return;
   if(b.outTs || b.status==="done"){ if(canKeluarkanCC()){ ilsFixDo(id); return; } alert("ILS ini sudah Delout. Pembatalan hanya bisa oleh Delivery / Admin."); return; }   // sudah Delout: lewat koreksi (hapus ILS + surat jalan + manifest + ritase)
@@ -15819,10 +15996,11 @@ const UI_HERO={
   ccreport:     {t:"Laporan Perjalanan CC", s:"Rekap perjalanan car carrier", e:"🧾", g:"linear-gradient(135deg,#0F766E 0%,#0D9488 50%,#22C55E 100%)"},
   admin:        {t:"Admin Panel", s:"Akun, data & konfigurasi RADAR", e:"🔐", g:"linear-gradient(135deg,#0F172A 0%,#334155 50%,#4F46E5 100%)"},
   display:      {t:"Display Yard EKY", s:"Isi stall & antrian saat ini", e:"🅿️", g:"linear-gradient(135deg,#047857 0%,#10B981 55%,#0D9488 100%)"},
-  unduh:        {t:"Pusat Download", s:"Semua data & laporan Excel dalam satu tempat", e:"⬇️", g:"linear-gradient(135deg,#0F766E 0%,#0891B2 50%,#4F46E5 100%)"}
+  unduh:        {t:"Pusat Download", s:"Semua data & laporan Excel dalam satu tempat", e:"⬇️", g:"linear-gradient(135deg,#0F766E 0%,#0891B2 50%,#4F46E5 100%)"},
+  cekstok:      {t:"Cek Stok Yard", s:"Unit lama di RADAR, ILS menggantung & No. Rangka dobel", e:"🕰️", g:"linear-gradient(135deg,#7C2D12 0%,#C2410C 50%,#F59E0B 100%)"}
 };
 const UI_TAB_EMO={pdi:"🔍", dispatcher:"🚙", defect:"⚠️", display:"🅿️", orderstall:"🚚", ccmap:"🗺️", delivery:"📦", ekyrep:"📊", speedlog:"⚡",
-  confirmdefect:"✅", dccp:"📅", ccplan:"🚛", batam:"🏝️", prio:"⭐", koordinator:"🧭", dashboard:"📈", datadefect:"🛠️", drvview:"📱", admin:"🔐", ccreport:"🧾", unduh:"⬇️"};
+  confirmdefect:"✅", dccp:"📅", ccplan:"🚛", batam:"🏝️", prio:"⭐", koordinator:"🧭", dashboard:"📈", datadefect:"🛠️", drvview:"📱", admin:"🔐", ccreport:"🧾", cekstok:"🕰️", unduh:"⬇️"};
 (function(){ try{ Object.values(TABS_BY_ROLE).forEach(L=>(L||[]).forEach(t=>{ const e=UI_TAB_EMO[t.key]; if(e && t.label.indexOf(e)!==0 && !/^[☀-➿\uD83C-\uDBFF]/.test(t.label)) t.label=e+" "+t.label; })); }catch(e){} })();
 function uiTabLabel(key){ try{ const L=TABS_BY_ROLE[currentUser&&currentUser.role]||[]; const t=L.find(x=>x.key===key); return t?t.label:key; }catch(e){ return key; } }
 const UI_NO_HERO=new Set(["pdi","rci","rcidpp","rcidef","rcimdp","rciorder"]);
