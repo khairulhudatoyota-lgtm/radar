@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="21 Des 2026 09.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="21 Des 2026 10.20";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -12303,7 +12303,7 @@ function dccpShiftLabel(sh){ return sh==="night"?"NIGHT SHIFT (20:00–07:00)":s
    • Kalau tebakan salah, kolom bisa dipilih manual di pratinjau dan diingat untuk file dengan susunan judul yang sama (d.dccpFmt). */
 const DCCP_LP_DEF=["KMD","KMDI","TOP","PAM","PNJ","KPL","KPLM","ANG","ACT","HSP","INL","BSP","TJY","KOPKAR"];   /* 18 Des: LP SC / DC baru (BSP, TJY, KOPKAR) */   /* 9 Des: HSP & INL muncul di DSCP EKY */
 const DCCP_NOT_LP=/^(koordinator|koord\b|coordinator|korlap|sub\s*total|total|jumlah|grand\s*total)/i;
-function dccpIsPlat(v){ const t=String(v==null?"":v).trim().toUpperCase(); return /^[A-Z]{1,2}\s*-?\s*\d{1,4}\s*-?\s*[A-Z]{0,3}$/.test(t); }
+function dccpIsPlat(v){ const t=String(v==null?"":v).trim().toUpperCase(); return /^[A-Z]{1,2}\s*-?\s*\d{1,4}\s*-?\s*[A-Z]{0,3}([\s\-_.(\[]*TEMP[\s\-_.)\]]*)?$/.test(t); }
 function dccpKnownLp(d){
   const S=new Set(DCCP_LP_DEF), add=x=>{ const t=String(x==null?"":x).trim().toUpperCase(); if(t && /[A-Z]/.test(t) && t.length<=12 && !DCCP_NOT_LP.test(t)) S.add(t); };
   try{ (d.lpList||[]).forEach(add); (d.dccpSchedule||[]).forEach(r=>r&&add(r.lp)); Object.values(d.dccpStore||{}).forEach(st=>((st&&st.rows)||[]).forEach(r=>r&&add(r.lp))); }catch(e){}
@@ -12592,9 +12592,18 @@ function dccpAutoSwitch(){
 }
 setInterval(dccpAutoSwitch, 15000); setTimeout(dccpAutoSwitch, 6000);
 function clearDccpPreview(){ dccpParsedPreview=null; render(); }
-function normPlat(s){ return String(s||"").replace(/\s+/g,"").toUpperCase(); }
-/* Format plat baku: huruf wilayah (spasi) angka (spasi) huruf belakang, mis. B 9506 PEJ. Plat yang hanya beda spasi dianggap sama. */
-function platFmt(v){ const t=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,""); const m=t.match(/^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/); return m?[m[1],m[2],m[3]].filter(Boolean).join(" "):String(v||"").trim().toUpperCase(); }
+/* 21 Des 2026 (Khairul: "format plat no bisa isi -TEMP- contoh B 9515 BIA -TEMP-"): plat sementara diterima.
+   Tulisan baku: "B 9515 BIA -TEMP-". Cara ketik TEMP apa pun (-TEMP-, TEMP, (TEMP), - temp -, menempel BIATEMP) dianggap sama.
+   Plat -TEMP- tetap plat tersendiri (kunci normPlat "B9515BIA-TEMP-"), tidak digabung dengan B 9515 BIA. */
+function platTempRe(){ return /[\s\-_.(\[]*TEMP[\s\-_.)\]]*$/i; }
+function platHasTemp(v){ return platTempRe().test(String(v||"").trim()); }
+function normPlat(s){ let t=String(s||"").replace(/\s+/g,"").toUpperCase(); if(t.length>4 && platTempRe().test(t)) t=t.replace(platTempRe(),"")+"-TEMP-"; return t; }
+function platBase(s){ return normPlat(s).replace(/-TEMP-$/,""); }
+/* Format plat baku: huruf wilayah (spasi) angka (spasi) huruf belakang, mis. B 9506 PEJ (+ " -TEMP-" untuk plat sementara). Plat yang hanya beda spasi dianggap sama. */
+function platParts(v){ const raw=String(v||""), tmp=raw.trim().length>4 && platHasTemp(raw), base=tmp?raw.trim().replace(platTempRe(),""):raw;
+  const t=base.toUpperCase().replace(/[^A-Z0-9]/g,""), m=t.match(/^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/); return m?[m[1],m[2],m[3]].filter(Boolean).join(" ")+(tmp?" -TEMP-":""):""; }
+function platFmt(v){ return platParts(v) || String(v||"").trim().toUpperCase(); }
+function platStdOk(p){ return /^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?( -TEMP-)?$/.test(String(p||"")); }
 function findActualArrival(police, data){
   const k = normPlat(police);
   for(let i=1;i<=5;i++){ const o=data.cc[i]; if(o && normPlat(o.plat)===k) return {ts:o.ts, stall:i}; }
@@ -19404,7 +19413,7 @@ function onSharePos(pos){
 let ccPlatOk=false;
 const CC_PLATS_KEY="radar_cc_plats";
 function ccRecentPlats(){ try{ const a=JSON.parse(localStorage.getItem(CC_PLATS_KEY)||"[]"); return Array.isArray(a)?a.slice(0,4):[]; }catch(e){ return []; } }
-function ccPlatNorm(v){ const t=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,""); const m=t.match(/^([A-Z]{1,2})(\d{1,4})([A-Z]{0,3})$/); return m?[m[1],m[2],m[3]].filter(Boolean).join(" "):""; }
+function ccPlatNorm(v){ return platParts(v); }   /* 21 Des: plat -TEMP- ikut diterima */
 /* Plat diingat selama SATU shift di hari produksi yang sama (untuk user yang sama), supaya driver tidak mengetik ulang setiap aplikasi dibuka ulang */
 const CC_PLATDAY_KEY="radar_cc_platday";
 function ccPlatRememberSave(plat){ try{ localStorage.setItem(CC_PLATDAY_KEY, JSON.stringify({u:currentUser.username, plat:plat, shift:loginShift||"", day:prodDayStart(Date.now()), slot:currentShift()})); }catch(e){} }
@@ -20718,7 +20727,7 @@ function platSimilar(plat, lp, name){
     const k=normPlat(plat); if(!k || k.length<5 || ccPlatRegistered(plat)) return [];
     const d=DB.get(), seen={}, out=[];
     (Array.isArray(d.dccpSchedule)?d.dccpSchedule:Object.values(d.dccpSchedule||{})).forEach(r=>{
-      if(!r || !r.police) return; const p=normPlat(r.police); if(seen[p] || !platEdit1(k, p)) return; seen[p]=1;
+      if(!r || !r.police) return; const p=normPlat(r.police); if(seen[p] || !(platEdit1(k, p) || (p!==k && platBase(p)===platBase(k)))) return; seen[p]=1;   /* 21 Des: lupa / kelebihan -TEMP- juga ditawarkan */
       const sk=Object.keys(d.cc||{}).find(c=>d.cc[c] && normPlat(d.cc[c].plat)===p);
       out.push({plat:platFmt(p)||r.police, lp:r.lp||"", drv:r.driver||"", stall:sk?ccLbl(sk):0,
         sc:(lp && r.lp && lpKey(r.lp)===lpKey(lp)?2:0)+(name && r.driver && ccNameMatch(r.driver, name)?3:0)});
@@ -20737,7 +20746,7 @@ function platSimFromWait(p){
 }
 function ccPlatGateSave(){
   const plat=ccPlatNorm((document.getElementById("cgPlat")||{}).value), lp=((document.getElementById("cgLp")||{}).value||"").trim(), msg=document.getElementById("cgMsg");
-  if(!plat){ msg.innerHTML=`<div class="msg err">Format plat tidak dikenali. Contoh: B 9660 TEJ</div>`; return; }
+  if(!plat){ msg.innerHTML=`<div class="msg err">Format plat tidak dikenali. Contoh: B 9660 TEJ atau plat sementara B 9515 BIA -TEMP-</div>`; return; }
   if(!lp){ msg.innerHTML=`<div class="msg err">Pilih LP.</div>`; return; }
   if(!ccPlatGateOk(plat) && window._cgSimOk!==normPlat(plat)){
     const S=platSimilar(plat, lp, (currentUser&&currentUser.name)||"");
@@ -26193,7 +26202,7 @@ function btmDccpRow(d, plat){ const k=normPlat(plat); if(!k) return null;
   return null; }
 function btmPlatHint(){
   const B=_btm, el=document.getElementById("btmPlatHint"); if(!B || !el) return;
-  const plat=platFmt(B.plat||""); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)){ el.innerHTML=""; return; }
+  const plat=platFmt(B.plat||""); if(!platStdOk(plat)){ el.innerHTML=""; return; }
   const r=btmDccpRow(DB.get(), plat);
   if(r){ el.innerHTML=`<div style="font-size:12px;color:#0E7A4F;margin-top:4px;">✓ Ada di jadwal DCCP · ${escH(r.lp||"-")}${r.driver?" · "+escH(r.driver):""}</div>`; return; }
   { const st=btmStallCc(DB.get(), plat); if(st && st.c.lp && !B.lpSet) B.lp=String(st.c.lp); }
@@ -26280,7 +26289,7 @@ function btmNext(){
 function btmPick(i){ const B=_btm; if(!B) return; const r=btmCcList(DB.get()).L[i]; if(!r) return; B.pick=i; B.plat=platFmt(r.police); B.drv=String(r.driver||"").trim(); if(r.lp) B.lp=String(r.lp); btmShow(); }
 async function btmSave(){
   const B=_btm; if(!B) return; const e=document.getElementById("btmErr2"); const err=t=>{ if(e){ e.textContent=t; e.style.display="block"; } };
-  const plat=platFmt(B.plat); if(!/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(plat)) return err("Pilih CC atau ketik plat yang benar.");
+  const plat=platFmt(B.plat); if(!platStdOk(plat)) return err("Pilih CC atau ketik plat yang benar.");
   const drv=String(B.drv||"").trim().toUpperCase(); if(drv.length<3) return err("Isi nama driver.");
   const d0=DB.get(), row=btmDccpRow(d0, plat), st0=btmStallCc(d0, plat), lp=(row&&row.lp)||B.lp||(st0&&st0.c.lp)||"ACT", noD=!row;
   const kp=normPlat(plat), inQ=(d0.queue||[]).some(q=>q && normPlat(q.plat)===kp) || (d0.hold||[]).some(q=>q && normPlat(q.plat)===kp);
@@ -26379,8 +26388,9 @@ async function btmPdfLoad(name, b64){
   if(r.sjkb) B.sk=String(r.sjkb).toUpperCase();
   if(frs.length){ B.fr=new Set(frs); B.pf=new Set(frs); }   /* isi surat jalan yang menentukan unit; pilihan scan sebelumnya diganti */
   const pol=platFmt(r.pol||"");
-  if(/^[A-Z]{1,2} \d{1,4}( [A-Z]{1,3})?$/.test(pol)){ const C=btmCcList(d), i=C.L.findIndex(x=>normPlat(x.police)===normPlat(pol));
-    B.plat=pol; B.pick=i; if(i>=0) B.drv=String(C.L[i].driver||"").trim(); }
+  if(platStdOk(pol)){ const C=btmCcList(d); let i=C.L.findIndex(x=>normPlat(x.police)===normPlat(pol));
+    if(i<0) i=C.L.findIndex(x=>platBase(x.police)===platBase(pol));   /* 21 Des: surat jalan tanpa -TEMP-, jadwal pakai -TEMP- */
+    B.plat=i>=0?platFmt(C.L[i].police):pol; B.pick=i; if(i>=0) B.drv=String(C.L[i].driver||"").trim(); }
   if(String(r.drv||"").trim().length>=3) B.drv=String(r.drv).trim().toUpperCase();
   /* semua no. rangka di PDF ada di stall & No. SJKB terbaca → langsung ke langkah 2 (cek CC lalu Simpan) */
   const U=btmSel(d,B), miss=frs.filter(f=>!U.some(([k,u])=>String(u.frame).toUpperCase()===f));
