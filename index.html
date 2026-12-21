@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="22 Des 2026 02.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="22 Des 2026 03.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -14403,10 +14403,14 @@ function mdpParse(wb, blist){
     for(let r=hr+1;r<g.length;r++){
       const row=g[r]||[], dk=mdpDate(row[cD]); if(!dk) continue;
       const mdl=dppSafeKey(String(row[cM]==null?"":row[cM]).trim().toUpperCase()||"LAINNYA");
-      (plan[dk]=plan[dk]||{})[mdl]=((plan[dk]||{})[mdl]||0)+1; units++;
-      if(cB>=0 && typeof mdpIsBatam==="function" && mdpIsBatam(row[cB], blist)){ (planB[dk]=planB[dk]||{})[mdl]=((planB[dk]||{})[mdl]||0)+1; nB++; }
+      const ak=cA>=0?mdpDate(row[cA]):"", isB=cB>=0 && typeof mdpIsBatam==="function" && mdpIsBatam(row[cB], blist);
       ymCnt[dk.slice(0,7)]=(ymCnt[dk.slice(0,7)]||0)+1;
-      if(cA>=0){ const ak=mdpDate(row[cA]); if(ak){ (act[ak]=act[ak]||{})[mdl]=((act[ak]||{})[mdl]||0)+1; if(ak.slice(0,7)<dk.slice(0,7)) advRows.push([dk.slice(0,7), mdl]); } }
+      if(ak) (act[ak]=act[ak]||{})[mdl]=((act[ak]||{})[mdl]||0)+1;
+      /* 22 Des (Khairul): unit ADVANCE — PLOD bulan ini tapi sudah masuk (PDI actual) bulan sebelumnya, mis. PLOD 1 Des masuk 30 Nov.
+         MDP bulan ini dipotong unit advance (tidak masuk plan), jumlahnya ditampilkan sebagai ADV. */
+      if(ak && ak.slice(0,7)<dk.slice(0,7)){ advRows.push([dk, mdl, isB]); continue; }
+      (plan[dk]=plan[dk]||{})[mdl]=((plan[dk]||{})[mdl]||0)+1; units++;
+      if(isB){ (planB[dk]=planB[dk]||{})[mdl]=((planB[dk]||{})[mdl]||0)+1; nB++; }
     }
     if(!units) continue;
     const ym=Object.keys(ymCnt).sort((a,b)=>ymCnt[b]-ymCnt[a])[0];
@@ -14415,8 +14419,9 @@ function mdpParse(wb, blist){
     Object.keys(planB).forEach(k=>{ if(k.slice(0,7)===ym) PB["d"+(+k.slice(8))]=planB[k]; });
     Object.keys(act).forEach(k=>{ if(k.slice(0,7)===ym) A["d"+(+k.slice(8))]=act[k]; });
     /* 22 Des (Khairul): ADV = unit advance — PLOD bulan ini tapi sudah masuk (PDI actual) di bulan sebelumnya, mis. unit PLOD Desember yang masuk November */
-    const advM={}; let adv=0; advRows.forEach(([y,m])=>{ if(y===ym){ adv++; advM[m]=(advM[m]||0)+1; } });
-    return {ym, out, units, plan:P, act:A, planB:PB, nB, hasBranch:cB>=0, hasAct:cA>=0, adv:cA>=0?adv:null, advM};
+    const advM={}, advD={}; let adv=0, advB=0; advRows.forEach(([k,m,b])=>{ if(k.slice(0,7)!==ym) return; adv++; if(b) advB++; advM[m]=(advM[m]||0)+1; const dd="d"+(+k.slice(8)); advD[dd]=(advD[dd]||0)+1; });
+    const mU=Object.keys(plan).filter(k=>k.slice(0,7)===ym).reduce((q,k)=>q+mdpSum(plan[k]),0);
+    return {ym, out, units:mU, unitsRaw:mU+adv, plan:P, act:A, planB:PB, nB, hasBranch:cB>=0, hasAct:cA>=0, adv:cA>=0?adv:null, advM, advD, advB};
   }
   return null;
 }
@@ -14435,9 +14440,9 @@ function mdpCardHtml(data){
   const M=data.mdp||{}, ks=Object.keys(M).sort().reverse();
   return `<div class="card">
     <h3>📥 Upload MDP (plan bulanan Datalizer)</h3>
-    <p style="font-size:12px;color:var(--text-dim);margin:4px 0 10px;">File MDP dari Datalizer (satu baris per unit). RADAR menghitung plan per tanggal (kolom <b>DTPLOD</b>) per model, dan memisahkan unit <b>dealer Batam</b> (kolom BranchName). Dipakai di menu <b>Laporan EKY</b>: MDP per model Day/Night, Yard Stock, Daily Report.</p>
+    <p style="font-size:12px;color:var(--text-dim);margin:4px 0 10px;">File MDP dari Datalizer (satu baris per unit). RADAR menghitung plan per tanggal (kolom <b>DTPLOD</b>) per model, dan memisahkan unit <b>dealer Batam</b> (kolom BranchName). Dipakai di menu <b>Laporan EKY</b>: MDP per model Day/Night, Yard Stock, Daily Report. Unit <b>advance</b> (PLOD bulan ini tapi sudah masuk bulan lalu menurut kolom PDIActualDate) dipotong dari plan dan dihitung sebagai <b>ADV</b>.</p>
     ${ks.length?ks.map(k=>{ const r=M[k], old=r.bl==null||r.bl!==mdpBatamList().join("|");
-      return `<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--border);"><b>${escH(dppMonthName(k))}</b> · plan <b>${(+r.units||0).toLocaleString('id-ID')}</b> unit · Batam <b>${r.nB!=null?(+r.nB).toLocaleString('id-ID'):"–"}</b>${old?` <span style="color:#b45309;font-weight:700;">· upload ulang supaya unit Batam terpisah</span>`:""}<div style="font-size:11px;color:var(--text-dim);">${escH(r.file||"")}${r.out?" · data Datalizer "+escH(r.out):""} · upload ${sjFmt(r.ts)}${r.by?" oleh "+escH(r.by):""}</div></div>`; }).join("")
+      return `<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--border);"><b>${escH(dppMonthName(k))}</b> · plan <b>${(+r.units||0).toLocaleString('id-ID')}</b> unit${r.adv!=null?` · ADV <b>${(+r.adv).toLocaleString('id-ID')}</b>`:""} · Batam <b>${r.nB!=null?(+r.nB).toLocaleString('id-ID'):"–"}</b>${old?` <span style="color:#b45309;font-weight:700;">· upload ulang supaya unit Batam terpisah</span>`:""}<div style="font-size:11px;color:var(--text-dim);">${escH(r.file||"")}${r.out?" · data Datalizer "+escH(r.out):""} · upload ${sjFmt(r.ts)}${r.by?" oleh "+escH(r.by):""}</div></div>`; }).join("")
       :`<div style="font-size:13px;color:var(--text-dim);padding:6px 0;border-top:1px solid var(--border);">Belum ada MDP.</div>`}
     <div style="font-size:12px;color:var(--text-dim);margin-top:8px;">File <b>Achievement PDI</b> dipakai untuk <b>Delay MDP</b> di Dashboard. Jenis file dikenali otomatis, boleh pilih MDP & Achievement PDI sekaligus.</div>
     <button class="btn btn-primary" style="margin-top:10px;" onclick="mdpUpload()">📂 Pilih file MDP</button>
@@ -15444,7 +15449,7 @@ async function mdlReadWb(f){
 function mdpSaveWb(wb, f){
   const P=mdpParse(wb, mdpBatamList());
   if(!P) throw new Error("bukan format MDP (kolom DTPLOD dan ModelName tidak ditemukan)");
-  const rec={ym:P.ym, file:f.name, ts:Date.now(), by:(currentUser&&currentUser.name)||"", out:P.out||"", units:P.units, plan:P.plan, planB:P.planB, nB:P.nB, bl:mdpBatamList().join("|"), ...(P.adv!=null?{adv:P.adv, advM:P.advM}:{})};
+  const rec={ym:P.ym, file:f.name, ts:Date.now(), by:(currentUser&&currentUser.name)||"", out:P.out||"", units:P.units, plan:P.plan, planB:P.planB, nB:P.nB, bl:mdpBatamList().join("|"), ...(P.adv!=null?{adv:P.adv, advM:P.advM, advD:P.advD, advB:P.advB, unitsRaw:P.unitsRaw}:{})};
   DB.set(d=>{ const o=Object.assign({}, d.mdp||{}); o[P.ym]=rec; Object.keys(o).sort().slice(0,-3).forEach(k=>{ delete o[k]; }); d.mdp=o; });
   return P;
 }
@@ -15466,7 +15471,7 @@ function mdlUpload(msgId){
         if(H.kind==="mdp"){
           const P=mdpSaveWb(wb, f), M=mdlParseMdp(H); if(!M) throw new Error("tidak ada baris unit");
           let ok=false; if(FBS.enabled && FBS.db){ await FBS.db.ref(MDL_PATH+"/mdp/"+M.ym).set(Object.assign({file:f.name, out:H.out||"", ts:Date.now(), by:(currentUser&&currentUser.name)||""}, M)); srv++; ok=true; }
-          out.push(`<div class="msg" style="background:var(--green-bg);color:var(--green);">✔ MDP ${escH(dppMonthName(P.ym))}: plan <b>${P.units.toLocaleString('id-ID')}</b> unit${P.hasBranch?` (<b>${(P.nB||0).toLocaleString('id-ID')}</b> dealer Batam)`:" (kolom BranchName tidak ada, Batam tidak bisa dipisah)"}${ok?` · <b>${M.nDone.toLocaleString('id-ID')}</b> sudah input menurut file MDP`:""}.</div>`);
+          out.push(`<div class="msg" style="background:var(--green-bg);color:var(--green);">✔ MDP ${escH(dppMonthName(P.ym))}: plan <b>${P.units.toLocaleString('id-ID')}</b> unit${P.adv?` (sudah dipotong <b>ADV ${P.adv.toLocaleString('id-ID')}</b> unit yang masuk bulan lalu · MDP Datalizer ${P.unitsRaw.toLocaleString('id-ID')})`:""}${P.hasBranch?` (<b>${(P.nB||0).toLocaleString('id-ID')}</b> dealer Batam)`:" (kolom BranchName tidak ada, Batam tidak bisa dipisah)"}${ok?` · <b>${M.nDone.toLocaleString('id-ID')}</b> sudah input menurut file MDP`:""}.</div>`);
         } else {
           const I=mdlParseInp(H); if(!I) throw new Error("kolom FrameNumber tidak ditemukan / tidak ada baris unit");
           let achKs=[]; try{ const AD=achDailyFromH(H); if(achDailySave(AD)) achKs=Object.keys(AD).sort(); }catch(e){ console.warn("achDaily", e); }
@@ -15812,7 +15817,7 @@ function drWaText(R){
   const a=R.act||{D:{t:null,KP1:null,KP2:null},N:{t:null,KP1:null}};
   const dppD=R.dpp.KP1[0]+R.dpp.KP2[0], dppN=R.dpp.KP1[1]+R.dpp.KP2[1];
   let t=`*DAILY REPORT EKY*\n${dt}\n\n*Receiving vs DPP ADM*\nDay: plan ${f(dppD)} | aktual ${f(a.D.t)} (KP1 ${f(a.D.KP1)}, KP2 ${f(a.D.KP2)}) | diff ${g(a.D.t!=null?a.D.t-dppD:null)}\nNight: plan ${f(dppN)} | aktual ${f(a.N.t)} | diff ${g(a.N.t!=null?a.N.t-dppN:null)}\nTotal: plan ${f(dppD+dppN)} | aktual ${f(R.act?R.act.t:null)}\n`;
-  if(R.mSp) t+=`\n*Receiving vs MDP TAM*\nPlan ${f(R.mT)} (Day ${f(R.mSp[0])}, Night ${f(R.mSp[1])}) | aktual ${f(R.act?R.act.t:null)}\nBulan ini: MDP ${f(R.mdpMonth)} | aktual s.d. tgl ${f(R.actTD)}\n`;
+  if(R.mSp) t+=`\n*Receiving vs MDP TAM*\nPlan ${f(R.mT)} (Day ${f(R.mSp[0])}, Night ${f(R.mSp[1])}) | aktual ${f(R.act?R.act.t:null)}\nBulan ini: MDP ${f(R.mdpMonth)}${R.M&&R.M.adv?` (sudah dipotong ADV ${f(R.M.adv)})`:""} | aktual s.d. tgl ${f(R.actTD)}\n`;
   t+=`\n*Delivery EKY Out*\nDay: plan ${f(R.dlvP.D)} | aktual ${f(R.out.D.t)}\nNight: plan ${f(R.dlvP.N)} | aktual ${f(R.out.N.t)}\n`;
   if(R.w) t+=`\n*WIP*: reguler ${f(R.w.t-R.w.b)} · Batam ${f(R.w.b)}\n`;
   if(R.rem.day||R.rem.night) t+=`\n*Problem*\nDay: ${R.rem.day||"-"}${R.rem.day&&R.rem.catD?" ("+R.rem.catD+")":""}\nNight: ${R.rem.night||"-"}${R.rem.night&&R.rem.catN?" ("+R.rem.catN+")":""}\n`;
@@ -15968,7 +15973,7 @@ function dsSheetHtml(data){
     if(ms.length>4){ cols=ms.slice(0,3).map(k=>[k,+wm[k]||0]); cols.push(["LAINNYA", ms.slice(3).reduce((q,k)=>q+(+wm[k]||0),0)]); }
     while(cols.length<4) cols.push(["",null]);
     /* ADV (unit advance) = unit PLOD bulan ini yang sudah masuk di bulan sebelumnya — dari file MDP (kolom PDIActualDate) */
-    const advV=R.M&&R.M.adv!=null?R.M.adv:null, advTip=R.M?(R.M.adv==null?"Upload ulang file MDP bulan ini supaya angka ADV terhitung":"Unit PLOD "+dppMonthName(R.ym)+" yang sudah masuk sebelum bulan ini"+(R.M.advM?" — "+Object.entries(R.M.advM).map(([k,v])=>k+" "+v).join(", "):"")):"MDP bulan ini belum di-upload";
+    const advV=R.M&&R.M.adv!=null?R.M.adv:null, advTip=R.M?(R.M.adv==null?"Upload ulang file MDP bulan ini supaya angka ADV terhitung":"Unit advance: PLOD "+dppMonthName(R.ym)+" yang sudah masuk bulan lalu. MDP sudah dipotong angka ini"+(R.M.advM?" — "+Object.entries(R.M.advM).map(([k,v])=>k+" "+v).join(", "):"")):"MDP bulan ini belum di-upload";
     const wipR=W?W.t-W.b:null, wipB=W?W.b:null;
     const wip=`<tr><td ${cl(C.lgrey,bold+"font-size:12px;height:44px;")}>WIP REGULER</td><td colspan="4" ${cl(C.wip,"font-size:28px;font-weight:800;")}>${n(wipR)}</td>${cols.map(([k])=>`<td ${cl(k?C.wip:"",bold+"font-size:12px;")}>${escH(k)}</td>`).join("")}<td ${cl("#B4A7F5",bold+"font-size:12px;")} title="${escH(advTip)}">ADV</td></tr>
       <tr><td ${cl(C.lgrey,bold+"font-size:12px;height:44px;")}>WIP BATAM</td><td colspan="4" ${cl(C.wip,"font-size:28px;font-weight:800;")}>${n(wipB)}</td>${cols.map(([k,v])=>`<td ${cl(k?C.wip:"",bold+"font-size:15px;")}>${k?n(v):""}</td>`).join("")}<td ${cl("",bold+"font-size:15px;")} title="${escH(advTip)}">${advV!=null?n(advV):`<span style="font-size:10px;font-weight:400;color:#888;">${R.M?"upload ulang MDP":"–"}</span>`}</td></tr>`;
@@ -16001,7 +16006,7 @@ function dsSheetHtml(data){
         ${remark}
         <div style="margin-top:14px;">${dsDlvTable(D, key, can, N)}</div>
       </div></div>
-      <div style="font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5;">Plant 1 = KAP 1, Plant 2 = KAP 2. ACTUAL receiving = unit diinput Dispatcher. BY PLOD = bulan berjalan s.d. tanggal ini. Delivery EKY OUT plan = jadwal DCCP / DSCP (unit), aktual = unit terkirim. WIP = isi stall${today?" saat ini":" akhir hari"}. ${!R.dpp.has?"<b>DPP bulan ini belum di-upload.</b> ":""}${!R.M?"<b>MDP bulan ini belum di-upload.</b> ":""}${can?"Remark & Keterangan bisa diketik langsung.":""}</div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5;">Plant 1 = KAP 1, Plant 2 = KAP 2. ACTUAL receiving = unit diinput Dispatcher. BY PLOD = bulan berjalan s.d. tanggal ini. Delivery EKY OUT plan = jadwal DCCP / DSCP (unit), aktual = unit terkirim. WIP = isi stall${today?" saat ini":" akhir hari"}. ${!R.dpp.has?"<b>DPP bulan ini belum di-upload.</b> ":""}${!R.M?"<b>MDP bulan ini belum di-upload.</b> ":""}${R.M&&R.M.adv?`<b>ADV ${(+R.M.adv).toLocaleString('id-ID')}</b> = unit PLOD ${escH(dppMonthName(R.ym))} yang sudah masuk bulan lalu${R.M.advM?" ("+escH(Object.entries(R.M.advM).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(", "))+")":""}; MDP di atas sudah dipotong ADV${R.M.unitsRaw?` (MDP Datalizer ${(+R.M.unitsRaw).toLocaleString('id-ID')} − ADV ${(+R.M.adv).toLocaleString('id-ID')} = ${(+R.M.units||0).toLocaleString('id-ID')})`:""}. `:""}${can?"Remark & Keterangan bisa diketik langsung.":""}</div>
     </div>`;
   }catch(e){ console.warn("ds sheet", e); return `<div class="card"><h3>Daily Report EKY</h3><div class="msg err">Gagal menyusun laporan: ${escH(String(e&&e.message||e))}</div></div>`; }
 }
@@ -16028,7 +16033,7 @@ function drDownload(){
   rows.push(["","Total",n(R.A?R.out.D.t:null),n(R.A?R.out.N.t:null),n(R.A?R.out.D.t+R.out.N.t:null)]);
   ["s1","s2"].forEach(s=>{ const x=R.dp[s]; if(!x||!x.lp) return; rows.push([""]); rows.push(["DELIVERY PER LP "+(s==="s1"?"DAY":"NIGHT"),"LP","CC","Plan Rit","Rit","Plan Unit","Unit"]);
     Object.keys(x.lp).sort().forEach(k=>{ const o=x.lp[k]; rows.push(["",k,o.n,o.p,o.a,o.pu,o.au]); }); rows.push(["","Total","",x.t,x.a,x.u,x.au]); if(x.sp) rows.push(["","Spot order","","",x.sp,"",x.spu]); });
-  rows.push([""]); rows.push(["WIP","Reguler",R.w?R.w.t-R.w.b:"","Batam",R.w?R.w.b:""]);
+  rows.push([""]); rows.push(["WIP","Reguler",R.w?R.w.t-R.w.b:"","Batam",R.w?R.w.b:"","ADV",R.M&&R.M.adv!=null?R.M.adv:""]);
   if(R.w) ekyModelsOrder(Object.keys(R.w.m||{}).concat(Object.keys(R.w.mb||{}))).forEach(k=>rows.push(["",k,+((R.w.m||{})[k])||0,"BTM",+((R.w.mb||{})[k])||0]));
   rows.push([""]); rows.push(["PLANNING D+1", new Date(ekyBaseOf(R.nk)).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),"Day KP1","Day KP2","Day Total","Night KP1","Night KP2","Night Total","Total"]);
   rows.push(["","Receiving (DPP)",R.dpp1.KP1[0],R.dpp1.KP2[0],R.dpp1.KP1[0]+R.dpp1.KP2[0],R.dpp1.KP1[1],R.dpp1.KP2[1],R.dpp1.KP1[1]+R.dpp1.KP2[1],R.dpp1.KP1[0]+R.dpp1.KP2[0]+R.dpp1.KP1[1]+R.dpp1.KP2[1]]);
