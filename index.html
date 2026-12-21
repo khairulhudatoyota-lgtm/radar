@@ -1809,7 +1809,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["dlyNote","dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
+const FB_KEYS_ALL=["dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats","ghm","ghmLog"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN","ghmLog","drvVal"], win:{ils:60} },   /* 11 Des: "ghm" (skema MP, kecil) ikut diterima Dispatcher */
@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="22 Des 2026 03.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="22 Des 2026 06.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -3502,7 +3502,7 @@ function renderInner(){
   if(activeTab==="dispatcher"){ setVP(vp, pdiCardSafe()+ghmDispSafe()+renderDispatcher()); if(_vpChanged && vinDraft) setTimeout(()=>{ if(document.getElementById("vinInput")) onVinInput(); },0); }
   else if(activeTab==="orderstall") setVP(vp, renderOrderStall());
   else if(activeTab==="drvview") setVP(vp, renderDrvView());
-  else if(activeTab==="delivery") setVP(vp, gateNgBannerSafe()+chgReqHtml()+schedReqHtml()+pdiCardSafe()+renderDelivery()+gateDlvCardSafe()+dsSheetSafe());
+  else if(activeTab==="delivery") setVP(vp, gateNgBannerSafe()+chgReqHtml()+schedReqHtml()+pdiCardSafe()+renderDelivery()+gateDlvCardSafe());   /* 22 Des 05.41 (Khairul): lembar Daily Report EKY hanya di menu Laporan EKY */
   else if(activeTab==="koordinator") setVP(vp, chgReqHtml()+schedReqHtml()+pdiCardSafe()+nvoDeliveryHtml(DB.get())+renderKoordinator());
   else if(activeTab==="defect"){ setVP(vp, renderDefectReport()); if(_vpChanged) setTimeout(init3DCarDiagram, 0); }
   else if(activeTab==="confirmdefect") setVP(vp, renderConfirmDefect());
@@ -6481,7 +6481,7 @@ function createILS(ccNum, slots){
   const data = DB.get();
   const ccInfo = data.cc[ccNum];
   if(!ccInfo){ alert("Stall CC tidak valid."); return false; }
-  const units = slots.filter(slot=>data.units[slot] && !data.units[slot].ilsId).map(slot=>({slot, loc:data.units[slot].loc||"", frame:data.units[slot].frame, model:data.units[slot].model, batam:!!data.units[slot].batam, prio:!!data.units[slot].prio, ts:data.units[slot].ts||0, line:data.units[slot].line||"", by:data.units[slot].driver||"", ...(data.units[slot].born?{born:data.units[slot].born, bornLine:data.units[slot].bornLine||""}:{})}));
+  const units = slots.filter(slot=>data.units[slot] && !data.units[slot].ilsId).map(slot=>({slot, loc:data.units[slot].loc||"", frame:data.units[slot].frame, model:data.units[slot].model, batam:!!data.units[slot].batam, prio:!!data.units[slot].prio, ts:data.units[slot].ts||0, line:data.units[slot].line||"", by:data.units[slot].driver||"", ...(data.units[slot].born?{born:data.units[slot].born, bornLine:data.units[slot].bornLine||"", bornBy:data.units[slot].bornBy||""}:{})}));
   if(!units.length){ alert("Unit sudah tidak tersedia."); return false; }
   const _arm=armadaOf(data, ccInfo.plat), _cap=ccCapOf(data, ccInfo.plat);
   if(units.length>_cap){ alert(ccInfo.plat+" adalah "+armadaName(_arm)+" — muatan maksimal "+_cap+" unit. ILS ini berisi "+units.length+" unit; pilih maksimal "+_cap+" unit."); return false; }
@@ -13593,7 +13593,6 @@ function renderLeaderDashboard(){
     <div style="font-size:11px;color:var(--text-dim);">Bar atas = input, bar bawah hijau = delivery by unit.</div>
   </div>
   ${tvTag(ldrLpHtml(data),"R")}
-  ${tvTag(dsSheetSafe(),"x")}
   ${tvTag(mdlCardHtml(data),"R")}
   <div class="card" data-tv="M"><h3>Input vs Delivery per 30 menit</h3>${ldrChartSVG(R.slots)}</div>
   <div class="card ldr-stall" data-tv="M">${dispStallMapHtml(data)}</div>
@@ -13669,106 +13668,6 @@ function ldrLpHtml(data){
       return `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;"><b style="color:#B91C1C;">SPOT ORDER / SUPPORT</b> <span style="color:var(--text-dim);">— di luar plan DCCP · ${n} truk · ${a} rit · ${u} unit</span>
         ${S.map(([k,o])=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;"><span><b>${escH(k)}</b> <span style="background:#E60012;color:#fff;border-radius:4px;padding:0 5px;font-size:10px;font-weight:700;">SPOT</span> <span style="color:var(--text-dim);">${o.cc} truk</span></span><span><b>${o.act}</b>/${o.plan} rit · ${o.actUnit}/${o.unit} unit</span></div>`).join("")}</div>`; })()}</div>`;
 }
-/* ===== DAILY REPORT EKY — DELIVERY PER LP (21 Des 2026, Khairul: "aku butuh ada yang bentuk begini persis se-warnanya", di menu Leader & Delivery) =====
-   Meniru blok "Delivery" di Daily Report EKY (Excel): Day Shift putih & Night Shift kuning; kolom LP · Plan CC · Plan Trip CC · − Trip · + Trip · Keterangan.
-   • Plan = jadwal DCCP + DSCP shift itu (Spot Order tidak masuk plan). Tanggal produksi hari ini (Day 07:00–20:00 · Night 20:00–07:00).
-   • Aktual = ILS yang dibuat di jam shift itu (ILS batal / ILS lama yang dobel tidak dihitung).
-   • − Trip = ritase plan yang belum / tidak jalan (per CC: plan − aktual kalau kurang).
-   • + Trip = ritase lebih: CC plan yang jalan melebihi plan + Spot Order / support (SC · DC · CC tambahan) + CC di luar jadwal.
-   • LP hijau = LP Single / Double Carrier (baris DSCP atau armada SC · DC · TC).
-   • Keterangan diketik Delivery / Admin / Leader (mis. "nvdc ngelock"), tersimpan per tanggal-shift-LP di /radar/dlyNote (14 hari). */
-const DLY_C={hdr:"#00B0F0", green:"#92D050", yel:"#FFFF00", grey:"#D9D9D9", line:"#000"};
-function dlyShiftData(d, sh){
-  const act=((d.dccpMeta||{}).shift||"");
-  let rows=[], meta={};
-  if(act===sh){ rows=d.dccpSchedule||[]; meta=d.dccpMeta||{}; }
-  else { const st=(d.dccpStore||{})[sh]; rows=(st&&st.rows)||[]; meta=(st&&st.meta)||{}; }
-  const P=prodDayStart(Date.now()), H=3600000;
-  const from = sh==="day" ? P : P+(SHIFT2_START_H-SHIFT_START_H)*H;
-  const to = sh==="day" ? P+(SHIFT2_START_H-SHIFT_START_H)*H : P+24*H;
-  let dd=null; try{ dd=meta.dateTs||dccpFileDate(meta.fileName)||null; }catch(e){}
-  const ok = rows.length && (dd ? new Date(dd).toDateString()===new Date(prodMidnight()).toDateString() : (+meta.uploadedAt||0) >= from-20*H);
-  return {rows: ok?rows:[], ok:!!ok, from, to};
-}
-function dlyCompute(d){
-  const all=(d.ils||[]).filter(Boolean), dup=new Set();
-  all.forEach(b=>{ if(b.outTs || b.status!=="open") return; const fr=new Set((b.units||[]).map(u=>String(u.frame||"").toUpperCase()));
-    if(all.some(o=>o.id>b.id && (o.units||[]).some(u=>fr.has(String(u.frame||"").toUpperCase())))) dup.add(b.id); });
-  const now=Date.now(), out={};
-  ["day","night"].forEach(sh=>{
-    const S=dlyShiftData(d, sh);
-    const ils=all.filter(b=>b.status!=="cancel" && !dup.has(b.id) && (+b.ts||0)>=S.from && (+b.ts||0)<S.to);
-    const act={}, ilsLp={}; ils.forEach(b=>{ const k=normPlat(b.ccPlat); if(!k) return; act[k]=(act[k]||0)+1; ilsLp[k]=b.lp; });
-    const lpN=lpGroupNames(S.rows.map(r=>r&&r.lp).concat(ils.map(b=>b.lp)));
-    const L={}, order=[];
-    const get=lp=>{ const key=lpN(lp)||String(lp||"-"); if(!L[key]){ L[key]={lp:key, cc:0, plan:0, minus:0, plus:0, spot:0, spotCc:0, luar:0, green:false}; order.push(key); } return L[key]; };
-    const plan={}, planLp={}, spotLp={};
-    S.rows.forEach(r=>{ if(!r || !r.police) return; const k=normPlat(r.police);
-      if(r.extra){ if(!(k in spotLp)) spotLp[k]=r; return; }
-      const pt=r.planTrip!=null ? (Number(r.planTrip)||0) : (dccpTripList(r).length||1);
-      plan[k]=(plan[k]||0)+pt; if(!planLp[k]) planLp[k]=r; });
-    S.rows.forEach(r=>{ if(r && r.police) { const o=get(r.lp); if(r.src==="DSCP" || armadaOf(d, r.police)!=="CC") o.green=true; } });
-    Object.keys(plan).forEach(k=>{ const o=get(planLp[k].lp), pt=plan[k], a=act[k]||0; o.cc++; o.plan+=pt; if(a<pt) o.minus+=pt-a; else if(a>pt) o.plus+=a-pt; });
-    Object.keys(spotLp).forEach(k=>{ if(k in plan) return; const o=get(spotLp[k].lp), a=act[k]||0; o.spotCc++; o.spot+=a; o.plus+=a; });
-    Object.keys(act).forEach(k=>{ if((k in plan) || (k in spotLp)) return; const o=get(ilsLp[k]||lpForPlat(d,k)); o.luar+=act[k]; o.plus+=act[k];
-      if(armadaOf(d,k)!=="CC") o.green=true; });
-    const rowsL=order.map(k=>L[k]);
-    const T=rowsL.reduce((q,o)=>({cc:q.cc+o.cc, plan:q.plan+o.plan, minus:q.minus+o.minus, plus:q.plus+o.plus}),{cc:0,plan:0,minus:0,plus:0});
-    out[sh]={rows:rowsL, T, ok:S.ok, live:now>=S.from && now<S.to, from:S.from};
-  });
-  return out;
-}
-function dlyNoteKey(sh, lp, key){ return (key||prodDateKey())+"|"+sh+"|"+(lpCanon(lp)||String(lp||"-")).replace(/[.#$\[\]\/]/g,"_"); }
-function dlyCanEdit(){ return !!(currentUser && ["delivery","admin","leader"].includes(currentUser.role) && !isViewer()); }
-function dlyNoteSet(key, el){
-  if(!dlyCanEdit()) return;
-  const v=String((el&&el.value)||"").trim().slice(0,120);
-  DB.set(d=>{ const N=(d.dlyNote&&typeof d.dlyNote==="object"&&!Array.isArray(d.dlyNote))?d.dlyNote:{}, lim=Date.now()-14*86400000;
-    Object.keys(N).forEach(k=>{ if(!N[k] || (+N[k].ts||0)<lim) delete N[k]; });
-    if(v) N[key]={t:v, by:(currentUser&&currentUser.name)||"", ts:Date.now()}; else delete N[key];
-    d.dlyNote=N; });
-}
-function dlyCopy(sh){
-  const R=dlyCompute(DB.get())[sh], N=DB.get().dlyNote||{};
-  const lines=R.rows.map(o=>[o.lp, o.cc, o.plan, o.minus||"", o.plus||"", ((N[dlyNoteKey(sh,o.lp)]||{}).t)||""].join("\t"));
-  lines.push(["Total", R.T.cc, R.T.plan, R.T.minus, R.T.plus, ""].join("\t"));
-  const txt=lines.join("\n");
-  const done=()=>miniToast("📋 Tabel "+(sh==="day"?"Day":"Night")+" Shift disalin — tempel di kolom LP Daily Report");
-  try{ navigator.clipboard.writeText(txt).then(done, ()=>{ prompt("Salin teks ini:", txt); }); }catch(e){ prompt("Salin teks ini:", txt); }
-}
-function dlyRepHtml(data){
-  let R; try{ R=dlyCompute(data); }catch(e){ console.warn("dlyRep", e); return ""; }
-  const N=data.dlyNote||{}, can=dlyCanEdit(), C=DLY_C;
-  const bd=`border:1px solid ${C.line};`, cell=`${bd}padding:5px 6px;text-align:center;font-size:13px;`;
-  const tgl=new Date(prodMidnight()).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-  const block=(sh)=>{ const S=R[sh], night=sh==="night", bg=night?`background:${C.yel};`:"background:#fff;";
-    const L=S.rows.length?S.rows:[null];
-    const body=L.map((o,i)=>{
-      const lab = i===0 ? `<td rowspan="${L.length}" style="${cell}${bg}font-size:12px;">${night?"Night Shift":"Day Shift"}${S.live?`<div style="font-size:9px;font-weight:700;color:#B91C1C;">● berjalan</div>`:""}</td>` : "";
-      if(!o) return `<tr>${lab}<td colspan="6" style="${cell}${bg}color:#555;font-style:italic;">Jadwal ${night?"Night":"Day"} tanggal ini belum ada</td></tr>`;
-      const key=dlyNoteKey(sh,o.lp), note=((N[key]||{}).t)||"", id="dlyN_"+sh+"_"+(lpCanon(o.lp)||o.lp).replace(/[^A-Za-z0-9]/g,"_");
-      const sub=[o.spotCc?`spot ${o.spot} rit · ${o.spotCc} truk`:"", o.luar?`luar jadwal ${o.luar} rit`:""].filter(Boolean).join(" · ");
-      return `<tr>${lab}<td style="${cell}${o.green?`background:${C.green};`:bg}">${escH(o.lp)}</td><td style="${cell}${bg}font-weight:800;">${o.cc}</td><td style="${cell}${bg}">${o.plan}</td>
-        <td style="${cell}${bg}">${o.minus||""}</td><td style="${cell}${bg}">${o.plus||""}${sub?`<div style="font-size:9px;color:#555;white-space:nowrap;">${escH(sub)}</div>`:""}</td>
-        <td style="${cell}${bg}font-weight:800;font-size:14px;min-width:150px;">${can?`<input id="${id}" value="${escH(note)}" placeholder="" onchange="dlyNoteSet('${key}', this)" style="width:100%;min-width:140px;border:0;background:transparent;text-align:center;font-weight:800;font-size:14px;padding:2px;">`:escH(note)}</td></tr>`; }).join("");
-    const tot=`<tr><td colspan="2" style="${cell}${bg}font-size:12px;">Total</td><td style="${cell}${bg}font-weight:800;">${S.T.cc}</td><td style="${cell}${bg}font-weight:800;">${S.T.plan}</td><td style="${cell}${bg}font-weight:800;">${night||S.T.minus?S.T.minus:S.T.minus}</td><td style="${cell}${bg}font-weight:800;">${S.T.plus}</td><td style="${cell}${bg}"></td></tr>`;
-    return body+tot; };
-  const nRows=(R.day.rows.length||1)+(R.night.rows.length||1)+3;
-  return `<div class="card" style="overflow:hidden;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-      <h3 style="margin:0;">📊 Daily Report EKY — Delivery</h3>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-sm btn-outline" style="width:auto;" onclick="dlyCopy('day')">📋 Salin Day</button><button type="button" class="btn btn-sm btn-outline" style="width:auto;" onclick="dlyCopy('night')">📋 Salin Night</button></div>
-    </div>
-    <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Tanggal: <b style="color:var(--text);">${tgl}</b> · aktual = ILS dibuat di jam shift · + Trip termasuk Spot Order / support${can?" · Keterangan bisa diketik langsung":""}</div>
-    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;"><table style="border-collapse:collapse;min-width:620px;width:100%;color:#000;font-family:Calibri,Arial,sans-serif;">
-      <tr><td rowspan="${nRows}" style="${cell}background:${C.grey};width:70px;font-size:12px;">Delivery</td><td style="${cell}background:#fff;width:80px;"></td>
-        ${["LP","Plan CC","Plan Trip CC","- Trip","+ Trip","Keterangan"].map((h,i)=>`<th style="${cell}background:${C.hdr};color:#000;text-transform:none;letter-spacing:0;white-space:nowrap;font-size:15px;font-weight:800;${i===5?"min-width:150px;":""}">${h}</th>`).join("")}</tr>
-      ${block("day")}${block("night")}
-    </table></div>
-    <div style="font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5;"><span style="display:inline-block;width:10px;height:10px;background:${C.green};border:1px solid #000;vertical-align:-1px;"></span> LP Single / Double Carrier (DSCP / SC · DC). − Trip = ritase plan yang belum / tidak jalan. + Trip = ritase lebih dari plan + Spot Order / support + CC di luar jadwal.${(R.day.live||R.night.live)?" Shift yang ● berjalan: − Trip masih termasuk ritase yang jamnya belum lewat.":""}</div>
-  </div>`;
-}
-function dlyRepSafe(){ try{ return dlyRepHtml(DB.get()); }catch(e){ return ""; } }
 /* ======================================================================
    DASHBOARD PLANNING CAR CARRIER (plan DCCP vs aktual ritase)
 ====================================================================== */
@@ -14399,16 +14298,13 @@ function mdpParse(wb, blist){
       if(d>=0 && mo>=0){ hr=r; cD=d; cM=mo; cA=row.indexOf("PDIACTUALDATE"); cB=row.indexOf("BRANCHNAME"); break; }
     }
     if(hr<0) continue;
-    const plan={}, act={}, planB={}, ymCnt={}, advRows=[]; let units=0, nB=0;
+    const plan={}, act={}, planB={}, ymCnt={}; let units=0, nB=0;
     for(let r=hr+1;r<g.length;r++){
       const row=g[r]||[], dk=mdpDate(row[cD]); if(!dk) continue;
       const mdl=dppSafeKey(String(row[cM]==null?"":row[cM]).trim().toUpperCase()||"LAINNYA");
       const ak=cA>=0?mdpDate(row[cA]):"", isB=cB>=0 && typeof mdpIsBatam==="function" && mdpIsBatam(row[cB], blist);
       ymCnt[dk.slice(0,7)]=(ymCnt[dk.slice(0,7)]||0)+1;
       if(ak) (act[ak]=act[ak]||{})[mdl]=((act[ak]||{})[mdl]||0)+1;
-      /* 22 Des (Khairul): unit ADVANCE — PLOD bulan ini tapi sudah masuk (PDI actual) bulan sebelumnya, mis. PLOD 1 Des masuk 30 Nov.
-         MDP bulan ini dipotong unit advance (tidak masuk plan), jumlahnya ditampilkan sebagai ADV. */
-      if(ak && ak.slice(0,7)<dk.slice(0,7)){ advRows.push([dk, mdl, isB]); continue; }
       (plan[dk]=plan[dk]||{})[mdl]=((plan[dk]||{})[mdl]||0)+1; units++;
       if(isB){ (planB[dk]=planB[dk]||{})[mdl]=((planB[dk]||{})[mdl]||0)+1; nB++; }
     }
@@ -14418,10 +14314,7 @@ function mdpParse(wb, blist){
     Object.keys(plan).forEach(k=>{ if(k.slice(0,7)===ym) P["d"+(+k.slice(8))]=plan[k]; });
     Object.keys(planB).forEach(k=>{ if(k.slice(0,7)===ym) PB["d"+(+k.slice(8))]=planB[k]; });
     Object.keys(act).forEach(k=>{ if(k.slice(0,7)===ym) A["d"+(+k.slice(8))]=act[k]; });
-    /* 22 Des (Khairul): ADV = unit advance — PLOD bulan ini tapi sudah masuk (PDI actual) di bulan sebelumnya, mis. unit PLOD Desember yang masuk November */
-    const advM={}, advD={}; let adv=0, advB=0; advRows.forEach(([k,m,b])=>{ if(k.slice(0,7)!==ym) return; adv++; if(b) advB++; advM[m]=(advM[m]||0)+1; const dd="d"+(+k.slice(8)); advD[dd]=(advD[dd]||0)+1; });
-    const mU=Object.keys(plan).filter(k=>k.slice(0,7)===ym).reduce((q,k)=>q+mdpSum(plan[k]),0);
-    return {ym, out, units:mU, unitsRaw:mU+adv, plan:P, act:A, planB:PB, nB, hasBranch:cB>=0, hasAct:cA>=0, adv:cA>=0?adv:null, advM, advD, advB};
+    return {ym, out, units, plan:P, act:A, planB:PB, nB, hasBranch:cB>=0, hasAct:cA>=0};
   }
   return null;
 }
@@ -14440,9 +14333,9 @@ function mdpCardHtml(data){
   const M=data.mdp||{}, ks=Object.keys(M).sort().reverse();
   return `<div class="card">
     <h3>📥 Upload MDP (plan bulanan Datalizer)</h3>
-    <p style="font-size:12px;color:var(--text-dim);margin:4px 0 10px;">File MDP dari Datalizer (satu baris per unit). RADAR menghitung plan per tanggal (kolom <b>DTPLOD</b>) per model, dan memisahkan unit <b>dealer Batam</b> (kolom BranchName). Dipakai di menu <b>Laporan EKY</b>: MDP per model Day/Night, Yard Stock, Daily Report. Unit <b>advance</b> (PLOD bulan ini tapi sudah masuk bulan lalu menurut kolom PDIActualDate) dipotong dari plan dan dihitung sebagai <b>ADV</b>.</p>
+    <p style="font-size:12px;color:var(--text-dim);margin:4px 0 10px;">File MDP dari Datalizer (satu baris per unit). RADAR menghitung plan per tanggal (kolom <b>DTPLOD</b>) per model, dan memisahkan unit <b>dealer Batam</b> (kolom BranchName). Dipakai di menu <b>Laporan EKY</b>: MDP per model Day/Night, Yard Stock, Daily Report.</p>
     ${ks.length?ks.map(k=>{ const r=M[k], old=r.bl==null||r.bl!==mdpBatamList().join("|");
-      return `<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--border);"><b>${escH(dppMonthName(k))}</b> · plan <b>${(+r.units||0).toLocaleString('id-ID')}</b> unit${r.adv!=null?` · ADV <b>${(+r.adv).toLocaleString('id-ID')}</b>`:""} · Batam <b>${r.nB!=null?(+r.nB).toLocaleString('id-ID'):"–"}</b>${old?` <span style="color:#b45309;font-weight:700;">· upload ulang supaya unit Batam terpisah</span>`:""}<div style="font-size:11px;color:var(--text-dim);">${escH(r.file||"")}${r.out?" · data Datalizer "+escH(r.out):""} · upload ${sjFmt(r.ts)}${r.by?" oleh "+escH(r.by):""}</div></div>`; }).join("")
+      return `<div style="font-size:13px;padding:6px 0;border-top:1px solid var(--border);"><b>${escH(dppMonthName(k))}</b> · plan <b>${(+r.units||0).toLocaleString('id-ID')}</b> unit · Batam <b>${r.nB!=null?(+r.nB).toLocaleString('id-ID'):"–"}</b>${old?` <span style="color:#b45309;font-weight:700;">· upload ulang supaya unit Batam terpisah</span>`:""}<div style="font-size:11px;color:var(--text-dim);">${escH(r.file||"")}${r.out?" · data Datalizer "+escH(r.out):""} · upload ${sjFmt(r.ts)}${r.by?" oleh "+escH(r.by):""}</div></div>`; }).join("")
       :`<div style="font-size:13px;color:var(--text-dim);padding:6px 0;border-top:1px solid var(--border);">Belum ada MDP.</div>`}
     <div style="font-size:12px;color:var(--text-dim);margin-top:8px;">File <b>Achievement PDI</b> dipakai untuk <b>Delay MDP</b> di Dashboard. Jenis file dikenali otomatis, boleh pilih MDP & Achievement PDI sekaligus.</div>
     <button class="btn btn-primary" style="margin-top:10px;" onclick="mdpUpload()">📂 Pilih file MDP</button>
@@ -14598,13 +14491,13 @@ function ekyAdd(o,k,n){ o[k]=(o[k]||0)+(n==null?1:n); }
    satu No. Rangka dihitung SEKALI, di jam input pertamanya (born). Input ulang / pindah dari luar stall dalam 20 hari = unit yang sama. */
 function ekyRecvRecs(data){
   const by={}, out=[], WIN=ukBornDays()*86400000;
-  const add=(f,ts,line,m,b,p)=>{ ts=+ts||0; if(!ts) return; const k=normVin(f); if(!k) return;
+  const add=(f,ts,line,m,b,p,who)=>{ ts=+ts||0; if(!ts) return; const k=normVin(f); if(!k) return;
     const L=by[k]=by[k]||[], ex=L.find(r=>Math.abs(r.ts-ts)<WIN);
-    if(ex){ if(ts<ex.ts){ ex.ts=ts; if(line) ex.line=line; } if(b) ex.b=true; if(p) ex.p=true; return; }
-    const r={ts, line:line||"", m:ekyMKey(m), b:!!b, p:!!p}; L.push(r); out.push(r); };
-  Object.values(data.units||{}).forEach(u=>{ if(u) add(u.frame,u.born||u.ts,u.bornLine||u.line,u.model,u.batam,u.prio); });
-  (data.ils||[]).forEach(x=>{ if(x) (x.units||[]).forEach(u=>{ if(u && u.ts) add(u.frame,u.born||u.ts,u.bornLine||u.line,u.model,u.batam||x.batam,u.prio); }); });
-  (data.unitLog||[]).forEach(e=>{ if(e && e.parkedTs!=null) add(e.frame,e.born||e.parkedTs,e.bornLine||e.line,e.model,e.batam,e.prio); });   /* unit yang dikeluarkan (repair / scrap / pindah ke parkiran luar) tetap pernah diterima; "salah input" sudah dihapus dari unitLog */
+    if(ex){ if(ts<ex.ts){ ex.ts=ts; if(line) ex.line=line; if(who) ex.by=who; } else if(!ex.by && who) ex.by=who; if(b) ex.b=true; if(p) ex.p=true; return; }
+    const r={ts, line:line||"", m:ekyMKey(m), b:!!b, p:!!p, by:who||""}; L.push(r); out.push(r); };
+  Object.values(data.units||{}).forEach(u=>{ if(u) add(u.frame,u.born||u.ts,u.bornLine||u.line,u.model,u.batam,u.prio,u.born?u.bornBy:u.driver); });
+  (data.ils||[]).forEach(x=>{ if(x) (x.units||[]).forEach(u=>{ if(u && u.ts) add(u.frame,u.born||u.ts,u.bornLine||u.line,u.model,u.batam||x.batam,u.prio,u.born?u.bornBy:u.by); }); });
+  (data.unitLog||[]).forEach(e=>{ if(e && e.parkedTs!=null) add(e.frame,e.born||e.parkedTs,e.bornLine||e.line,e.model,e.batam,e.prio,e.born?e.bornBy:e.parkedBy); });   /* unit yang dikeluarkan (repair / scrap / pindah ke parkiran luar) tetap pernah diterima; "salah input" sudah dihapus dari unitLog */
   return out;
 }
 /* hitungan satu hari produksi (base = jam 07:00) dari data yang masih ada di RADAR */
@@ -15449,7 +15342,7 @@ async function mdlReadWb(f){
 function mdpSaveWb(wb, f){
   const P=mdpParse(wb, mdpBatamList());
   if(!P) throw new Error("bukan format MDP (kolom DTPLOD dan ModelName tidak ditemukan)");
-  const rec={ym:P.ym, file:f.name, ts:Date.now(), by:(currentUser&&currentUser.name)||"", out:P.out||"", units:P.units, plan:P.plan, planB:P.planB, nB:P.nB, bl:mdpBatamList().join("|"), ...(P.adv!=null?{adv:P.adv, advM:P.advM, advD:P.advD, advB:P.advB, unitsRaw:P.unitsRaw}:{})};
+  const rec={ym:P.ym, file:f.name, ts:Date.now(), by:(currentUser&&currentUser.name)||"", out:P.out||"", units:P.units, plan:P.plan, planB:P.planB, nB:P.nB, bl:mdpBatamList().join("|")};
   DB.set(d=>{ const o=Object.assign({}, d.mdp||{}); o[P.ym]=rec; Object.keys(o).sort().slice(0,-3).forEach(k=>{ delete o[k]; }); d.mdp=o; });
   return P;
 }
@@ -15471,7 +15364,7 @@ function mdlUpload(msgId){
         if(H.kind==="mdp"){
           const P=mdpSaveWb(wb, f), M=mdlParseMdp(H); if(!M) throw new Error("tidak ada baris unit");
           let ok=false; if(FBS.enabled && FBS.db){ await FBS.db.ref(MDL_PATH+"/mdp/"+M.ym).set(Object.assign({file:f.name, out:H.out||"", ts:Date.now(), by:(currentUser&&currentUser.name)||""}, M)); srv++; ok=true; }
-          out.push(`<div class="msg" style="background:var(--green-bg);color:var(--green);">✔ MDP ${escH(dppMonthName(P.ym))}: plan <b>${P.units.toLocaleString('id-ID')}</b> unit${P.adv?` (sudah dipotong <b>ADV ${P.adv.toLocaleString('id-ID')}</b> unit yang masuk bulan lalu · MDP Datalizer ${P.unitsRaw.toLocaleString('id-ID')})`:""}${P.hasBranch?` (<b>${(P.nB||0).toLocaleString('id-ID')}</b> dealer Batam)`:" (kolom BranchName tidak ada, Batam tidak bisa dipisah)"}${ok?` · <b>${M.nDone.toLocaleString('id-ID')}</b> sudah input menurut file MDP`:""}.</div>`);
+          out.push(`<div class="msg" style="background:var(--green-bg);color:var(--green);">✔ MDP ${escH(dppMonthName(P.ym))}: plan <b>${P.units.toLocaleString('id-ID')}</b> unit${P.hasBranch?` (<b>${(P.nB||0).toLocaleString('id-ID')}</b> dealer Batam)`:" (kolom BranchName tidak ada, Batam tidak bisa dipisah)"}${ok?` · <b>${M.nDone.toLocaleString('id-ID')}</b> sudah input menurut file MDP`:""}.</div>`);
         } else {
           const I=mdlParseInp(H); if(!I) throw new Error("kolom FrameNumber tidak ditemukan / tidak ada baris unit");
           let achKs=[]; try{ const AD=achDailyFromH(H); if(achDailySave(AD)) achKs=Object.keys(AD).sort(); }catch(e){ console.warn("achDaily", e); }
@@ -15817,7 +15710,7 @@ function drWaText(R){
   const a=R.act||{D:{t:null,KP1:null,KP2:null},N:{t:null,KP1:null}};
   const dppD=R.dpp.KP1[0]+R.dpp.KP2[0], dppN=R.dpp.KP1[1]+R.dpp.KP2[1];
   let t=`*DAILY REPORT EKY*\n${dt}\n\n*Receiving vs DPP ADM*\nDay: plan ${f(dppD)} | aktual ${f(a.D.t)} (KP1 ${f(a.D.KP1)}, KP2 ${f(a.D.KP2)}) | diff ${g(a.D.t!=null?a.D.t-dppD:null)}\nNight: plan ${f(dppN)} | aktual ${f(a.N.t)} | diff ${g(a.N.t!=null?a.N.t-dppN:null)}\nTotal: plan ${f(dppD+dppN)} | aktual ${f(R.act?R.act.t:null)}\n`;
-  if(R.mSp) t+=`\n*Receiving vs MDP TAM*\nPlan ${f(R.mT)} (Day ${f(R.mSp[0])}, Night ${f(R.mSp[1])}) | aktual ${f(R.act?R.act.t:null)}\nBulan ini: MDP ${f(R.mdpMonth)}${R.M&&R.M.adv?` (sudah dipotong ADV ${f(R.M.adv)})`:""} | aktual s.d. tgl ${f(R.actTD)}\n`;
+  if(R.mSp) t+=`\n*Receiving vs MDP TAM*\nPlan ${f(R.mT)} (Day ${f(R.mSp[0])}, Night ${f(R.mSp[1])}) | aktual ${f(R.act?R.act.t:null)}\nBulan ini: MDP ${f(R.mdpMonth)} | aktual s.d. tgl ${f(R.actTD)}\n`;
   t+=`\n*Delivery EKY Out*\nDay: plan ${f(R.dlvP.D)} | aktual ${f(R.out.D.t)}\nNight: plan ${f(R.dlvP.N)} | aktual ${f(R.out.N.t)}\n`;
   if(R.w) t+=`\n*WIP*: reguler ${f(R.w.t-R.w.b)} · Batam ${f(R.w.b)}\n`;
   if(R.rem.day||R.rem.night) t+=`\n*Problem*\nDay: ${R.rem.day||"-"}${R.rem.day&&R.rem.catD?" ("+R.rem.catD+")":""}\nNight: ${R.rem.night||"-"}${R.rem.night&&R.rem.catN?" ("+R.rem.catN+")":""}\n`;
@@ -15896,121 +15789,6 @@ function drCardHtml(data){
     </div>`;
   }catch(e){ console.warn("daily report", e); return `<div class="card"><h3>🗒 Daily Report EKY</h3><div class="msg err">Gagal menyusun laporan: ${escH(String(e&&e.message||e))}</div></div>`; }
 }
-/* ===== DAILY REPORT EKY — FORMAT EXCEL LENGKAP (22 Des 2026, Khairul: "isinya semua, g hanya delivery — semua yang ada di gambar jadikan satu",
-   di menu Leader & Delivery) =====
-   Satu lembar persis seperti Daily Report EKY (Excel): judul hitam, Tanggal, tabel SHIFT (Day PLANT1 · PLANT 2 · TOTAL | Night kuning | GRAND TOTAL | BY PLOD oranye)
-   dengan RECEIVING vs MDP TAM, RECEIVING vs DPP ADM, DELIVERY EKY OUT (PLAN · ACTUAL biru · Diff merah), WIP REGULER / WIP BATAM + per model,
-   Planning D+1 (Receiving = DPP besok, Delivery = jadwal DCCP besok kalau sudah ada), Remark Problem Day / Night (bisa diketik), dan blok Delivery per LP.
-   Angka diambil dari Daily Report RADAR (drCompute) — sama dengan tab Laporan EKY → Daily Report. Plant 1 = KAP 1 (KP1), Plant 2 = KAP 2 (KP2). */
-const DS_C={peach:"#FCE4D6", lgreen:"#E2EFDA", yel:"#FFFF00", grey:"#808080", lgrey:"#D9D9D9", orange:"#F8CBAD", wip:"#FFC000", dgrey:"#595959", blue:"#2F5597", red:"#FF0000"};
-function dsCanEdit(){ return !!(currentUser && ["admin","leader","delivery"].includes(currentUser.role) && !isViewer()); }
-function dsRemSet(key, which, el){
-  if(!dsCanEdit()) return; const v=String((el&&el.value)||"").trim().slice(0,400);
-  DB.set(d=>{ const o=Object.assign({}, d.dailyRemark||{}), cur=Object.assign({}, o[key]||{}); cur[which]=v; if(!v) delete cur[which==="day"?"catD":"catN"];
-    cur.by=(currentUser&&currentUser.name)||""; cur.ts=Date.now(); if(!cur.day && !cur.night) delete o[key]; else o[key]=cur; d.dailyRemark=o; });
-}
-/* blok Delivery per LP untuk satu tanggal: hari ini dihitung langsung (dlyCompute), tanggal lalu dari rekap tersimpan (plan DCCP per LP) */
-function dsDlvData(data, key, R){
-  if(key===prodDateKey()) return dlyCompute(data);
-  const mk=s=>{ const x=(R.dp||{})[s]; if(!x || !x.lp) return {rows:[], T:{cc:0,plan:0,minus:0,plus:0}, ok:false, live:false};
-    const rows=Object.keys(x.lp).map(k=>{ const o=x.lp[k]; return {lp:k, cc:+o.n||0, plan:+o.p||0, minus:Math.max(0,(+o.p||0)-(+o.a||0)), plus:Math.max(0,(+o.a||0)-(+o.p||0)), spot:0, spotCc:0, luar:0, green:false}; });
-    if(+x.sp) rows.push({lp:"Spot Order", cc:0, plan:0, minus:0, plus:+x.sp, spot:+x.sp, spotCc:0, luar:0, green:true});
-    const T=rows.reduce((q,o)=>({cc:q.cc+o.cc, plan:q.plan+o.plan, minus:q.minus+o.minus, plus:q.plus+o.plus}),{cc:0,plan:0,minus:0,plus:0});
-    return {rows, T, ok:true, live:false}; };
-  return {day:mk("s1"), night:mk("s2")};
-}
-function dsDlvTable(D, key, can, N){
-  const C=DLY_C, bd=`border:1px solid #000;`, cell=`${bd}padding:5px 6px;text-align:center;font-size:13px;`;
-  const block=(sh)=>{ const S=D[sh], night=sh==="night", bg=night?`background:${C.yel};`:"background:#fff;", L=S.rows.length?S.rows:[null];
-    const body=L.map((o,i)=>{
-      const lab = i===0 ? `<td rowspan="${L.length}" style="${cell}${bg}font-size:12px;">${night?"Night Shift":"Day Shift"}${S.live?`<div style="font-size:9px;font-weight:700;color:#B91C1C;">● berjalan</div>`:""}</td>` : "";
-      if(!o) return `<tr>${lab}<td colspan="6" style="${cell}${bg}color:#555;font-style:italic;">Jadwal ${night?"Night":"Day"} tanggal ini belum ada</td></tr>`;
-      const nk=dlyNoteKey(sh,o.lp,key), note=((N[nk]||{}).t)||"", id="dlyN_"+sh+"_"+(lpCanon(o.lp)||o.lp).replace(/[^A-Za-z0-9]/g,"_");
-      const sub=[o.spotCc?`spot ${o.spot} rit · ${o.spotCc} truk`:"", o.luar?`luar jadwal ${o.luar} rit`:""].filter(Boolean).join(" · ");
-      return `<tr>${lab}<td style="${cell}${o.green?`background:${C.green};`:bg}">${escH(o.lp)}</td><td style="${cell}${bg}font-weight:800;">${o.cc}</td><td style="${cell}${bg}">${o.plan}</td>
-        <td style="${cell}${bg}">${o.minus||""}</td><td style="${cell}${bg}">${o.plus||""}${sub?`<div style="font-size:9px;color:#555;white-space:nowrap;">${escH(sub)}</div>`:""}</td>
-        <td style="${cell}${bg}font-weight:800;font-size:14px;min-width:150px;">${can?`<input id="${id}" value="${escH(note)}" onchange="dlyNoteSet('${nk}', this)" style="width:100%;min-width:140px;border:0;background:transparent;text-align:center;font-weight:800;font-size:14px;padding:2px;color:#000;">`:escH(note)}</td></tr>`; }).join("");
-    const tot=`<tr><td colspan="2" style="${cell}${bg}font-size:12px;">Total</td><td style="${cell}${bg}font-weight:800;">${S.T.cc}</td><td style="${cell}${bg}font-weight:800;">${S.T.plan}</td><td style="${cell}${bg}font-weight:800;">${S.T.minus}</td><td style="${cell}${bg}font-weight:800;">${S.T.plus}</td><td style="${cell}${bg}"></td></tr>`;
-    return body+tot; };
-  const nRows=(D.day.rows.length||1)+(D.night.rows.length||1)+3;
-  return `<table style="border-collapse:collapse;min-width:620px;width:100%;color:#000;font-family:Calibri,Arial,sans-serif;">
-      <tr><td rowspan="${nRows}" style="${cell}background:${C.grey};width:70px;font-size:12px;">Delivery</td><td style="${cell}background:#fff;width:80px;"></td>
-        ${["LP","Plan CC","Plan Trip CC","- Trip","+ Trip","Keterangan"].map((h,i)=>`<th style="${cell}background:${C.hdr};color:#000;text-transform:none;letter-spacing:0;white-space:nowrap;font-size:15px;font-weight:800;${i===5?"min-width:150px;":""}">${h}</th>`).join("")}</tr>
-      ${block("day")}${block("night")}
-    </table>`;
-}
-function dsSheetHtml(data){
-  try{
-    const key=drKey||drDefaultKey(), R=drCompute(data, key), can=dsCanEdit(), C=DS_C;
-    const n=v=>v==null||v===""||isNaN(v)?"":String(Math.round(v)), df=(a,b)=>(a==null||b==null)?"":String(Math.round(a-b));
-    const B="border:1px solid #000;", c0=`${B}padding:4px 6px;text-align:center;font-size:13px;font-family:Calibri,Arial,sans-serif;color:#000;height:26px;`;
-    const cl=(bg,ex)=>`style="${c0}${bg?`background:${bg};`:"background:#fff;"}${ex||""}"`;
-    const blue="color:"+C.blue+";", red="color:"+C.red+";", bold="font-weight:700;";
-    const a=R.act, today=key===prodDateKey();
-    const A=(sh,l)=>{ if(!a) return null; const v=l==="t"?a[sh].t:a[sh][l]; return v==null ? (today?0:null) : v; };
-    const aDT=A("D","t"), aNT=A("N","t"), aT=(aDT==null&&aNT==null)?null:(aDT||0)+(aNT||0);
-    const mD=R.mSp?R.mSp[0]:null, mN=R.mSp?R.mSp[1]:null, mT=R.mT;
-    const p1=R.dpp.has, dD1=p1?R.dpp.KP1[0]:null, dD2=p1?R.dpp.KP2[0]:null, dDT=p1?R.dpp.KP1[0]+R.dpp.KP2[0]:null, dN1=p1?R.dpp.KP1[1]:null, dNT=p1?R.dpp.KP1[1]+R.dpp.KP2[1]:null, dT=p1?dDT+dNT:null;
-    const lD=R.dlvP.D, lN=R.dlvP.N, lT=(lD==null&&lN==null)?null:(lD||0)+(lN||0), oD=R.A?R.out.D.t:null, oN=R.A?R.out.N.t:null, oT=(oD==null&&oN==null)?null:(oD||0)+(oN||0);
-    const lbl=(t,rs)=>`<td rowspan="${rs||3}" ${cl(C.lgrey,bold+"font-size:12px;line-height:1.35;width:120px;")}>${t}</td>`;
-    const sub=(t,st)=>`<td ${cl("",bold+"text-align:left;font-size:12px;width:64px;"+(st||""))}>${t}</td>`;
-    const pod=(v,st)=>`<td ${cl(C.orange,"font-size:14px;"+(st||""))}>${v}</td>`;
-    const big=(v,st)=>`<td ${cl("", "font-size:14px;"+(st||""))}>${v}</td>`;
-    const onlyDay=`<td rowspan="9" style="border:4px solid #000;background:#fff;text-align:center;font-size:15px;font-family:Calibri,Arial,sans-serif;color:#000;line-height:1.35;width:86px;">Only<br>day<br>shift</td>`;
-    const hd=`<tr><td colspan="2" rowspan="2" ${cl("",bold+"font-size:12px;")}>SHIFT</td><td colspan="3" ${cl("",bold+"font-size:12px;")}>DAY</td><td colspan="3" ${cl(C.yel,bold+"font-size:12px;")}>NIGHT</td><td rowspan="2" ${cl("",bold+"font-size:12px;width:86px;")}>GRAND<br>TOTAL</td><td rowspan="2" ${cl(C.orange,bold+"font-size:12px;width:110px;")}>BY PLOD</td></tr>
-      <tr><td ${cl(C.peach,bold+"font-size:12px;width:86px;")}>PLANT1</td><td ${cl(C.lgreen,bold+"font-size:12px;width:86px;")}>PLANT 2</td><td ${cl("",bold+"font-size:12px;width:86px;")}>TOTAL</td><td ${cl(C.peach,bold+"font-size:12px;width:86px;")}>PLANT1</td><td ${cl(C.lgreen,bold+"font-size:12px;width:86px;")}>PLANT 2</td><td ${cl(C.yel,bold+"font-size:12px;width:86px;")}>TOTAL</td></tr>`;
-    const mdp=`<tr>${lbl("RECEIVING<br>vs<br>MDP TAM")}${sub("PLAN")}<td colspan="2" ${cl(C.grey)}></td>${big(n(mD))}<td ${cl(C.grey)}></td>${onlyDay}${big(n(mN))}${big(n(mT))}${pod(n(R.M?R.mdpTD:null))}</tr>
-      <tr>${sub("ACTUAL",blue)}<td ${cl(C.peach,"font-size:14px;"+blue)}>${n(A("D","KP1"))}</td><td ${cl(C.lgreen,"font-size:14px;"+blue)}>${n(A("D","KP2"))}</td>${big(n(aDT),blue)}<td ${cl(C.peach,"font-size:14px;"+blue)}>${n(A("N","KP1"))}</td>${big(n(aNT),blue)}${big(n(aT),blue)}${pod(n(R.actTD),blue)}</tr>
-      <tr>${sub("Diff",red)}<td colspan="2" ${cl(C.grey)}></td>${big(df(aDT,mD),red)}<td ${cl(C.grey)}></td>${big(df(aNT,mN),red)}${big(df(aT,mT),red)}${pod(R.M?df(R.actTD,R.mdpTD):"",red)}</tr>`;
-    const dpp=`<tr>${lbl("RECEIVING<br>vs<br>DPP ADM")}${sub("PLAN")}<td ${cl(C.peach,"font-size:14px;")}>${n(dD1)}</td><td ${cl(C.lgreen,"font-size:14px;")}>${n(dD2)}</td>${big(n(dDT))}<td ${cl(C.peach,"font-size:14px;")}>${n(dN1)}</td>${big(n(dNT))}${big(n(dT))}${pod(n(R.dppTD||null))}</tr>
-      <tr>${sub("ACTUAL",blue)}<td ${cl(C.peach,"font-size:14px;"+blue)}>${n(A("D","KP1"))}</td><td ${cl(C.lgreen,"font-size:14px;"+blue)}>${n(A("D","KP2"))}</td>${big(n(aDT),blue)}<td ${cl(C.peach,"font-size:14px;"+blue)}>${n(A("N","KP1"))}</td>${big(n(aNT),blue)}${big(n(aT),blue)}${pod(n(R.actTD),blue)}</tr>
-      <tr>${sub("Diff",red)}<td ${cl(C.peach,"font-size:14px;"+red)}>${p1?df(A("D","KP1"),dD1):""}</td><td ${cl(C.lgreen,"font-size:14px;"+red)}>${p1?df(A("D","KP2"),dD2):""}</td>${big(p1?df(aDT,dDT):"",red)}<td ${cl(C.peach,"font-size:14px;"+red)}>${p1?df(A("N","KP1"),dN1):""}</td>${big(p1?df(aNT,dNT):"",red)}${big(p1?df(aT,dT):"",red)}${pod(R.dppTD?df(R.actTD,R.dppTD):"",red)}</tr>`;
-    const dlv=`<tr>${lbl("DELIVERY<br>EKY OUT")}${sub("PLAN")}<td colspan="2" rowspan="3" ${cl(C.grey)}></td>${big(n(lD))}<td rowspan="3" ${cl(C.grey)}></td>${big(n(lN))}${big(n(lT))}<td rowspan="3" ${cl(C.grey)}></td></tr>
-      <tr>${sub("ACTUAL",blue)}${big(n(oD),blue)}${big(n(oN),blue)}${big(n(oT),blue)}</tr>
-      <tr>${sub("Diff",red)}${big(df(oD,lD),red)}${big(df(oN,lN),red)}${big(df(oT,lT),red)}</tr>`;
-    /* WIP: kotak besar reguler / Batam + jumlah reguler per model (maks. 5 kolom; model ke-6 dst digabung "LAINNYA") */
-    const W=R.w, wm=W?W.m||{}:{}, pref=["CALYA","AGYA","RAIZE","AVANZA"], ms=pref.filter(k=>k in wm).concat(ekyModelsOrder(Object.keys(wm)).filter(k=>!pref.includes(k))); let cols=ms.slice(0,4).map(k=>[k,+wm[k]||0]);
-    if(ms.length>4){ cols=ms.slice(0,3).map(k=>[k,+wm[k]||0]); cols.push(["LAINNYA", ms.slice(3).reduce((q,k)=>q+(+wm[k]||0),0)]); }
-    while(cols.length<4) cols.push(["",null]);
-    /* ADV (unit advance) = unit PLOD bulan ini yang sudah masuk di bulan sebelumnya — dari file MDP (kolom PDIActualDate) */
-    const advV=R.M&&R.M.adv!=null?R.M.adv:null, advTip=R.M?(R.M.adv==null?"Upload ulang file MDP bulan ini supaya angka ADV terhitung":"Unit advance: PLOD "+dppMonthName(R.ym)+" yang sudah masuk bulan lalu. MDP sudah dipotong angka ini"+(R.M.advM?" — "+Object.entries(R.M.advM).map(([k,v])=>k+" "+v).join(", "):"")):"MDP bulan ini belum di-upload";
-    const wipR=W?W.t-W.b:null, wipB=W?W.b:null;
-    const wip=`<tr><td ${cl(C.lgrey,bold+"font-size:12px;height:44px;")}>WIP REGULER</td><td colspan="4" ${cl(C.wip,"font-size:28px;font-weight:800;")}>${n(wipR)}</td>${cols.map(([k])=>`<td ${cl(k?C.wip:"",bold+"font-size:12px;")}>${escH(k)}</td>`).join("")}<td ${cl("#B4A7F5",bold+"font-size:12px;")} title="${escH(advTip)}">ADV</td></tr>
-      <tr><td ${cl(C.lgrey,bold+"font-size:12px;height:44px;")}>WIP BATAM</td><td colspan="4" ${cl(C.wip,"font-size:28px;font-weight:800;")}>${n(wipB)}</td>${cols.map(([k,v])=>`<td ${cl(k?C.wip:"",bold+"font-size:15px;")}>${k?n(v):""}</td>`).join("")}<td ${cl("",bold+"font-size:15px;")} title="${escH(advTip)}">${advV!=null?n(advV):`<span style="font-size:10px;font-weight:400;color:#888;">${R.M?"upload ulang MDP":"–"}</span>`}</td></tr>`;
-    /* Planning D+1 */
-    const nk=R.nk, q=R.dpp1, h1=q.has, dp1=(()=>{ try{ const o={}; ["1","2"].forEach(s=>{ const x=ekyDpNow(data, s, nk); o[s]=x?x.v.u:null; }); return o; }catch(e){ return {}; } })();
-    const plan=`<table style="border-collapse:collapse;min-width:900px;width:100%;margin-top:4px;">
-      <tr><td rowspan="4" ${cl(C.lgrey,bold+"font-size:12px;width:120px;")}>D+1</td><td rowspan="2" ${cl("","width:64px;")}></td><td colspan="3" ${cl("",bold+"font-size:12px;")}>DAY</td><td colspan="3" ${cl(C.yel,bold+"font-size:12px;")}>NIGHT</td><td rowspan="2" ${cl("",bold+"font-size:12px;width:86px;")}>Satuan</td><td rowspan="4" ${cl("","font-size:12px;width:110px;")}>${R.m1T!=null?`<div style="font-size:10px;color:#555;">MDP D+1</div><b style="font-size:14px;">${n(R.m1T)}</b>`:""}</td></tr>
-      <tr><td ${cl(C.peach,bold+"font-size:12px;width:86px;")}>PLANT 1</td><td ${cl(C.lgreen,bold+"font-size:12px;width:86px;")}>PLANT 2</td><td ${cl("",bold+"font-size:12px;width:86px;")}>TOTAL</td><td ${cl(C.peach,bold+"font-size:12px;width:86px;")}>PLANT 1</td><td ${cl(C.lgreen,bold+"font-size:12px;width:86px;")}>PLANT 2</td><td ${cl("",bold+"font-size:12px;width:86px;")}>TOTAL</td></tr>
-      <tr><td ${cl("",bold+"text-align:left;font-size:12px;"+blue)}>Receiving</td><td ${cl(C.peach,"font-size:15px;"+bold)}>${h1?n(q.KP1[0]):""}</td><td ${cl(C.lgreen,"font-size:15px;"+bold)}>${h1?n(q.KP2[0]):""}</td><td ${cl("","font-size:15px;"+bold)}>${h1?n(q.KP1[0]+q.KP2[0]):""}</td><td ${cl(C.peach,"font-size:15px;"+bold)}>${h1?n(q.KP1[1]):""}</td><td ${cl("#000")}></td><td ${cl("","font-size:15px;"+bold)}>${h1?n(q.KP1[1]+q.KP2[1]):""}</td><td ${cl("","font-size:12px;")}>Unit</td></tr>
-      <tr><td ${cl(C.dgrey,bold+"text-align:left;font-size:12px;color:#FFC000;")}>Delivery</td><td colspan="3" ${cl(C.lgrey,"font-size:15px;"+bold)}>${n(dp1["1"])}</td><td colspan="3" ${cl(C.lgrey,"font-size:15px;"+bold)}>${n(dp1["2"])}</td><td ${cl(C.dgrey,"font-size:12px;color:#FFC000;")}>Unit</td></tr>
-    </table>`;
-    const rem=R.rem||{}, ta=(w,v)=>can?`<textarea id="dsRem_${w}" rows="2" onchange="dsRemSet('${key}','${w}',this)" style="width:100%;border:0;resize:vertical;font-family:Calibri,Arial,sans-serif;font-size:13px;background:transparent;color:#000;padding:2px;">${escH(v||"")}</textarea>`:escH(v||"");
-    const remark=`<table style="border-collapse:collapse;min-width:900px;width:100%;margin-top:4px;">
-      <tr><td rowspan="2" ${cl(C.lgrey,bold+"font-size:12px;width:120px;")}>Problem</td><td ${cl("","font-size:12px;width:64px;height:46px;")}>Day</td><td ${cl("","text-align:left;")}>${ta("day",rem.day)}</td></tr>
-      <tr><td ${cl(C.yel,"font-size:12px;height:46px;")}>Night</td><td ${cl("","text-align:left;")}>${ta("night",rem.night)}</td></tr></table>`;
-    const D=dsDlvData(data, key, R), N=data.dlyNote||{};
-    const fmtD=k=>new Date(ekyBaseOf(k)).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-    return `<div class="card ds-sheet" style="overflow:hidden;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;"><button class="btn btn-sm" style="width:auto;padding:5px 10px;" onclick="drShift(-1)" aria-label="Hari sebelumnya">◀</button><input type="date" value="${key}" onchange="drKey=this.value;render()" style="font-size:14px;"><button class="btn btn-sm" style="width:auto;padding:5px 10px;" onclick="drShift(1)" aria-label="Hari berikutnya">▶</button>${key!==drDefaultKey()?`<button class="btn btn-sm" style="width:auto;" onclick="drKey='';render()">Hari ini</button>`:""}</span>
-        <span style="display:inline-flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-outline btn-sm" style="width:auto;" onclick="drCopyWa()">📋 Salin WA</button><button class="btn btn-primary btn-sm" style="width:auto;" onclick="drDownload()">⬇ Excel</button></span>
-      </div>
-      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fff;padding:8px;border-radius:8px;"><div style="min-width:900px;color:#000;font-family:Calibri,Arial,sans-serif;">
-        <div style="background:#000;color:#fff;text-align:center;font-size:24px;font-weight:700;padding:6px 0;margin-bottom:10px;">Daily Report EKY</div>
-        <div style="font-size:14px;font-weight:700;margin:0 0 2px;"><span style="display:inline-block;width:140px;">Tanggal</span><span style="font-size:22px;">: ${fmtD(key)}</span>${today?` <span style="font-size:11px;color:#B91C1C;font-weight:700;">● berjalan</span>`:""}</div>
-        <table style="border-collapse:collapse;min-width:900px;width:100%;">${hd}${mdp}${dpp}${dlv}${wip}</table>
-        <div style="font-size:14px;font-weight:700;margin:16px 0 2px;"><span style="display:inline-block;width:140px;">Planning :</span><span style="font-size:13px;">${fmtD(nk)}</span></div>
-        ${plan}
-        <div style="font-size:12px;font-weight:700;text-decoration:underline;margin:14px 0 2px;">Remark :</div>
-        ${remark}
-        <div style="margin-top:14px;">${dsDlvTable(D, key, can, N)}</div>
-      </div></div>
-      <div style="font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5;">Plant 1 = KAP 1, Plant 2 = KAP 2. ACTUAL receiving = unit diinput Dispatcher. BY PLOD = bulan berjalan s.d. tanggal ini. Delivery EKY OUT plan = jadwal DCCP / DSCP (unit), aktual = unit terkirim. WIP = isi stall${today?" saat ini":" akhir hari"}. ${!R.dpp.has?"<b>DPP bulan ini belum di-upload.</b> ":""}${!R.M?"<b>MDP bulan ini belum di-upload.</b> ":""}${R.M&&R.M.adv?`<b>ADV ${(+R.M.adv).toLocaleString('id-ID')}</b> = unit PLOD ${escH(dppMonthName(R.ym))} yang sudah masuk bulan lalu${R.M.advM?" ("+escH(Object.entries(R.M.advM).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(", "))+")":""}; MDP di atas sudah dipotong ADV${R.M.unitsRaw?` (MDP Datalizer ${(+R.M.unitsRaw).toLocaleString('id-ID')} − ADV ${(+R.M.adv).toLocaleString('id-ID')} = ${(+R.M.units||0).toLocaleString('id-ID')})`:""}. `:""}${can?"Remark & Keterangan bisa diketik langsung.":""}</div>
-    </div>`;
-  }catch(e){ console.warn("ds sheet", e); return `<div class="card"><h3>Daily Report EKY</h3><div class="msg err">Gagal menyusun laporan: ${escH(String(e&&e.message||e))}</div></div>`; }
-}
-function dsSheetSafe(){ try{ return dsSheetHtml(DB.get()); }catch(e){ return ""; } }
 function drDownload(){
   const data=DB.get(), key=drKey||drDefaultKey(), R=drCompute(data, key), n=v=>v==null?"":Math.round(v);
   const a=R.act, dppD=R.dpp.KP1[0]+R.dpp.KP2[0], dppN=R.dpp.KP1[1]+R.dpp.KP2[1], dt=new Date(ekyBaseOf(key));
@@ -16033,7 +15811,7 @@ function drDownload(){
   rows.push(["","Total",n(R.A?R.out.D.t:null),n(R.A?R.out.N.t:null),n(R.A?R.out.D.t+R.out.N.t:null)]);
   ["s1","s2"].forEach(s=>{ const x=R.dp[s]; if(!x||!x.lp) return; rows.push([""]); rows.push(["DELIVERY PER LP "+(s==="s1"?"DAY":"NIGHT"),"LP","CC","Plan Rit","Rit","Plan Unit","Unit"]);
     Object.keys(x.lp).sort().forEach(k=>{ const o=x.lp[k]; rows.push(["",k,o.n,o.p,o.a,o.pu,o.au]); }); rows.push(["","Total","",x.t,x.a,x.u,x.au]); if(x.sp) rows.push(["","Spot order","","",x.sp,"",x.spu]); });
-  rows.push([""]); rows.push(["WIP","Reguler",R.w?R.w.t-R.w.b:"","Batam",R.w?R.w.b:"","ADV",R.M&&R.M.adv!=null?R.M.adv:""]);
+  rows.push([""]); rows.push(["WIP","Reguler",R.w?R.w.t-R.w.b:"","Batam",R.w?R.w.b:""]);
   if(R.w) ekyModelsOrder(Object.keys(R.w.m||{}).concat(Object.keys(R.w.mb||{}))).forEach(k=>rows.push(["",k,+((R.w.m||{})[k])||0,"BTM",+((R.w.mb||{})[k])||0]));
   rows.push([""]); rows.push(["PLANNING D+1", new Date(ekyBaseOf(R.nk)).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),"Day KP1","Day KP2","Day Total","Night KP1","Night KP2","Night Total","Total"]);
   rows.push(["","Receiving (DPP)",R.dpp1.KP1[0],R.dpp1.KP2[0],R.dpp1.KP1[0]+R.dpp1.KP2[0],R.dpp1.KP1[1],R.dpp1.KP2[1],R.dpp1.KP1[1]+R.dpp1.KP2[1],R.dpp1.KP1[0]+R.dpp1.KP2[0]+R.dpp1.KP1[1]+R.dpp1.KP2[1]]);
@@ -17515,7 +17293,8 @@ function renderEkyReport(){
   const chip=(k,l)=>`<button class="linechip ${ekyRepTab===k?"on":""}" style="padding:7px 14px;" onclick="ekyRepTab='${k}';render()">${l}</button>`;
   const monthNav=(ekyRepTab==="stock"||ekyRepTab==="mdp")?`<span style="display:inline-flex;gap:4px;align-items:center;"><button class="btn btn-sm" style="width:auto;padding:5px 10px;" onclick="pdmMonthShift(-1)" aria-label="Bulan sebelumnya">◀</button><b style="font-size:13px;min-width:110px;text-align:center;">${escH(dppMonthName(ym))}</b><button class="btn btn-sm" style="width:auto;padding:5px 10px;" onclick="pdmMonthShift(1)" aria-label="Bulan berikutnya">▶</button></span>`:"";
   let body="";
-  if(ekyRepTab==="daily") body=dsSheetHtml(data)+drCardHtml(data);
+  /* 22 Des 06.20 (Khairul): "hapus saja, cukup laporan ringkas (yang ada spot-nya)" — lembar Excel warna-warni, Cek Plant & ADV dihapus */
+  if(ekyRepTab==="daily") body=drCardHtml(data);
   else if(ekyRepTab==="stock") body=ysCardHtml(data);
   else if(ekyRepTab==="mdp") body=mdpTableCardHtml(data,{ym});
   else if(ekyRepTab==="repair") body=urepCardHtml(data);
