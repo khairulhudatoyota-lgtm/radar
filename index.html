@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="21 Des 2026 10.20";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="21 Des 2026 10.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6813,6 +6813,7 @@ function armadaOf(d, plat){
   if(!r){ const S=d.dccpStore||{}; for(const sh of Object.keys(S)){ r=((S[sh]&&S[sh].rows)||[]).find(chk); if(r) break; } }
   if(r) return armadaFromModel(r.model);                          /* kolom CC Model di DCCP / DSCP */
   if(m && m.auto && ARM_CAP[m.t]) return m.t;                       /* 17 Des: petunjuk dari akun Driver SC / DC (plat di luar jadwal) */
+  if(platHasTemp(plat)) return "SC";                                 /* 21 Des (Khairul): plat "-TEMP-" di TLS = SC tambahan dari luar */
   return "CC";
 }
 /* 17 Des 2026 (Khairul: "besok mulai Single Carrier & Double Carrier — di pendaftaran tambahkan driver SC & driver DC"):
