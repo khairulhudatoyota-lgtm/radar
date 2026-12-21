@@ -1809,7 +1809,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
+const FB_KEYS_ALL=["dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats","ghm","ghmLog"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN","ghmLog","drvVal"], win:{ils:60} },   /* 11 Des: "ghm" (skema MP, kecil) ikut diterima Dispatcher */
@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="21 Des 2026 20.55";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="21 Des 2026 23.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -13071,10 +13071,67 @@ function dccpEditMore(btn, ri){
     {t:"🗑 Hapus dari jadwal", danger:true, f:()=>dccpDelete(ri)}
   ], escH(platFmt(r.police)));
 }
+/* 21 Des 2026 (Khairul: "td ada jadwal spot eh udah jalan malah di jadwal aku hapus, bisa kembalikan lagi g"):
+   • sebelum hapus: kalau CC itu sudah jalan hari ini (ada ILS / sudah absen / sedang di stall atau antrian) muncul peringatan keras;
+   • baris yang dihapus disimpan 48 jam di /radar/dccpDel → kartu "🗑 Baru dihapus dari jadwal" dengan tombol ↩ Kembalikan.
+   Rit, ILS, absen & surat jalan tersimpan per plat, jadi begitu barisnya kembali, riwayatnya langsung tersambung lagi. */
+const DCCP_DEL_MS=48*3600000;
+function dccpRunInfo(d, plat){
+  const k=normPlat(plat), mid=prodMidnight(), L=[];
+  const nI=(d.ils||[]).filter(b=>b && normPlat(b.ccPlat)===k && (+b.ts||0)>=mid && b.status!=="cancel").length; if(nI) L.push(nI+" ILS hari ini");
+  if(Object.values(d.cc||{}).some(c=>c && normPlat(c.plat)===k)) L.push("sedang di stall");
+  else if((d.queue||[]).some(q=>q && normPlat(q.plat)===k)) L.push("sedang di antrian");
+  if((d.absenLog||[]).some(a=>a && normPlat(a.plat)===k && (+a.ts||0)>=mid)) L.push("sudah absen");
+  return L;
+}
 function dccpDelete(i){
-  if(!confirm("Hapus CC ini dari jadwal?")) return;
-  DB.set(d=>{ d.dccpSchedule.splice(i,1); });
+  const d0=DB.get(), r=(d0.dccpSchedule||[])[i]; if(!r) return;
+  const run=dccpRunInfo(d0, r.police);
+  const q = run.length
+    ? "⚠ CC "+platFmt(r.police)+" SUDAH JALAN hari ini ("+run.join(", ")+").\n\nKalau dihapus, CC ini hilang dari jadwal & urutan antrian (riwayat rit tetap ada).\nYakin hapus?\n\n(Kalau salah hapus: kartu \"🗑 Baru dihapus dari jadwal\" → ↩ Kembalikan)"
+    : "Hapus CC "+platFmt(r.police)+" dari jadwal?\n\n(Kalau salah hapus: kartu \"🗑 Baru dihapus dari jadwal\" → ↩ Kembalikan, berlaku 48 jam)";
+  if(!confirm(q)) return;
+  DB.set(d=>{ const j=(d.dccpSchedule||[]).findIndex(x=>x && normPlat(x.police)===normPlat(r.police) && (x.schedTime||"")===(r.schedTime||""));
+    const at=j>=0?j:i, row=d.dccpSchedule[at]; if(!row) return;
+    d.dccpSchedule.splice(at,1);
+    const D=(d.dccpDel&&typeof d.dccpDel==="object"&&!Array.isArray(d.dccpDel))?d.dccpDel:{}, now=Date.now();
+    Object.keys(D).forEach(k=>{ if(!D[k] || now-(+D[k].ts||0)>DCCP_DEL_MS) delete D[k]; });
+    D["d"+now]={row:cloneJ(row), ts:now, by:(currentUser&&currentUser.name)||"", role:(currentUser&&currentUser.role)||"", shift:((d.dccpMeta||{}).shift)||"", pos:at, run:run.join(", ")};
+    d.dccpDel=D; });
   render();
+}
+function dccpDelCan(lp){ return !!(currentUser && !isViewer() && (["delivery","admin"].includes(currentUser.role) || (currentUser.role==="koordinator" && (!lp || lpMine(lp))))); }
+function dccpDelList(d){
+  const D=(d.dccpDel&&typeof d.dccpDel==="object")?d.dccpDel:{}, now=Date.now(), have=new Set((d.dccpSchedule||[]).map(x=>x&&normPlat(x.police)));
+  return Object.keys(D).map(k=>Object.assign({id:k}, D[k])).filter(x=>x && x.row && now-(+x.ts||0)<=DCCP_DEL_MS && !have.has(normPlat(x.row.police))).sort((a,b)=>b.ts-a.ts);
+}
+function dccpDelHtml(d){
+  const L=dccpDelList(d); if(!L.length) return "";
+  const shNow=((d.dccpMeta||{}).shift)||"";
+  return `<details class="card" style="border-left:5px solid #DC2626;" ${L.some(x=>Date.now()-x.ts<3*3600000)?"open":""}>
+    <summary style="cursor:pointer;font-weight:800;">🗑 Baru dihapus dari jadwal <span style="color:#DC2626;">${L.length}</span> <span style="font-weight:500;font-size:12px;color:var(--text-dim);">— salah hapus? tekan ↩ Kembalikan (48 jam)</span></summary>
+    ${L.map(x=>{ const r=x.row, can=dccpDelCan(r.lp);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);padding:8px 0;">
+        <div style="font-size:13px;min-width:0;"><b>${escH(platFmt(r.police))}</b> · ${escH(r.lp||"-")}${r.driver?" · "+escH(r.driver):""}${r.schedTime?" · jam "+escH(r.schedTime):""}${r.extra?` <span class="badge" style="background:#FEF3C7;color:#92400E;">Spot Order</span>`:""}
+          <div style="font-size:11px;color:var(--text-dim);">dihapus ${escH(x.by||"-")} · ${xlTime(x.ts)}${x.shift&&x.shift!==shNow?" · jadwal "+escH(dccpShiftLabel(x.shift)):""}${x.run?" · saat dihapus: "+escH(x.run):""}</div></div>
+        ${can?`<button type="button" class="btn btn-sm" style="width:auto;" onclick="dccpDelRestore('${x.id}')">↩ Kembalikan</button>`:""}
+      </div>`; }).join("")}
+  </details>`;
+}
+function dccpDelRestore(id){
+  const d0=DB.get(), x=((d0.dccpDel||{})[id]); if(!x || !x.row) return;
+  if(!dccpDelCan(x.row.lp)) return;
+  if((d0.dccpSchedule||[]).some(r=>r && normPlat(r.police)===normPlat(x.row.police))){ alert(platFmt(x.row.police)+" sudah ada lagi di jadwal."); return; }
+  const sh=((d0.dccpMeta||{}).shift)||"";
+  if(x.shift && sh && x.shift!==sh && !confirm(platFmt(x.row.police)+" dihapus dari jadwal "+dccpShiftLabel(x.shift)+", sedangkan jadwal yang aktif sekarang "+dccpShiftLabel(sh)+".\n\nTetap kembalikan ke jadwal yang aktif sekarang?")) return;
+  DB.set(d=>{ if((d.dccpSchedule||[]).some(r=>r && normPlat(r.police)===normPlat(x.row.police))) return;
+    const row=cloneJ(x.row); row.restTs=Date.now(); row.restBy=(currentUser&&currentUser.name)||"";
+    d.dccpSchedule=d.dccpSchedule||[]; const at=Math.min(Math.max(0,+x.pos||0), d.dccpSchedule.length); d.dccpSchedule.splice(at,0,row);
+    if(d.dccpDel && d.dccpDel[id]) delete d.dccpDel[id];
+    try{ ccQueueSort(d); }catch(e){} });
+  try{ holdRelease(); }catch(e){}
+  render();
+  miniToast("↩ "+platFmt(x.row.police)+" kembali ke jadwal — rit & riwayatnya tersambung lagi");
 }
 function dccpEditForm(data){
   const idx = dccpEditIdx;
@@ -13179,6 +13236,7 @@ function renderDccpUpload(){
     </table></div>`;
   return `
     ${dccpEditIdx!==null ? dccpEditForm(data) : ""}
+    ${dccpDelHtml(data)}
     ${swapLogHtml(data)}
     ${(currentUser&&currentUser.role==="koordinator")?`<div class="card" style="border-left:5px solid #2F6FB5;"><h3 style="margin:0 0 4px;">📋 Jadwal DCCP hari ini</h3><div style="font-size:13px;color:var(--text-dim);">${myKoordLP()?`Menampilkan CC <b>LP ${myKoordLP()}</b>. `:''}Koordinator boleh <b>mengubah</b> plat, driver, atau jam bila CC diganti tidak sesuai jadwal (tombol ✏️), dan menambah <b>Spot Order</b>. Koordinator juga boleh <b>mengunggah file DCCP / DSCP baru</b> (DCCP baru menimpa baris DCCP semua LP, DSCP baru menimpa baris DSCP; log tukar dibersihkan).</div></div>`:""}
     <div class="card">
