@@ -1123,11 +1123,13 @@ window.RSnd=(function(){
       <div id="shiftAuto" class="shiftauto"></div>
       <div class="shiftrow" style="display:none;"><button type="button" id="shiftRed" class="shiftchip red" onclick="setLoginShift('red')">🔴 SHIFT RED</button><button type="button" id="shiftWhite" class="shiftchip white" onclick="setLoginShift('white')">⚪ SHIFT WHITE</button></div>
     </div>
-    <label style="display:none;align-items:center;gap:8px;font-size:13px;margin:4px 0 12px;"><input type="checkbox" id="loginRemember"> Ingat saya di HP ini (tidak perlu login ulang selama 30 hari)</label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 12px;"><input type="checkbox" id="loginRemember" checked style="flex:none;"><span>💾 <b>Ingat saya</b> di HP ini (user &amp; password tersimpan, tidak perlu login ulang selama 30 hari)</span></label>
     <div id="bioBox" style="display:none;margin-bottom:10px;">
       <button type="button" class="btn btn-primary" style="background:#1a7f3c;border-color:#1a7f3c;" onclick="bioLogin()">👆 Masuk dengan sidik jari<span id="bioWho" style="font-weight:600;font-size:12px;"></span></button>
       <div style="text-align:center;margin-top:6px;"><button type="button" class="btn-outline btn btn-sm" style="width:auto;padding:5px 12px;font-size:11px;" onclick="bioForgetUi()">Hapus sidik jari di HP ini</button></div>
     </div>
+    <label id="bioOptBox" style="display:none;align-items:center;gap:8px;font-size:13px;margin:0 0 10px;padding:8px 10px;border:1px dashed #1a7f3c;border-radius:10px;background:rgba(26,127,60,.06);"><input type="checkbox" id="bioOpt" checked style="flex:none;"><span>👆 Aktifkan <b>login sidik jari</b> di HP ini (sekali saja, sesudah Masuk)</span></label>
+    <div id="bioNote" style="display:none;font-size:11px;color:var(--text-dim);margin:0 0 10px;"></div>
     <button class="btn btn-primary" onclick="doLogin()">➜ Masuk</button>
     <button type="button" class="btn btn-outline" style="margin-top:10px;" onclick="regOpen()">📝 Belum punya akun? Daftar</button>
 
@@ -2056,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="21 Des 2026 09.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="21 Des 2026 09.50";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2289,7 +2291,7 @@ function shiftChangeDo(sh){
   const el=document.getElementById("curUserRole"); if(el) el.textContent=(userRoleLabel(currentUser)||"DISPLAY")+" · SHIFT "+rsShift(sh);
   render();
 }
-const SAVE_LOGIN = false;   // sementara: user & password TIDAK disimpan / diisi otomatis. Ubah ke true untuk menyalakan lagi.
+const SAVE_LOGIN = true;   // 21 Des 2026 (Khairul: "aku mau simpan dan sidik jari muncul lagi ya biar supir g lupa mulu"): "Ingat saya" dinyalakan lagi. Ubah ke false untuk mematikan.
 try{ if(!SAVE_LOGIN){ localStorage.removeItem("radar_lastpass"); localStorage.removeItem("radar_lastuser"); } }catch(e){}
 const SESS_KEY = "apcc_session_v1";
 function rememberOn(){ if(!SAVE_LOGIN) return false; try{ return localStorage.getItem("radar_remember")!=="0"; }catch(e){ return true; } }
@@ -2884,11 +2886,21 @@ function loginPickRole(role){
 /* ===== Login sidik jari (hanya di APK; HP tanpa sidik jari tetap mengetik user dan password) ===== */
 let _bioFlow=false;
 function bioApk(){ return !!(window.AndroidTLS && window.AndroidTLS.bioAvail && window.AndroidTLS.bioHas); }
+/* 21 Des (Khairul: "di hp ku aja g ada sidik jari"): tawaran sidik jari dulu cuma muncul sebagai pop-up sesudah login, dan hilang
+   selamanya kalau 2x ditolak. Sekarang di layar login ada centang "Aktifkan login sidik jari" (APK, HP dengan sidik jari terdaftar),
+   dan keterangan kenapa tombol sidik jari tidak muncul (bukan APK / APK lama / sidik jari belum didaftarkan di HP). */
 function bioRefresh(){
   try{ const box=document.getElementById("bioBox"); if(!box) return;
-    const on=bioApk() && AndroidTLS.bioHas();
-    box.style.display=on?"block":"none";
-    if(on){ const w=document.getElementById("bioWho"); if(w) w.textContent=" · "+AndroidTLS.bioUser(); } }catch(e){}
+    const apk=bioApk(), has=apk && AndroidTLS.bioHas(), avail=apk && !has && (()=>{ try{ return !!AndroidTLS.bioAvail(); }catch(e){ return false; } })();
+    box.style.display=has?"block":"none";
+    if(has){ const w=document.getElementById("bioWho"); if(w) w.textContent=" · "+AndroidTLS.bioUser(); }
+    const opt=document.getElementById("bioOptBox"); if(opt) opt.style.display=avail?"flex":"none";
+    const nt=document.getElementById("bioNote"); if(nt){ let t="";
+      if(!has && !avail){
+        if(apk) t="👆 Sidik jari belum bisa dipakai: daftarkan sidik jari dulu di <b>Pengaturan HP → Keamanan → Sidik jari</b>, lalu buka RADAR lagi.";
+        else if(window.AndroidTLS) t="👆 Login sidik jari butuh APK RADAR versi terbaru.";
+        else t="👆 Login sidik jari hanya ada di aplikasi RADAR (APK), tidak di Chrome."; }
+      nt.innerHTML=t; nt.style.display=t?"block":"none"; } }catch(e){}
 }
 setInterval(bioRefresh,1500); setTimeout(bioRefresh,600);
 function bioLogin(){
@@ -2903,7 +2915,8 @@ window.radarBioResult=function(u,p){
   try{ document.getElementById("loginUser").value=u; document.getElementById("loginPass").value=p; }catch(e){}
   Promise.resolve().then(()=>doLogin()).catch(()=>{}).then(()=>{ setTimeout(()=>{ _bioFlow=false; },1500); });
 };
-window.radarBioErr=function(m){ const el=document.getElementById("loginMsg"); if(!el) return; el.innerHTML = m ? `<div class="msg err">${escH(m)}</div>` : ""; };
+window.radarBioErr=function(m){ if(m && currentUser){ setTimeout(()=>alert("👆 "+m), 50); return; }   /* sudah masuk aplikasi: pesan di layar login tidak terlihat */
+  const el=document.getElementById("loginMsg"); if(!el) return; el.innerHTML = m ? `<div class="msg err">${escH(m)}</div>` : ""; };
 window.radarBioEnrolled=function(){ bioRefresh(); setTimeout(()=>alert("✅ Login sidik jari aktif. Berikutnya cukup pilih shift lalu tempelkan jari."),200); };
 function bioForgetUi(){ if(!confirm("Hapus login sidik jari di HP ini? Setelah itu login harus mengetik user dan password.")) return; try{ AndroidTLS.bioForget(); }catch(e){} bioRefresh(); }
 function bioOffer(acc, pw){
@@ -2911,6 +2924,8 @@ function bioOffer(acc, pw){
   if(acc && acc.role==="security") return;   /* 7 Des: HP Security pakai login tersimpan, tidak ditawari sidik jari */
   if(!AndroidTLS.bioAvail()) return;   // HP tanpa sidik jari / belum ada sidik jari terdaftar: tetap ketik manual
   if(AndroidTLS.bioHas() && AndroidTLS.bioUser()===acc.username) return;
+  { const ob=document.getElementById("bioOptBox"), oc=document.getElementById("bioOpt");   /* 21 Des: centang di layar login → langsung aktifkan, tanpa pop-up */
+    if(ob && ob.style.display!=="none" && oc){ if(oc.checked){ try{ localStorage.removeItem("radar_bio_no_"+acc.username); }catch(e){} setTimeout(()=>{ try{ AndroidTLS.bioEnroll(acc.username, pw); }catch(e){} }, 700); } return; } }
   const k="radar_bio_no_"+acc.username; let n=0; try{ n=parseInt(localStorage.getItem(k)||"0",10)||0; }catch(e){}
   if(n>=2) return;
   setTimeout(()=>{
