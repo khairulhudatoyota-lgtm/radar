@@ -1809,7 +1809,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
+const FB_KEYS_ALL=["stallMode","dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats","ghm","ghmLog"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN","ghmLog","drvVal"], win:{ils:60} },   /* 11 Des: "ghm" (skema MP, kecil) ikut diterima Dispatcher */
@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="22 Des 2026 06.40";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="22 Des 2026 09.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -5081,11 +5081,11 @@ function ccCardsHtml(data){
     const isOpen = ccStallOpen(data, i);
     const occ = data.cc[i];
     if(!isOpen && !occ){
-      html += `<div class="cccard closed"><div class="num">STALL ${ccLbl(i)}</div><div class="status" style="color:var(--text-dim);">${isEmergency?"DITUTUP":"MATI"}</div><div class="lp">${isEmergency?"Cadangan/darurat":"Tidak dipakai"}</div>${stallBtn(data,i)}</div>`;
+      html += `<div class="cccard closed"><div class="num">STALL ${ccLbl(i)}</div><div class="status" style="color:var(--text-dim);">${isEmergency?"DITUTUP":"MATI"}</div><div class="lp">${isEmergency?"Cadangan/darurat":"Tidak dipakai"}</div>${stallModaTag(data,i)}${stallBtn(data,i)}</div>`;
     }else if(occ){
-      html += `<div class="cccard filled"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)+ritBtmTag(data,occ.plat,true)}${stallBtn(data,i)}</div>`;
+      html += `<div class="cccard filled"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)+ritBtmTag(data,occ.plat,true)+stallModaTag(data,i)}${stallBtn(data,i)}</div>`;
     }else{
-      html += `<div class="cccard empty"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div><div class="lp">TERSEDIA</div>${stallBtn(data,i)}</div>`;
+      html += `<div class="cccard empty"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div><div class="lp">TERSEDIA</div>${stallModaTag(data,i)}${stallBtn(data,i)}</div>`;
     }
   }
   return html;
@@ -5327,14 +5327,60 @@ function toggleStall(n){
     if(em){ d.ccOpen=(d.ccOpen&&typeof d.ccOpen==="object")?d.ccOpen:{}; d.ccOpen[n]=!on; }
     else { d.ccOff=(d.ccOff&&typeof d.ccOff==="object")?d.ccOff:{}; if(on) d.ccOff[n]=true; else delete d.ccOff[n]; }
     d.stallLog=capLog((Array.isArray(d.stallLog)?d.stallLog:[]).concat([{ts:Date.now(), n, lbl, on:!on, plat:(d.cc||{})[n]?d.cc[n].plat:"", by:(currentUser&&currentUser.name)||""}]),60);
-    if(!on && !(d.cc||{})[n] && (d.queue||[]).length){ const nx=ccQueueTake(d); if(nx){ d.cc[n]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, n); } }   /* dinyalakan: langsung panggil CC berikutnya */
+    if(!on && !(d.cc||{})[n] && (d.queue||[]).length){ const nx=ccQueueTake(d, n); if(nx){ d.cc[n]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, n); } }   /* dinyalakan: langsung panggil CC berikutnya */
   });
   render();
 }
 function toggleEmergency(num){ toggleStall(num); }
 function stallBtn(data, n){ return canStallToggle() ? `<button type="button" onclick="event.stopPropagation();toggleStall(${n})" style="margin-top:6px;border:1px solid ${ccStallOpen(data,n)?"var(--red)":"#1E9E5A"};color:${ccStallOpen(data,n)?"var(--red)":"#1E9E5A"};background:#fff;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:800;">⏻ ${ccStallOpen(data,n)?"Matikan":"Nyalakan"}</button>` : ""; }
-function ccFreeStalls(d){ return ccOpenStalls(d).filter(n=>!(d.cc||{})[n]).length; }
-function ccFirstBatchIn(d, plat){ return !(d.queue||[]).length && ccFreeStalls(d)>0 && dccpCurrentOk(d) && ccFirstBatch(d, plat); }
+/* ===== STALL CC KHUSUS MODA (22 Des 2026, Khairul: "stall 4 khusus SC dan DC, stall 5 khusus CC … semua stall bisa diubah, bisa all moda juga";
+   menu di Delivery sebelah Buat ILS · ILS Aktif · Surat Jalan → ⚙ Pengaturan Stall CC)
+   d.stallMode = { s<n>: {t:"SC,DC", by, ts} }   n = nomor internal stall (yang tampil ccLbl(n)); tidak ada / kosong = SEMUA MODA.
+   Moda truk = armadaOf (setelan Armada / kolom CC Model DCCP-DSCP / plat -TEMP- = SC). Stall khusus hanya memanggil truk moda itu dari
+   waiting list (urutan tetap; truk moda lain di depannya dilewati, menunggu stall yang cocok). Truk yang sudah di stall tidak dikeluarkan. */
+const STALL_MODA=[["CC","CC"],["SC","SC"],["DC","DC"],["TC","TC"],["TOW","Towing"]];
+function stallModa(d, n){ const v=((d&&d.stallMode)||{})["s"+(+n)]; const t=v&&typeof v==="object"?String(v.t||""):""; const L=t.split(",").filter(x=>STALL_MODA.some(m=>m[0]===x)); return L.length>=STALL_MODA.length?[]:L; }   // [] = semua moda
+function stallTakes(d, n, plat){ const m=stallModa(d, n); return !m.length || m.includes(armadaOf(d, plat)); }
+function stallModaTxt(d, n){ const m=stallModa(d, n); return m.length ? "Khusus "+m.map(t=>t==="TOW"?"Towing":t).join(" · ") : "Semua moda"; }
+function stallModaTag(d, n){ const m=stallModa(d, n); return m.length ? `<div class="lp" style="color:#0F766E;font-weight:800;font-size:11px;">🔒 ${escH(stallModaTxt(d,n))}</div>` : ""; }
+function stallModaSet(n, t){
+  if(!canStallToggle()){ alert("Pengaturan stall CC hanya bisa diubah Delivery atau Admin."); return; }
+  n=+n; const lbl=ccLbl(n);
+  DB.set(d=>{
+    let cur=stallModa(d, n);
+    if(!t) cur=[]; else cur=cur.includes(t) ? cur.filter(x=>x!==t) : cur.concat([t]);
+    cur=STALL_MODA.map(m=>m[0]).filter(x=>cur.includes(x)); if(cur.length>=STALL_MODA.length) cur=[];
+    const M=Object.assign({}, (d.stallMode&&typeof d.stallMode==="object")?d.stallMode:{});
+    if(cur.length) M["s"+n]={t:cur.join(","), by:(currentUser&&currentUser.name)||"", ts:Date.now()}; else delete M["s"+n];
+    d.stallMode=M;
+    d.stallLog=capLog((Array.isArray(d.stallLog)?d.stallLog:[]).concat([{ts:Date.now(), n, lbl, moda:cur.join(",")||"semua", by:(currentUser&&currentUser.name)||""}]),60);
+    /* stall kosong & menyala: langsung panggil truk yang cocok dari waiting list */
+    if(!(d.cc||{})[n] && ccStallOpen(d, n) && (d.queue||[]).length){ const nx=ccQueueTake(d, n); if(nx){ d.cc[n]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, n); } }
+  });
+  stallCfgRefresh();
+}
+function stallCfgToggle(n){ toggleStall(n); stallCfgRefresh(); }
+function stallCfgRows(data){
+  const can=canStallToggle(), mds=["CC","SC","DC"];
+  const lost=mds.filter(t=>!ccOpenStalls(data).some(n=>{ const m=stallModa(data,n); return !m.length || m.includes(t); }));
+  const chip=(n,t,lbl,on)=>`<button type="button" ${can?"":"disabled"} onclick="stallModaSet(${n},'${t}')" style="border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;cursor:${can?"pointer":"default"};border:1.5px solid ${on?"#0F766E":"var(--border)"};background:${on?"#0F766E":"#fff"};color:${on?"#fff":"var(--text)"};">${on&&t?"✓ ":""}${lbl}</button>`;
+  return (lost.length?`<div class="msg err" style="margin-bottom:8px;">⚠ Tidak ada stall menyala yang menerima <b>${lost.join(" · ")}</b> — truk moda itu tidak akan dipanggil dari waiting list.</div>`:"")+
+    Array.from({length:CONFIG.CC_TOTAL},(_,k)=>k+1).sort((x,y)=>ccLbl(x)-ccLbl(y)).map(n=>{
+      const on=ccStallOpen(data,n), em=CONFIG.CC_EMERGENCY.includes(n), occ=(data.cc||{})[n], m=stallModa(data,n), v=((data.stallMode||{})["s"+n])||null;
+      return `<div style="border:1.5px solid ${m.length?"#0F766E":"var(--border)"};border-radius:12px;padding:10px 12px;margin-bottom:8px;background:${on?"#fff":"var(--panel2)"};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div><b style="font-size:15px;">Stall CC ${ccLbl(n)}</b> ${em?'<span class="badge gold">Darurat</span>':""} <span style="font-size:12px;font-weight:800;color:${m.length?"#0F766E":"var(--text-dim)"};">${escH(stallModaTxt(data,n))}</span><br>
+            <span style="font-size:12px;color:var(--text-dim);">${on?(occ?"Menyala · terisi "+escH(occ.plat)+(armadaOf(data,occ.plat)!=="CC"?" ("+armadaOf(data,occ.plat)+")":""):"Menyala · kosong"):(occ?"Mati sesudah Delout "+escH(occ.plat):"Mati — tidak dipanggil")}${v&&v.by?` · diatur ${escH(v.by)} ${v.ts?holdHm(v.ts):""}`:""}</span></div>
+          ${can?`<div class="toggle" onclick="stallCfgToggle(${n})"><span style="font-size:11px;">${on?"Nyala":"Mati"}</span><div class="switch ${on?"on":""}"><div class="dot"></div></div></div>`:`<span style="font-size:12px;font-weight:800;">${on?"Nyala":"Mati"}</span>`}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${chip(n,"","Semua moda",!m.length)}${STALL_MODA.map(([t,l])=>chip(n,t,l,m.includes(t))).join("")}</div>
+      </div>`; }).join("")+
+    `<div style="font-size:11px;color:var(--text-dim);line-height:1.5;">Tap moda untuk menandai stall khusus (bisa lebih dari satu, mis. SC + DC). <b>Semua moda</b> = stall menerima semua truk. Moda truk diambil dari kolom CC Model DCCP / DSCP, setelan Armada, atau plat -TEMP- (SC). Stall khusus hanya memanggil truk moda itu dari waiting list; truk lain di depannya menunggu stall yang cocok. Truk yang sudah di stall tidak dikeluarkan.${can?"":" <b>Hanya Delivery / Admin yang bisa mengubah.</b>"}</div>`;
+}
+function stallCfgOpen(){ showModal(`<h3 style="margin:0 0 10px;">⚙ Pengaturan Stall CC</h3><div id="stallCfgBox">${stallCfgRows(DB.get())}</div>`); }
+function stallCfgRefresh(){ const el=document.getElementById("stallCfgBox"); if(el) el.innerHTML=stallCfgRows(DB.get()); }
+function ccFreeStalls(d, plat){ return ccOpenStalls(d).filter(n=>!(d.cc||{})[n] && (plat==null || stallTakes(d, n, plat))).length; }
+function ccFirstBatchIn(d, plat){ return !(d.queue||[]).length && ccFreeStalls(d, plat)>0 && dccpCurrentOk(d) && ccFirstBatch(d, plat); }
 function ccHoldDue(d, plat){   // ts jadwal bila CC ini masih harus menunggu di luar, selain itu null
   if(csActive(d,plat)) return null;   // Change Shift: prioritas, tanpa menunggu jadwal
   if(ccEarlyPermit(d,plat)) return null;
@@ -5356,23 +5402,23 @@ function ccEntryStale(d, it, inStall){
     return !!lo && t < lo-CC_STALE_TOL; }catch(e){ return false; }
 }
 function ccDropPlat(d, plat){ const k=normPlat(plat); if(!k) return; d.queue=(d.queue||[]).filter(q=>!q || normPlat(q.plat)!==k); d.hold=(d.hold||[]).filter(q=>!q || normPlat(q.plat)!==k); }
-function ccQueueTake(d){
+function ccQueueTake(d, n){
   /* 25 Nov: keputusan yang sudah diambil di HP ini dipakai sama persis saat dihitung ulang di server (lihat _mutMemo) */
   const M=_mutMemo;
   if(M && M.take && M.ti<M.take.length){ const pl=M.take[M.ti++]; if(!pl) return null;
     const q0=d.queue||[], i=q0.findIndex(x=>x && normPlat(x.plat)===pl); return i>=0 ? q0.splice(i,1)[0] : null; }
-  const pk=ccQueueTake0(d);
+  const pk=ccQueueTake0(d, n);
   if(M && M.take){ M.take.push(pk?normPlat(pk.plat):null); M.ti++; }
   return pk;
 }
-function ccQueueTake0(d){
+function ccQueueTake0(d, sn){
   /* CC yang posisinya masih jauh dari yard tidak dipanggil. Kalau semua yang menunggu masih jauh, stall dibiarkan kosong (null). */
   /* Plat yang sudah Delout / dikeluarkan "sudah jalan" dan belum tiba di NVDC, atau sudah punya ILS aktif, tidak dipanggil dari antrian.
      25 Nov 2026: dulu catatan seperti itu DIHAPUS diam-diam dari waiting list setiap ada stall kosong (tanpa log) — sekarang hanya
      dilewati; pembersihan catatan dobel/hantu tetap oleh penjaga (tercatat di Log CC Keluar). */
   const q=d.queue||[]; if(!q.length) return null;
   const okQ=x=>x && !(d.ils||[]).some(b=>b && b.status==="open" && !b.outTs && normPlat(b.ccPlat)===normPlat(x.plat)) && !ccNoDccp(d, x);   /* 26 Nov: tidak ada di DCCP = dilewati (tanda merah), TIDAK dihapus */   /* 25 Nov 16.30: tanpa cek lain — ada di DCCP & sudah absen = dipanggil sesuai urutan */
-  const cap=ccLpCap(d), near=q.filter(x=>okQ(x) && !ccFarNow(d,x.plat)); if(!near.length) return null;
+  const cap=ccLpCap(d), near=q.filter(x=>okQ(x) && (sn==null || stallTakes(d, sn, x.plat)) && !ccFarNow(d,x.plat)); if(!near.length) return null;   /* 22 Des: stall khusus moda */
   /* Prioritas jarak: CC urutan terdepan yang perkiraan tiba (jarak / ±30 km/j) masih lebih dari batas menit tidak ditunggu; yang sudah dekat dipanggil lebih dulu supaya stall tidak kosong. Posisi tidak diketahui = dianggap sudah dekat. */
   const etaOf=x=>{ if(x.mo!=null || ccRitDone(d,x.plat)===0) return 0; const km=ccDistNow(d,x.plat); return km==null?0:km/CC_ETA_KMH*60; }, lim=ccEtaSkipMin(d);   // rit pertama: murni urutan DCCP, tidak dilewati karena jarak
   const okLp=x=>csActive(d,x.plat) || ccLpCount(d,x.lp)<cap;
@@ -5509,7 +5555,7 @@ function ccQueueAdvance(){
     if(!order.some(n=>!d0.cc[n])) return;
     if(!d0.queue.some(q=>!ccFarNow(d0,q.plat))) return;
     DB.set(d=>{
-      for(const n of ccOpenStalls(d)){ if(d.cc[n]) continue; const nx=ccQueueTake(d); if(!nx) break;
+      for(const n of ccOpenStalls(d)){ if(d.cc[n]) continue; const nx=ccQueueTake(d, n); if(!nx) continue;
         d.cc[n]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, n); }
     });
   }catch(e){}
@@ -5520,7 +5566,7 @@ function placeCC(d, item){   // taruh ke stall kosong atau waiting list (urut ja
     /* 11 Des: catatan absen yang lebih lama dari Delout terakhir plat ini = sisa rit sebelumnya → tidak ditempatkan */
     { const L=ccDeloutLast(d)[k], t=+item.ts||0; if(L && t && L>t+60000) return {dup:true, stale:true}; } }
   let order=ccOpenStalls(d);
-  let assigned=null; if(!ccNoDccp(d, item)) for(const n of order){ if(!d.cc[n]){ assigned=n; break; } }   /* 26 Nov: tidak ada di DCCP → waiting list (tanda merah), tidak dipanggil */
+  let assigned=null; if(!ccNoDccp(d, item)) for(const n of order){ if(!d.cc[n] && stallTakes(d, n, item.plat)){ assigned=n; break; } }   /* 22 Des: stall khusus moda */   /* 26 Nov: tidak ada di DCCP → waiting list (tanda merah), tidak dipanggil */
   { const M=_mutMemo, pk=normPlat(item.plat);   /* 25 Nov: tempat yang dipilih pertama kali (stall n / waiting list) dipakai lagi saat dihitung ulang */
     if(M && M.place){ const dec=M.place[pk];
       if(dec===undefined) M.place[pk]=assigned||0;
@@ -5643,7 +5689,7 @@ function holdRelease(force){   // dipanggil berkala; force = daftar plat yang di
   if(ilsOwnOnly()) return;   /* HP Driver tidak tahu rit CC lain dengan pasti: pelepasan Parkir Luar dijalankan HP berdata lengkap */
   const d0=DB.get(), h0=d0.hold||[]; if(!h0.length) return;
   const f=(force||[]).map(normPlat);
-  const fb0=!(d0.queue||[]).length && ccFreeStalls(d0)>0 && dccpCurrentOk(d0) && h0.some(x=>x && !ccFarNow(d0,x.plat) && ccFirstBatch(d0,x.plat));
+  const fb0=!(d0.queue||[]).length && dccpCurrentOk(d0) && h0.some(x=>x && ccFreeStalls(d0,x.plat)>0 && !ccFarNow(d0,x.plat) && ccFirstBatch(d0,x.plat));
   if(!fb0 && !h0.some(x=>f.includes(normPlat(x.plat)) || (!ccHoldDue(d0,x.plat) && !ccFarNow(d0,x.plat)))) return;
   DB.set(d=>{
     /* 4 Des 2026 (kasus Khairul: "Naikkan ke waiting list" B 9980 KEH → CC hilang dari Parkir Luar DAN waiting list).
@@ -5677,7 +5723,7 @@ function holdRelease(force){   // dipanggil berkala; force = daftar plat yang di
     if(dccpCurrentOk(d)){
       const fb=(d.hold||[]).filter(x=>x && !ccFarNow(d,x.plat) && ccFirstBatch(d,x.plat) && !RM[normPlat(x.plat)]).sort((a,b)=>(ccEffTs(d,a.plat,a.ts)-ccEffTs(d,b.plat,b.ts)) || ((a.ts||0)-(b.ts||0)));
       for(const x of fb){
-        if((d.queue||[]).length || ccFreeStalls(d)<1) break;
+        if((d.queue||[]).length) break; if(ccFreeStalls(d, x.plat)<1) continue;   /* 22 Des: tidak ada stall kosong untuk moda truk ini */
         d.hold=(d.hold||[]).filter(h=>h!==x);
         const r=put(x, "batch1"); if(!r) continue;
         relLog().push({id:String(Date.now())+"-"+normPlat(x.plat), plat:x.plat, lp:x.lp||"", ts:Date.now(), stall:r.stall||0, queue:r.queue||0, why:"batch1", by:""});
@@ -5759,7 +5805,7 @@ function ccQueueFarPurge(){
         if(sn!==undefined && !(d2.ils||[]).some(b=>b && b.status==="open" && !b.outTs && b.ccNum==sn)){
           const cur=d2.cc[sn]; ccMarkLeft(d2,cur); d2.cc[sn]=null;
           d2.ccOutLog=d2.ccOutLog||[]; d2.ccOutLog.push({ts:Date.now(), plat:cur.plat, lp:cur.lp||"", ccNum:+sn, why:"otomatis: posisi GPS di peta "+km.toFixed(1)+" km dari yard selama "+QFAR_MIN+" menit, belum ada ILS", by:"Sistem (peta)"}); d2.ccOutLog=capLog(d2.ccOutLog,200);
-          if((d2.queue||[]).length>0){ const next=ccQueueTake(d2); if(next){ d2.cc[sn]={plat:next.plat, lp:next.lp, drvCode:next.drvCode||"", ts:Date.now(), absenTs:next.ts||Date.now()}; pushCcCall(d2, next, sn); } }
+          if((d2.queue||[]).length>0){ const next=ccQueueTake(d2, sn); if(next){ d2.cc[sn]={plat:next.plat, lp:next.lp, drvCode:next.drvCode||"", ts:Date.now(), absenTs:next.ts||Date.now()}; pushCcCall(d2, next, sn); } }
           d2.absenLog=absenAdd(d2.absenLog, {ts:Date.now(), plat:platFmt(cur.plat), lp:cur.lp||"", u:"peta", name:"Peta: CC sudah jauh ("+km.toFixed(1)+" km), keluar dari stall", role:"peta", auto:true, manual:false, dist:Math.round(km*10)/10, rejected:true});
           return;
         }
@@ -6319,7 +6365,8 @@ function renderDelivery(){
   const jump=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;">
       <button class="linechip" style="padding:7px 14px;" onclick="dlJump('dlSecBuat')">🧾 Buat ILS</button>
       <button class="linechip" style="padding:7px 14px;" onclick="dlJump('dlSecAktif')">🚚 ILS Aktif <span class="badge gold">${loadingBatches.length}</span></button>
-      <button class="linechip" style="padding:7px 14px;" onclick="dlJump('dlSecSj')">📄 Surat Jalan</button></div>`;
+      <button class="linechip" style="padding:7px 14px;" onclick="dlJump('dlSecSj')">📄 Surat Jalan</button>
+      <button class="linechip" style="padding:7px 14px;" onclick="stallCfgOpen()">⚙ Pengaturan Stall CC${(()=>{ const k=CONFIG.CC_EMERGENCY.concat(CONFIG.CC_ACTIVE_DEFAULT).filter(n=>stallModa(data,n).length).length; return k?` <span class="badge" style="background:#0F766E;color:#fff;">${k} khusus</span>`:""; })()}</button></div>`;
   const _hn=(data.hold||[]).length, _ea=!!(data.earlyAll&&data.earlyAll.ts>=prodDayStart(Date.now())), _nu=_ea?ccNearUnabsen(data).length:0;
   const earlyBox=`<details class="card" style="margin:0 0 10px;" ${(_earlyOpen!==null?_earlyOpen:(_hn&&!_ea))?"open":""} ontoggle="if(event.isTrusted)_earlyOpen=this.open"><summary style="cursor:pointer;font-weight:800;">🔓 Izin masuk sebelum jadwal${_ea?` <span class="badge" style="background:#1E9E5A;color:#fff;">SEMUA DIIZINKAN</span>`:""}${_hn?` <span class="badge gold">Parkir Luar ${_hn}</span>`:""}${_nu?` <span class="badge" style="background:#F59E0B;color:#111;">⚠ ${_nu} di radius belum absen</span>`:""}</summary><div style="margin-top:8px;">${earlyCardHtml(data)}${holdCardHtml(data,false)}</div></details>`;
   return `
@@ -8276,7 +8323,7 @@ function renderKoordinator(){
         <div>
           <b>Stall CC ${ccLbl(i)}</b> ${isEmergency?'<span class="badge gold">Darurat</span>':''}<br>
           <span style="font-size:12px; color:var(--text-dim);">
-            ${occ ? `${occ.plat} · ${occ.lp}${!isOpen?' · ⏻ mati sesudah Delout':''}` : (!isOpen ? (isEmergency?'Ditutup (darurat)':'Dimatikan') : 'Kosong / Tersedia')}
+            ${occ ? `${occ.plat} · ${occ.lp}${!isOpen?' · ⏻ mati sesudah Delout':''}` : (!isOpen ? (isEmergency?'Ditutup (darurat)':'Dimatikan') : 'Kosong / Tersedia')}${stallModa(data,i).length?` · <b style="color:#0F766E;">${escH(stallModaTxt(data,i))}</b>`:""}
           </span>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">${occ ? (lpMine(occ.lp) ? `<button class="btn btn-danger btn-sm" onclick="kosongkanCC(${i})">Kosongkan</button>` : `<span style="font-size:11px;color:var(--text-dim);">LP lain</span>`) : ''}${stallBtn(data,i)}</div>
@@ -9029,7 +9076,7 @@ function delout(id){
     ccDropPlat(d, x.ccPlat);   /* sisa antrian / Parkir Luar plat yang sama (dobel) ikut dihapus: tidak boleh naik lagi ke stall yang baru ditinggalkan */
     if(c && normPlat(c.plat)===normPlat(x.ccPlat)){
       snap.cc=c; ccMarkLeft(d,c); d.cc[x.ccNum]=null;
-      if(d.queue.length && ccStallOpen(d, x.ccNum)){ const nx=ccQueueTake(d); if(nx){ snap.promoted=nx; d.cc[x.ccNum]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, x.ccNum); } }
+      if(d.queue.length && ccStallOpen(d, x.ccNum)){ const nx=ccQueueTake(d, x.ccNum); if(nx){ snap.promoted=nx; d.cc[x.ccNum]={plat:nx.plat, lp:nx.lp, drvCode:nx.drvCode||"", ts:Date.now(), absenTs:nx.ts||Date.now()}; pushCcCall(d, nx, x.ccNum); } }
     }
     /* 11 Des: plat yang sama masih tercatat di stall LAIN (stall di ILS beda dengan stall CC sebenarnya) → ikut dikosongkan. CC berikutnya naik lewat antrean biasa. */
     Object.keys(d.cc||{}).forEach(n=>{ const c2=d.cc[n]; if(c2 && String(n)!==String(x.ccNum) && normPlat(c2.plat)===normPlat(x.ccPlat)){ d.cc[n]=null;
@@ -11762,7 +11809,7 @@ function keluarkanWL(n, toBack){
     d.ccOutLog=capLog(d.ccOutLog,200);
     d.cc[n]=null;
     ccDropPlat(d, cur.plat);
-    if((d.queue||[]).length && ccStallOpen(d, n)){ const next=ccQueueTake(d); if(next){ d.cc[n]={plat:next.plat, lp:next.lp, drvCode:next.drvCode||"", ts:Date.now(), absenTs:next.ts||Date.now()}; pushCcCall(d, next, n); } }
+    if((d.queue||[]).length && ccStallOpen(d, n)){ const next=ccQueueTake(d, n); if(next){ d.cc[n]={plat:next.plat, lp:next.lp, drvCode:next.drvCode||"", ts:Date.now(), absenTs:next.ts||Date.now()}; pushCcCall(d, next, n); } }
     const it={plat:cur.plat, lp:cur.lp||"", drvCode:cur.drvCode||"", ts:+cur.absenTs||+cur.ts||Date.now(), auto:!!cur.auto, manual:!!cur.manual, wlBy:(currentUser&&currentUser.name)||"", wlTs:Date.now()};
     it.qin=it.ts;   /* 26 Nov: "tetap" = kembali ke tempatnya (terlindungi seperti sebelum dipanggil) */
     if(toBack) it.bk=Date.now();
@@ -11792,7 +11839,7 @@ function keluarkanCC1(n){
     d.ccOutLog=d.ccOutLog||[]; d.ccOutLog.push({ts:Date.now(), plat:cur.plat, lp:cur.lp||"", ccNum:n, why:String(why).trim(), by:(currentUser&&currentUser.name)||"", ilsId});
     d.ccOutLog=capLog(d.ccOutLog,200);
     ccMarkLeft(d,cur); d.cc[n]=null; ccDropPlat(d, cur.plat);
-    if(d.queue.length>0 && ccStallOpen(d, n)){ const next=ccQueueTake(d); if(next){ d.cc[n]={plat:next.plat, lp:next.lp, drvCode:next.drvCode||"", ts:Date.now(), absenTs:next.ts||Date.now()}; pushCcCall(d, next, n); } }
+    if(d.queue.length>0 && ccStallOpen(d, n)){ const next=ccQueueTake(d, n); if(next){ d.cc[n]={plat:next.plat, lp:next.lp, drvCode:next.drvCode||"", ts:Date.now(), absenTs:next.ts||Date.now()}; pushCcCall(d, next, n); } }
   });
   if(ils){ try{ if(sjCanStore()) FBS.db.ref(SJ_PATH+"/"+ils.id).remove(); }catch(e){} }
   render();
@@ -11810,7 +11857,7 @@ function kosongkanCC(num){
     if(d.cc[num]) ccDropPlat(d, d.cc[num].plat);
     d.cc[num] = null;
     if(d.queue.length>0 && ccStallOpen(d, num)){
-      const next = ccQueueTake(d);
+      const next = ccQueueTake(d, num);
       if(next){ d.cc[num] = {plat: next.plat, lp: next.lp, drvCode: next.drvCode||"", ts: Date.now(), absenTs: next.ts||Date.now()}; pushCcCall(d, next, num); }
     }
   });
@@ -19040,23 +19087,11 @@ function renderAdmin(){
   }
 
   if(adminTab==="ccstall"){
-    const rows = Array.from({length:CONFIG.CC_TOTAL},(_,k)=>k+1).sort((x,y)=>ccLbl(x)-ccLbl(y)).map(n=>{ const on=ccStallOpen(data,n), em=CONFIG.CC_EMERGENCY.includes(n), occ=data.cc[n]; return `
-      <div class="card" style="margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <b>Stall CC ${ccLbl(n)}</b> ${em?'<span class="badge gold">Darurat</span>':''}<br>
-            <span style="font-size:12px; color:var(--text-dim);">${on ? (occ?'Menyala · terisi '+escH(occ.plat):'Menyala') : (occ?'Mati sesudah Delout '+escH(occ.plat):'Mati — CC tidak dipanggil ke stall ini')}</span>
-          </div>
-          <div class="toggle" onclick="toggleStall(${n})">
-            <span style="font-size:11px;">${on?'Nyala':'Mati'}</span>
-            <div class="switch ${on?'on':''}"><div class="dot"></div></div>
-          </div>
-        </div>
-      </div>`; }).join("");
+    const rows = `<div class="card" id="stallCfgBox">${stallCfgRows(data)}</div>`;   /* 22 Des: sama dengan Delivery → ⚙ Pengaturan Stall CC (nyala/mati + khusus moda) */
     return `${tabsHtml}
       <div class="card">
-        <h3>🚦 Nyala / Mati Stall CC</h3>
-        <p style="font-size:12px; color:var(--text-dim);">Stall yang dimatikan tidak dipanggil CC baru. CC yang sedang di dalamnya tetap loading sampai Delout. Bisa juga dari tombol ⏻ di kartu stall (Delivery / Admin).</p>
+        <h3>🚦 Nyala / Mati & Moda Stall CC</h3>
+        <p style="font-size:12px; color:var(--text-dim);">Stall yang dimatikan tidak dipanggil CC baru. CC yang sedang di dalamnya tetap loading sampai Delout. Stall bisa dibuat khusus moda (mis. SC · DC saja, atau CC saja). Bisa juga dari Delivery → ⚙ Pengaturan Stall CC.</p>
       </div>
       ${rows}
       <div class="card">
@@ -22376,9 +22411,9 @@ function ccBayRowHtml(data){
     if(!isOpen && !occ){
       html += `<div class="ccbay closed" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status" style="color:var(--text-dim);">${isEmergency?"TUTUP":"MATI"}</div></div>`;
     }else if(occ){
-      html += `<div class="ccbay filled" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)+ritBtmTag(data,occ.plat,true)}</div>`;
+      html += `<div class="ccbay filled" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">TERISI</div>${!isOpen?`<div class="lp" style="color:var(--red);font-weight:800;">⏻ mati sesudah Delout</div>`:""}<div class="plat">${occ.plat}</div><div class="lp">${occ.lp||''}</div>${armadaStallTag(data,occ.plat)+ritBtmTag(data,occ.plat,true)+stallModaTag(data,i)}</div>`;
     }else{
-      html += `<div class="ccbay empty" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div></div>`;
+      html += `<div class="ccbay empty" onclick="openCCDetail(${i})"><div class="num">STALL ${ccLbl(i)}</div><div class="status">KOSONG</div>${stallModaTag(data,i)}</div>`;
     }
   }
   return html;
@@ -22391,7 +22426,7 @@ function openCCDetail(num){
   const isOpen = ccStallOpen(data, num);
   let body;
   if(!isOpen && !occ){
-    body = `<div class="emptystate">Stall CC ${ccLbl(num)} sedang ${isEmergency?"ditutup (slot cadangan/darurat)":"dimatikan"}. CC di waiting list tidak dipanggil ke stall ini.</div>`;
+    body = `<div class="emptystate">Stall CC ${ccLbl(num)} sedang ${isEmergency?"ditutup (slot cadangan/darurat)":"dimatikan"}. CC di waiting list tidak dipanggil ke stall ini.</div>${stallModaTag(data,num)}`;
   }else if(occ){
     body = `
       <div class="field"><label>Nomor Polisi</label><div class="mono" style="font-size:15px; font-weight:700;">${occ.plat}</div></div>
