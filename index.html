@@ -1809,7 +1809,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["offAreas","stallMode","dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
+const FB_KEYS_ALL=["dccpPlayLog","offAreas","stallMode","dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats","ghm","ghmLog"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN","ghmLog","drvVal"], win:{ils:60} },   /* 11 Des: "ghm" (skema MP, kecil) ikut diterima Dispatcher */
@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="23 Des 2026 18.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="23 Des 2026 23.45";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -2441,7 +2441,7 @@ function shiftOther(g){ return g==="red"?"white":"red"; }
 function shiftWeekIdx(ts){ const c=shiftRotCfg(); return Math.floor((prodDayStart(ts)-prodDayStart(c.anchor)+3600000)/(7*86400000)); }
 function shiftWeekStart(ts){ const c=shiftRotCfg(); return prodDayStart(c.anchor)+shiftWeekIdx(ts)*7*86400000; }
 function shiftDayGroupOfWeek(ts){ const c=shiftRotCfg(), wk=shiftWeekIdx(ts); return (((wk%2)+2)%2===0)?c.day:shiftOther(c.day); }
-function shiftGroupAt(ts){ ts=ts||Date.now(); const dg=shiftDayGroupOfWeek(ts); return shiftIsDay(ts)?dg:shiftOther(dg); }
+function shiftGroupAt(ts){ ts=ts||Date.now(); const dg=shiftDayGroupOfWeek(ts); return shiftIsDayOps(ts)?dg:shiftOther(dg); }   /* 23 Des: DCCP di-play lebih awal → grup ikut berganti */
 function shiftChip(g){ return g==="red"?"🔴 RED":"⚪ WHITE"; }
 /* kerja reguler 5 hari: siang Senin–Jumat, malam Senin malam–Jumat malam. Hari produksi Sabtu & Minggu (Sabtu siang/malam, Minggu siang/malam) = lembur */
 function shiftIsLembur(ts){ const wd=new Date(prodDayStart(ts||Date.now())).getDay(); return wd===6 || wd===0; }
@@ -3495,7 +3495,7 @@ function renderInner(){
   const vp = document.getElementById("viewport");
   try{ const lt=ldrTvActive(); document.body.classList.toggle("ldr-tv", lt); document.body.classList.toggle("disp-tv", isDispTv() || lt); const mv=document.getElementById("mainView"); if(mv) mv.classList.toggle("noside", !!(currentUser && currentUser.role==="display") || lt); }catch(e){}   /* Mode TV Dashboard (21 Nov) */
   try{ if(currentUser && !["cc","pdi","dispatcher"].includes(currentUser.role)) nvoListen(); }catch(e){}   /* order unit NVDC (21 Nov) */
-  try{ if(isRci()){ ldrPeriod="today"; ldrShift=currentShift(); ccMapShift=currentShift()==="1"?"day":"night"; } }catch(e){}   /* RCI: selalu hari ini & shift berjalan */
+  try{ if(isRci()){ const _o=opsCur(DB.get()); ldrPeriod="today"; ldrShift=_o.sh; ccMapShift=_o.sh==="1"?"day":"night"; } }catch(e){}   /* RCI: selalu hari ini & shift berjalan */
   let _uiAnim=false; try{ _uiAnim=!!(currentUser && !uiLite() && currentUser.role!=="display" && !_rciSeen[activeTab] && !UI_NO_HERO.has(activeTab)); }catch(e){}
   const _dispIn=!!(isDispTv() && !_rciSeen.display);
   vp.className = "view v-"+activeTab+(_uiAnim?" ui-in":"")+(isRci()?" rci-auto":"")+(_dispIn?" disp-in":"");
@@ -6598,7 +6598,8 @@ function createILS(ccNum, slots){
        yang BARU SAJA Delout dari HP lain → ILS yatim mengunci stall. Dicek di data server: CC harus masih di stall ini dengan plat yang sama. */
     { const cur=(d.cc||{})[ccNum]; if(!cur || normPlat(cur.plat)!==normPlat(ccInfo.plat)){ _ilsGone={now:cur?cur.plat:"", out:(d.ils||[]).filter(b=>b && b.outTs && normPlat(b.ccPlat)===normPlat(ccInfo.plat)).sort((a,b)=>b.outTs-a.outTs)[0]||null}; return; } }
     _ilsNewId=id;
-    d.ils.push({id, ccNum, ccPlat: platFmt(ccInfo.plat), lp: ccInfo.lp, drvCode: resolveDrvCode(DB.get(), ccInfo.plat, ccInfo.drvCode), units, batam: units.every(u=>u.batam), drvName: ccDriverAny(ccInfo.plat)||"", mp: currentUser.name, shift:(currentUser.shift||""), ts: Date.now(), ccIn: ccInfo.ts||0, ccAbs: ccInfo.absenTs||0, status:"open", dv: _cdv, dp: _cdp});
+    const _csNow = (()=>{ try{ return !!csActive(d, ccInfo.plat); }catch(e){ return false; } })();   /* 23 Des: rit Change Shift → manifest diblok kuning */
+    d.ils.push({...(_csNow?{cs:1}:{}), id, ccNum, ccPlat: platFmt(ccInfo.plat), lp: ccInfo.lp, drvCode: resolveDrvCode(DB.get(), ccInfo.plat, ccInfo.drvCode), units, batam: units.every(u=>u.batam), drvName: ccDriverAny(ccInfo.plat)||"", mp: currentUser.name, shift:(currentUser.shift||""), ts: Date.now(), ccIn: ccInfo.ts||0, ccAbs: ccInfo.absenTs||0, status:"open", dv: _cdv, dp: _cdp});
     if(valNew()) d.ils[d.ils.length-1].dvReq=1;   /* 18 Des: penahan Validasi TLS / RADAR hanya untuk ILS metode BARU */
     if(_cvia) d.ils[d.ils.length-1].via=_cvia;
     if(_arm!=="CC"){ d.ils[d.ils.length-1].moda=armadaModa(_arm); d.ils[d.ils.length-1].armada=_arm; }   /* 25 Nov: Single Carrier / towing → Moda TLS "SC"; 9 Des: Double → "CC2", Triple → "CC3" */
@@ -9766,6 +9767,7 @@ function mfLpLabel(data, raw){
 function mfRecords(data){
   const ils=Array.isArray(data.ils)?data.ils:[], byId={}; ils.forEach(b=>{ if(b) byId[b.id]=b; });
   const L=[], have=new Set();
+  let _csM=null; const csOf=b=>{ if(!b) return false; if(b.cs) return true; try{ if(!_csM) _csM=csIlsMap(data); return _csM.has(b.id); }catch(e){ return false; } };
   /* manifest yatim (ILS sudah dibatalkan/dihapus) atau ILS yang belum Delout tidak ikut; waktu, No. SJKB, cabang selalu mengikuti ILS terkini */
   (data.manifest||[]).forEach(m=>{ if(!m) return; const b=byId[m.id];
     if(ils.length){ if(!b || b.status!=="done") return; }
@@ -9777,7 +9779,7 @@ function mfRecords(data){
     data._mfArc.forEach(r=>{ if(!r || r.id==null || have.has(r.id) || gone.has(r.id)) return; const b=byId[r.id]; if(b && b.status!=="done") return;
       have.add(r.id); L.push(Object.assign({}, r, {drv:r.drv||mfDriver(data,r.plat,{ts:r.t}), cb:r.cb||{}, u:Array.isArray(r.u)?r.u:(r.u?Object.values(r.u):[])})); });
   }
-  L.forEach(m=>{ m.lp=mfLpLabel(data,m.lp); });
+  L.forEach(m=>{ m.lp=mfLpLabel(data,m.lp); if(!m.cs && byId[m.id] && csOf(byId[m.id])) m.cs=1; });
   return L;
 }
 const MF_DAY_FROM=7*60, MF_DAY_TO=20*60;   // Day 07:00–20:00, Night 20:01–06:59
@@ -9785,18 +9787,26 @@ function mfShiftName(h,mi){ const mn=h*60+mi; return (mn>=MF_DAY_FROM && mn<=MF_
 function mfTujuanNama(){ return tlsCfg().tujuanNama.replace(/\w\S*/g,w=>w.charAt(0)+w.slice(1).toLowerCase()).replace(/^Nvdc/,"NVDC"); }
 /* baris manifest satu ILS — dipakai Download Excel dan kirim ke Excel Online */
 function mfRecRows(data, m, tujuan, n0){
-  const d=new Date(m.t), h=d.getHours(), hhmm=mfPad(h)+":"+mfPad(d.getMinutes());
+  const d=new Date(m.t), h=d.getHours(), hhmm0=mfPad(h)+":"+mfPad(d.getMinutes());
+  /* 23 Des (Khairul): DCCP Night sudah di-play sebelum 20.00 → rit loading awal ditulis jam 20:01 (rumus Excel membaca Night);
+     jam aslinya ada di kolom "Jam Aktual" (hanya di Download / Salin). Day yang di-play sebelum 07.00 → 07:00. */
+  const _oe=opsEarly(m.t, data), hhmm=_oe ? (_oe.sh==="2" ? mfPad(SHIFT2_START_H)+":01" : mfPad(SHIFT_START_H)+":00") : hhmm0;
   const si=sjInfo(data,m), serial=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/86400000);
   const U=Array.isArray(m.u)?m.u:(m.u?Object.values(m.u):[]);
   return U.map((u,i)=>{ const cb=(si.cb[String(u[0]).toUpperCase()]||"");
-    const row=[(n0||0)+i+1, u[0], mfTitle(u[1]), m.plat, m.drv, m.lp, "EKY", cb||{y:1}, m.bt?"Batam":tujuan, String(m.md||"CC").toUpperCase(), {d:serial}, mfShiftName(h,d.getMinutes()), hhmm, si.sk||{y:1}];
+    const oe=opsEarly(m.t, data), shN=oe ? (oe.sh==="1"?"Day":"Night") : mfShiftName(h,d.getMinutes());   /* 23 Des: shift operasional */
+    const row=[(n0||0)+i+1, u[0], mfTitle(u[1]), m.plat, m.drv, m.lp, "EKY", cb||{y:1}, m.bt?"Batam":tujuan, String(m.md||"CC").toUpperCase(), {d:serial}, shN, hhmm, si.sk||{y:1}];
     if(m.bt) row._bt=8;   /* 18 Des: baris unit Batam diwarnai oranye di Excel (kolom ke-9 "Tujuan Kirim" ditebalkan) */
+    if(m.cs) row._cs=1;   /* 23 Des: rit Change Shift → seluruh baris kuning */
+    if(_oe) row._act=hhmm0;
     return row; });
 }
 function mfRows(data, dateStr, lp, shift){
   const tujuan=mfTujuanNama();
   const nextDs=mfDateStr(new Date(dateStr+"T12:00:00").getTime()+86400000);
   const inShift=m=>{ const dt=new Date(m.t), mn=dt.getHours()*60+dt.getMinutes(), d=mfDateStr(m.t);
+    /* 23 Des: DCCP shift berikutnya sudah dijalankan lebih awal (mis. Night jam 19.00) → rit sesudahnya masuk shift itu */
+    { const o=opsEarly(m.t, data); if(o){ if(prodDateKey(o.base+3600000)!==dateStr) return false; return shift==="Day" ? o.sh==="1" : (shift==="Night" ? o.sh==="2" : true); } }
     if(shift==="Day") return d===dateStr && mn>=MF_DAY_FROM && mn<=MF_DAY_TO;
     if(shift==="Night") return (d===dateStr && mn>MF_DAY_TO) || (d===nextDs && mn<MF_DAY_FROM);
     return (d===dateStr && mn>=MF_DAY_FROM) || (d===nextDs && mn<MF_DAY_FROM); };   /* Semua shift = satu hari produksi: Day + Night (07:00 tanggal ini – 06:59 besok) */
@@ -9835,12 +9845,12 @@ function mfXlsx(sheets, widths){
   files.push({name:"_rels/.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'});
   files.push({name:"xl/workbook.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map(x=>'<sheet name="'+_xe(x.n)+'" sheetId="'+(x.i+1)+'" r:id="rId'+(x.i+1)+'"/>').join("")+'</sheets></workbook>'});
   files.push({name:"xl/_rels/workbook.xml.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+names.map(x=>'<Relationship Id="rId'+(x.i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(x.i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(names.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'});
-  files.push({name:"xl/styles.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\-mmm\-yy"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy hh:mm"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF9C2E00"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8CBAD"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>'});
+  files.push({name:"xl/styles.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\-mmm\-yy"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy hh:mm"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF9C2E00"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8CBAD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="5" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="5" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/></cellXfs></styleSheet>'});
   sheets.forEach((sh,si)=>{
     const cols=widths?'<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols>':'';
-    const rows=sh.rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{ const ref=_colName(ci)+(ri+1), bt=ri>0 && r._bt, st=ri===0?' s="1"':(bt?(ci===r._bt?' s="8"':' s="5"'):'');   /* 18 Des: baris Batam oranye */
-      if(v && typeof v==="object"){ if(v.y) return '<c r="'+ref+'" s="3"/>'; if(v.d!=null) return '<c r="'+ref+'" s="'+(bt?6:2)+'"><v>'+v.d+'</v></c>'; if(v.dt!=null) return '<c r="'+ref+'" s="'+(bt?7:4)+'"><v>'+v.dt+'</v></c>'; v=""; }
-      if(v===""||v===null||v===undefined) return (ri===0||bt)?'<c r="'+ref+'"'+st+'/>':''; if(typeof v==="number") return '<c r="'+ref+'"'+st+'><v>'+v+'</v></c>'; return '<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+_xe(v)+'</t></is></c>'; }).join("")+'</row>').join("");
+    const rows=sh.rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{ const ref=_colName(ci)+(ri+1), bt=ri>0 && r._bt, cs=ri>0 && r._cs, st=ri===0?' s="1"':((bt && ci===r._bt)?' s="8"':(cs?' s="9"':(bt?' s="5"':'')));   /* 18 Des: baris Batam oranye · 23 Des: Change Shift kuning */
+      if(v && typeof v==="object"){ if(v.y) return '<c r="'+ref+'" s="'+(cs?9:3)+'"/>'; if(v.d!=null) return '<c r="'+ref+'" s="'+(cs?10:(bt?6:2))+'"><v>'+v.d+'</v></c>'; if(v.dt!=null) return '<c r="'+ref+'" s="'+(cs?11:(bt?7:4))+'"><v>'+v.dt+'</v></c>'; v=""; }
+      if(v===""||v===null||v===undefined) return (ri===0||bt||cs)?'<c r="'+ref+'"'+st+'/>':''; if(typeof v==="number") return '<c r="'+ref+'"'+st+'><v>'+v+'</v></c>'; return '<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+_xe(v)+'</t></is></c>'; }).join("")+'</row>').join("");
     files.push({name:"xl/worksheets/sheet"+(si+1)+".xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+cols+'<sheetData>'+rows+'</sheetData><autoFilter ref="A1:'+_colName((sh.rows[0]||[]).length-1)+Math.max(1,sh.rows.length)+'"/></worksheet>'});
   });
   return _zip(files);
@@ -9867,10 +9877,11 @@ async function downloadManifest(btn){
   const all=mfRows(data, ds, lpSel, shf);
   if(!all.length){ alert("Tidak ada data manifest untuk tanggal "+ds+(shf?" shift "+shf:"")+(lpSel?" (LP "+lpSel+")":"")+". Manifest dicatat saat Delout."+((MFA.state==="denied"&&MFA_ON)?"\n\nArsip 1 bulan belum aktif (aturan Firebase radar_manifest belum ada), jadi tanggal yang sudah lewat beberapa hari belum bisa diunduh.":"")); return; }
   const sheets=[];
-  const add=(name,rows)=>sheets.push({name, rows:[MF_HEAD].concat(rows)});
+  const ext=r=>{ const x=r.concat([r._act||""]); if(r._bt) x._bt=r._bt; if(r._cs) x._cs=1; return x; };   /* 23 Des: kolom ke-15 "Jam Aktual" (loading awal) */
+  const add=(name,rows)=>sheets.push({name, rows:[MF_HEAD.concat(["Jam Aktual"])].concat(rows.map(ext))});
   if(!lpSel){ add("Manifest ALL", all); lps.forEach(lp=>{ const r=mfRows(data, ds, lp, shf); if(r.length) add("LP "+lp, r); }); }
   else add("LP "+lpSel, all);
-  const out=mfXlsx(sheets,[5,20,10,12,22,7,7,28,16,6,12,7,10,30]);
+  const out=mfXlsx(sheets,[5,20,10,12,22,7,7,28,16,6,12,7,10,30,11]);
   mfSave("Manifest-"+(lpSel?lpSel+"-":"ALL-")+ds+(shf?"-"+shf:"")+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",out);
   try{ const miss=mfMissing(data, ds, lpSel, shf, all); if(miss.length) alert("Perhatian: "+miss.length+" ILS yang Delout pada tanggal ini TIDAK masuk file:\n\n"+miss.slice(0,8).join("\n")+(miss.length>8?"\n… dan "+(miss.length-8)+" lainnya":"")); }catch(e){}
 }
@@ -9895,7 +9906,7 @@ function mfaRec(data, m){
   const si=sjInfo(data,m), cb={}, U=(Array.isArray(m.u)?m.u:(m.u?Object.values(m.u):[])).map(u=>[String((u&&u[0])||""), String((u&&u[1])||"")]);
   Object.keys(si.cb||{}).forEach(k=>{ if(k && !/[.#$\/\[\]]/.test(k) && si.cb[k]!=null) cb[k]=String(si.cb[k]); });
   return {id:m.id, out:+m.out||0, t:+m.t||0, lp:String(m.lp||""), plat:String(m.plat||""), drv:String(m.drv||""), bt:!!m.bt, sk:String(si.sk||""), cb, u:U,
-    pdf:b.sj?1:0, sh:String(b.shift||""), ep:String(b.esjPic||""), mp:String(b.mp||""), et:+b.esjTs||0, vt:+b.valTs||0, dc:String(b.drvCode||"")};   /* untuk surat jalan & e-SJKB lama */
+    pdf:b.sj?1:0, cs:(b.cs||m.cs)?1:0, sh:String(b.shift||""), ep:String(b.esjPic||""), mp:String(b.mp||""), et:+b.esjTs||0, vt:+b.valTs||0, dc:String(b.drvCode||"")};   /* untuk surat jalan & e-SJKB lama */
 }
 function mfaHashes(){ try{ return JSON.parse(localStorage.getItem(MFA_HASH_KEY)||"{}")||{}; }catch(e){ return {}; } }
 function mfaHashSave(H){ try{ const cut=Date.now()-(MFA_KEEP_DAYS+3)*86400000; Object.keys(H).forEach(k=>{ if(!H[k] || (H[k].o||0)<cut) delete H[k]; }); localStorage.setItem(MFA_HASH_KEY, JSON.stringify(H)); }catch(e){} }
@@ -11099,7 +11110,7 @@ function mfCell(c){ if(c&&typeof c==="object"){ if(c.d!=null){ const dt=new Date
 function mfTsvBuild(){
   const g=id=>((document.getElementById(id)||{}).value||"");
   const rows=mfRows(DB.get(), g("mfDate")||mfDateStr(prodDayStart()), g("mfLP"), g("mfShift"));
-  return {n:rows.length, tsv:rows.map(r=>r.map(mfCell).join("\t")).join("\n")};
+  return {n:rows.length, tsv:rows.map(r=>r.concat([r._act||""]).map(mfCell).join("\t")).join("\n")};   /* 23 Des: + Jam Aktual */
 }
 /* Kirim lewat email ke flow Power Automate: tiap baris ditulis [[kolom1|kolom2|...]] supaya mudah dipecah. Baris yang sudah pernah dikirim (nomor rangka tercatat di database) tidak dikirim ulang. */
 function mfMailBody(rows){ const cl=v=>mfCell(v).replace(/[|\[\]]/g," "); return "RADARMANIFEST\n"+rows.map(r=>"[["+r.map(cl).join("|")+"]]").join("\n"); }
@@ -12660,6 +12671,8 @@ function dccpActivateNow(sh){
     if(act!==sh || !(d.dccpSchedule||[]).length) dccpActivate(d, sh);   /* jadwal ini sudah aktif: baris (beserta editannya) tidak dimuat ulang */
     if(((d.dccpMeta||{}).shift||"")!==sh) return;
     d.dccpMeta.playTs=now; d.dccpMeta.playBy=by;
+    try{ const md=d.dccpMeta.dateTs||dccpFileDate(d.dccpMeta.fileName), dk=md?mfDateStr(md):(sh==="night"?prodDateKey(now):prodDateKey(now+3*3600000)), L=Object.assign({}, d.dccpPlayLog||{}), cut=Date.now()-21*86400000;
+      L[dk+"|"+sh]={t:now, by}; Object.keys(L).forEach(k=>{ if(!(+((L[k]||{}).t)>cut)) delete L[k]; }); d.dccpPlayLog=L; }catch(e){}   /* 23 Des: batas shift operasional (lihat opsStart) */
     dccpSwNote(d, act, sh, "play");
     d.dccpStore=d.dccpStore||{}; if(d.dccpStore[sh] && d.dccpStore[sh].meta){ d.dccpStore[sh].meta.playTs=now; d.dccpStore[sh].meta.playBy=by; }
     try{ ccQueueSort(d); }catch(e){} });
@@ -13499,6 +13512,58 @@ function shiftWindow(pd, which){
   return [pd, pd+24*h];
 }
 function currentShift(){ const now=Date.now(), pd=prodDayStart(now); return now < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000 ? "1" : "2"; }
+/* ===== SHIFT OPERASIONAL DELIVERY (23 Des 2026, Khairul: jam 19.00 operasional Day sudah close & DCCP Night sudah DIJALANKAN; SC/DC yang
+   terlambat dibuat Change Shift dan jalan lagi 19.30 — tapi karena belum jam 20.00 manifest & laporan RADAR tetap memasukkannya ke Day,
+   dan laporan Night tidak menampilkannya) =====
+   Kalau DCCP sebuah shift dijalankan lebih awal (tombol ▶ Jalankan, maks. 4 jam sebelum jam shift), shift Delivery itu dianggap mulai
+   saat tombol ditekan: laporan Planning CC (Per LP / Per Car Carrier) dan manifest memakai batas ini. Produksi / Receiving tetap jam 07.00 / 20.00. */
+function dccpPlayAt(dk, sh, data){
+  const d=data||DB.get(), L=d.dccpPlayLog||{}, e=L[dk+"|"+sh]; let t=e?(+e.t||+e||0):0;
+  const fromMeta=m=>{ if(!m || !+m.playTs || m.shift!==sh) return 0; const md=m.dateTs||dccpFileDate(m.fileName); return (md && mfDateStr(md)===dk) ? +m.playTs : 0; };
+  if(!t) t=fromMeta(d.dccpMeta||{});
+  if(!t) t=fromMeta(((d.dccpStore||{})[sh]||{}).meta);
+  return t;
+}
+function opsStart(base, w, data){
+  const h=3600000, clock = w==="1" ? base : base+(SHIFT2_START_H-SHIFT_START_H)*h;
+  const p=dccpPlayAt(prodDateKey(base), w==="1"?"day":"night", data);
+  return (p && p<clock && clock-p<=4*h) ? p : clock;
+}
+function opsShiftWindow(base, which, data){
+  const D=86400000;
+  if(which==="1") return [opsStart(base,"1",data), opsStart(base,"2",data)];
+  if(which==="2") return [opsStart(base,"2",data), opsStart(base+D,"1",data)];
+  return [opsStart(base,"1",data), opsStart(base+D,"1",data)];
+}
+/* jam t jatuh di masa "shift dijalankan lebih awal"? → {base, sh}; selain itu null (pakai jam biasa) */
+function opsEarly(t, data){
+  const base=prodDayStart(t), D=86400000, h=3600000, cN=base+(SHIFT2_START_H-SHIFT_START_H)*h, ns=opsStart(base,"2",data);
+  if(ns<cN && t>=ns && t<cN) return {base, sh:"2"};
+  const nb=base+D, ds=opsStart(nb,"1",data);
+  if(ds<nb && t>=ds && t<nb) return {base:nb, sh:"1"};
+  return null;
+}
+function ldrRangeOps(data){ if(ldrPeriod==="24h") return ldrRange(); let pd=prodDayStart(); if(ldrPeriod!=="yesterday"){ const oe=opsEarly(Date.now(), data); if(oe) pd=oe.base; } const base=ldrPeriod==="yesterday"?pd-86400000:pd; return opsShiftWindow(base, ldrShift, data); }
+/* shift Delivery yang sedang berjalan (ikut DCCP yang sudah di-play): {sh:"1"/"2", base, key} */
+function opsCur(data){ const t=Date.now(); let o=null; try{ o=opsEarly(t, data); }catch(e){} if(o) return {sh:o.sh, base:o.base, key:prodDateKey(o.base+3600000), early:true}; return {sh:currentShift(), base:prodDayStart(t), key:prodDateKey(), early:false}; }
+/* grup Red/White: HANYA kelompok Delivery (Delivery, Driver CC, Koordinator LP, Security) yang fleksibel — ikut DCCP di-play.
+   23 Des 22.26 (Khairul): "Delivery, driver CC, koordinator, security; yang lain normal". */
+const OPS_FLEX_ROLES=["delivery","cc","koordinator","security"];
+/* Driver CC: pegangan plat per shift ikut shift Delivery (DCCP Night di-play 19.00 → driver malam mulai 19.00, tidak diminta isi plat lagi jam 20.00) */
+function ccSlotNow(){ try{ return opsCur(DB.get()).sh; }catch(e){ return currentShift(); } }
+function ccDayNow(){ try{ return opsCur(DB.get()).base; }catch(e){ return prodDayStart(Date.now()); } }
+function ccShiftStartNow(){ try{ const o=opsCur(DB.get()); return opsShiftWindow(o.base, o.sh)[0]; }catch(e){ return shiftWindow(prodDayStart(Date.now()), currentShift())[0]; } }
+/* Admin, Leader, Display, Dispatcher, PDI tetap jam 07.00 / 20.00. */
+function shiftIsDayOps(ts){ ts=ts||Date.now(); try{ if(currentUser && OPS_FLEX_ROLES.includes(currentUser.role)){   /* 23 Des 22.26: Delivery, Driver CC, Koordinator, Security */ const o=opsEarly(ts); if(o) return o.sh==="1"; } }catch(e){} return shiftIsDay(ts); }
+/* ILS rit Change Shift: x.n ILS pertama plat itu sesudah Change Shift dibuat. Map id ILS → data Change Shift */
+function csIlsMap(data){
+  const M=new Map(), I=(data.ils||[]).filter(b=>b && b.ccPlat && b.ts).sort((a,b)=>a.ts-b.ts);
+  csArr(data).forEach(x=>{ if(!x || !x.plat || !x.ts) return; const k=normPlat(x.plat); let n=0;
+    I.forEach(b=>{ if(n>=(+x.n||1) || M.has(b.id)) return; if(normPlat(b.ccPlat)===k && b.ts>=x.ts && b.ts<((+x.until||0)+6*3600000)){ M.set(b.id, x); n++; } }); });
+  return M;
+}
+/* shift tujuan Change Shift = shift sesudah shift (jam) saat dibuat */
+function csTarget(x){ const t=+x.ts||0, base=prodDayStart(t), day=t<base+(SHIFT2_START_H-SHIFT_START_H)*3600000; return day?{base, sh:"2"}:{base:base+86400000, sh:"1"}; }
 function shiftLabel(w){ return w==="1" ? "Shift Day (07:00–20:00)" : w==="2" ? "Shift Night (20:00–07:00)" : "Semua shift"; }
 function ldrRange(){
   const pd = prodDayStart();
@@ -13779,14 +13844,15 @@ function ldrLpHtml(data){
 function ldrWipBatam(data, e, U){ try{ const u=(U||{})[normVin(e.frame)]; if((u && u.batam) || e.batam) return true; const c=lookupUnitCat(data, e.frame); return !!(c && c.batam); }catch(x){ return false; } }
 function ccTimeToTs(hhmm, dayStart){ const [h,m]=hhmm.split(":").map(Number); return dayStart+(h*60+m)*60000+(h<SHIFT_START_H?86400000:0); }
 function ccplanCompute(data){
-  const [rs,re] = ldrRange(); const now = Date.now();
+  const [rs,re] = ldrRangeOps(data); const now = Date.now();   /* 23 Des: DCCP dijalankan lebih awal → shift Delivery mulai saat itu */
+  const csMap = csIlsMap(data);
   const dayStart = prodMidnight() - (ldrPeriod==='yesterday'?86400000:0);
   const inShift = t=>{ if(ldrShift==='all'||ldrPeriod==='24h') return true; const h=+t.split(':')[0]; const s1 = h>=SHIFT_START_H && h<SHIFT2_START_H; return ldrShift==='1'?s1:!s1; };
   const _all = (data.ils||[]), _dupOld = new Set();   // ILS lama yang dobel (unit sama dengan ILS yang lebih baru) tidak dihitung sebagai ritase
   _all.forEach(b=>{ if(!b||b.outTs||b.status!=="open") return; const fr=new Set((b.units||[]).map(u=>String(u.frame||"").toUpperCase())); if(_all.some(o=>o&&o.id>b.id&&(o.units||[]).some(u=>fr.has(String(u.frame||"").toUpperCase())))) _dupOld.add(b.id); });
   /* ILS dihitung sejak awal shift jadwal DCCP yang sedang dimuat: CC yang jalan 24 jam (beda driver tiap shift) tidak membawa ritase shift sebelumnya */
   const _from={}; if(ldrPeriod!=='yesterday') (data.dccpSchedule||[]).forEach(r=>{ if(!r.extra){ try{ _from[normPlat(r.police)]=dccpShiftFrom(r); }catch(e){} } });
-  const ilsAll = _all.filter(b=>b.ts>=rs && b.ts<re && !_dupOld.has(b.id) && !(_from[normPlat(b.ccPlat)]>b.ts));
+  const ilsAll = _all.filter(b=>b.ts>=rs && b.ts<re && !_dupOld.has(b.id) && !(_from[normPlat(b.ccPlat)]>b.ts) && !csMap.has(b.id));   /* rit Change Shift dihitung terpisah (R.cs) */
   const useAdj = ritAdjOk(), adjDk = prodDateKey(rs), adjMap = data.ritAdj||{};
   /* Spot Order = CC tambahan di luar DCCP: tidak masuk plan, tidak menutup minus plan DCCP */
   const planKeys = new Set(), spotKeys = new Set();
@@ -13861,7 +13927,23 @@ function ccplanCompute(data){
      dulu tidak tampil di Per LP. Sekarang dihitung terpisah (lpSpot) — tetap tidak ikut TOTAL plan DCCP. */
   const lpSpot={}; rows.forEach(x=>{ if(!x.isSpot) return; const key=lpName(x.r.lp)||String(x.r.lp||"-"), o=lpSpot[key]=lpSpot[key]||{cc:0,plan:0,act:0,unit:0,actUnit:0,inLp:!!lp[key]};
     o.cc++; o.plan+=x.planTrip; o.act+=x.act; o.unit+=x.planUnit; o.actUnit+=x.actUnit; });
-  return {rows, unplanned, T, lp, lpSpot, slots, hours, hourAdj, hourNoTime};
+  /* 23 Des: CC Change Shift — sisa rit shift sebelumnya yang dijalankan di shift ini (tidak ikut plan / aktual DCCP) */
+  const cs={rows:[], lp:{}, plan:0, act:0, out:0, actUnit:0, made:[]};
+  try{
+    const D=86400000, byId=new Map(); csMap.forEach((x,id)=>{ const b=(data.ils||[]).find(y=>y&&y.id===id); if(b){ const k=normPlat(x.plat)+"|"+x.ts; if(!byId.has(k)) byId.set(k,[]); byId.get(k).push(b); } });
+    csArr(data).forEach(x=>{ if(!x || !x.plat || !x.ts) return;
+      const tg=csTarget(x), tw=opsShiftWindow(tg.base, tg.sh, data), B=(byId.get(normPlat(x.plat)+"|"+x.ts)||[]).sort((a,b)=>a.ts-b.ts);
+      const inRep = tw[0]<re && tw[1]>rs;   /* shift tujuan Change Shift beririsan dengan periode laporan */
+      if(x.ts>=rs && x.ts<re) cs.made.push({plat:platFmt(x.plat), lp:x.lp||"", n:+x.n||1, to:tg.sh==="2"?"Night":"Day", why:x.why||"", by:x.by||"", ts:x.ts});
+      if(!inRep) return;
+      const out=B.filter(b=>b.outTs), w=csWhere(data, x.plat, x), au=B.reduce((q,b)=>q+(b.units||[]).length,0);
+      const st = out.length>=(+x.n||1) ? {txt:"Selesai · Delout "+out.map(b=>holdHm(b.outTs)).join(", "), c:"#1E9E5A"} : (B.length ? {txt:B.length+" ILS · "+(out.length?out.length+" Delout, ":"")+"menunggu Delout", c:"#6D28D9"} : {txt:w.txt, c:w.c});
+      cs.rows.push({plat:platFmt(x.plat), lp:x.lp||"", drv:(typeof csOwnerName==="function"?csOwnerName(data, x.plat, x):"")||x.driver||"", n:+x.n||1, ils:B.length, out:out.length, au, st, why:x.why||"", by:x.by||"", ts:x.ts, B});
+      const key=lpName(x.lp)||String(x.lp||"-"), o=cs.lp[key]=cs.lp[key]||{cc:0,plan:0,act:0,actUnit:0};
+      o.cc++; o.plan+=+x.n||1; o.act+=B.length; o.actUnit+=au; cs.plan+=+x.n||1; cs.act+=B.length; cs.out+=out.length; cs.actUnit+=au; });
+    cs.rows.sort((a,b)=>a.ts-b.ts);
+  }catch(e){ console.warn("change shift report", e); }
+  return {rows, unplanned, T, lp, lpSpot, slots, hours, hourAdj, hourNoTime, cs, rs, re};
 }
 
 /* ===== Koreksi ritase manual (Planning CC): Delivery / Admin. Hanya mengubah angka Aktual di Planning, bukan ILS ===== */
@@ -13909,6 +13991,8 @@ function ccplanCopy(btn){
     const lb=R.rows.filter(x=>!x.isSpot && x.minus<0);
     if(lb.length){ t+="\n*CC lebih dari plan*\n"; lb.forEach(x=>{ t+=platFmt(x.r.police)+" · "+(x.r.lp||"-")+" · "+x.act+"/"+x.planTrip+" rit (+"+(-x.minus)+")\n"; }); }
     if(T.spotAct) t+="\nSpot Order: "+T.spotAct+" rit ("+T.spotUnit+" unit)\n";
+    { const C=R.cs||{}; if((C.rows||[]).length){ t+="\n*Change Shift* ("+C.rows.length+" CC · "+C.act+"/"+C.plan+" rit · "+C.actUnit+" unit)\n"; C.rows.forEach(x=>{ t+=x.plat+" · "+(x.lp||"-")+" · "+x.ils+"/"+x.n+" rit · "+x.st.txt+"\n"; }); }
+      else if((C.made||[]).length){ t+="\nDijadikan Change Shift ("+C.made.length+" CC, lanjut "+C.made[0].to+"): "+C.made.map(x=>x.plat+" "+x.lp+" "+x.n+" rit").join(", ")+"\n"; } }
     tlsCopy(t.trim(), btn);
   }catch(e){ alert("Gagal menyalin: "+e.message); }
 }
@@ -13986,6 +14070,9 @@ function renderCCPlan(){
     </select>
     ${ldrShiftSelect()}<button class="btn btn-outline btn-sm" onclick="ccplanCopy(this)">📋 Salin Laporan</button></div>
   </div>
+  ${(()=>{ if(ldrPeriod==="24h") return ""; const pd=prodDayStart(), base=ldrPeriod==="yesterday"?pd-86400000:pd, h=3600000, hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+      const N=[]; [["1",base],["2",base+(SHIFT2_START_H-SHIFT_START_H)*h]].forEach(([w,clock])=>{ if(ldrShift!=="all" && ldrShift!==w) return; const st=opsStart(base,w,data); if(st<clock){ const e=data.dccpPlayLog&&data.dccpPlayLog[prodDateKey(base)+"|"+(w==="1"?"day":"night")]; N.push(`Shift <b>${w==="1"?"Day":"Night"}</b> dihitung mulai <b>${hm(st)}</b> (DCCP ${w==="1"?"Day":"Night"} dijalankan lebih awal${e&&e.by?" oleh "+escH(e.by):""}), bukan ${hm(clock)}.`); } });
+      return N.length?`<div class="msg info" style="margin-bottom:12px;">⏱ ${N.join("<br>")} Berlaku untuk laporan Delivery & manifest; Receiving / produksi tetap memakai jam shift.</div>`:""; })()}
   ${R.rows.length===0?`<div class="card"><div class="emptystate">Belum ada jadwal DCCP. Upload dulu di menu DCCP (Admin/Delivery).</div></div>`:`
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
     ${tile("Plan Ritase", T.planTrip, "#16213E", T.planUnit+" unit plan · "+R.rows.length+" CC")}
@@ -14010,8 +14097,24 @@ function renderCCPlan(){
       return `<tr><td colspan="6" style="${td};white-space:normal;padding-top:14px;font-size:11px;font-weight:800;color:#B91C1C;letter-spacing:.3px;">SPOT ORDER / SUPPORT (SC · DC · CC tambahan)<div style="font-weight:600;color:var(--text-dim);letter-spacing:0;">di luar plan DCCP — tidak ikut TOTAL di atas</div></td></tr>`
         + S.sort((a,b)=>b[1].act-a[1].act).map(([k,o])=>`<tr style="border-top:1px solid var(--border);"><td style="${td}"><b>${escH(k)}</b> ${badge}<div style="font-size:10px;color:var(--text-dim);">${o.cc} truk${o.inLp?" · LP ini juga ada di plan":" · LP baru"}</div></td><td style="${td};color:var(--text-dim);">${o.plan}</td><td style="${td}"><b>${o.act}</b></td><td style="${td};color:var(--text-dim);">–</td><td style="${td}">${o.actUnit}/${o.unit}</td><td style="${td}">${bar(o.act,o.plan,"#E60012")}</td></tr>`).join("")
         + `<tr style="border-top:2px solid var(--gold);font-weight:800;"><td style="${td}">TOTAL + SPOT</td><td style="${td}">${T.planTrip+sp.plan}</td><td style="${td}">${T.act+sp.act}</td><td style="${td};color:var(--text-dim);">–</td><td style="${td}">${T.actUnit+sp.actUnit}/${T.planUnit+sp.unit}</td><td style="${td}">${bar(T.act+sp.act,T.planTrip+sp.plan,"#16213E")}</td></tr>`; })()}
+    ${(()=>{ const C=R.cs||{}, S=Object.entries(C.lp||{}); if(!S.length) return "";
+      const sp=Object.values(R.lpSpot||{}).reduce((q,o)=>({plan:q.plan+o.plan, act:q.act+o.act, actUnit:q.actUnit+o.actUnit}),{plan:0,act:0,actUnit:0});
+      const badge=`<span style="background:#7B4FD0;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;">CS</span>`;
+      return `<tr><td colspan="6" style="${td};white-space:normal;padding-top:14px;font-size:11px;font-weight:800;color:#6D28D9;letter-spacing:.3px;">🔁 CHANGE SHIFT (sisa rit shift sebelumnya)<div style="font-weight:600;color:var(--text-dim);letter-spacing:0;">tidak ikut plan / aktual DCCP di atas — rinciannya di kartu Change Shift</div></td></tr>`
+        + S.sort((a,b)=>b[1].plan-a[1].plan).map(([k,o])=>{ const m=o.plan-o.act; return `<tr style="border-top:1px solid var(--border);"><td style="${td}"><b>${escH(k)}</b> ${badge}<div style="font-size:10px;color:var(--text-dim);">${o.cc} truk</div></td><td style="${td}">${o.plan}</td><td style="${td}"><b>${o.act}</b></td><td style="${td};font-weight:800;color:${m>0?"#D64545":"#1E9E5A"};">${m>0?"−"+m:"0"}</td><td style="${td}">${o.actUnit}</td><td style="${td}">${bar(o.act,o.plan,"#7B4FD0")}</td></tr>`; }).join("")
+        + `<tr style="border-top:2px solid var(--gold);font-weight:800;"><td style="${td}">TOTAL ${sp.plan||sp.act?"+ SPOT ":""}+ CS</td><td style="${td}">${T.planTrip+sp.plan+C.plan}</td><td style="${td}">${T.act+sp.act+C.act}</td><td style="${td};color:var(--text-dim);">–</td><td style="${td}">${T.actUnit+sp.actUnit+C.actUnit}</td><td style="${td}">${bar(T.act+sp.act+C.act,T.planTrip+sp.plan+C.plan,"#16213E")}</td></tr>`; })()}
   </table></div>${T.lebih?`<div style="font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5;">Minus per LP = plan − aktual semua CC di LP itu. Ada CC yang ritasenya <b style="color:#1E9E5A;">lebih</b> dari plan (+), jadi menutup CC lain yang kurang. Rinciannya di tabel Per Car Carrier (baris +, paling bawah).</div>`:""}</div>
 
+  ${(()=>{ const C=R.cs||{}, L=C.rows||[], M=C.made||[];
+      const hmF=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+      const made = M.length && !L.length ? `<div class="msg info" style="margin-bottom:14px;">🔁 <b>${M.length} CC</b> dijadikan <b>Change Shift</b> di shift ini (${M.reduce((q,x)=>q+x.n,0)} rit, lanjut ke shift ${escH(M[0].to)}): ${M.map(x=>`<b>${escH(x.plat)}</b> ${escH(x.lp)} ${x.n} rit`).join(" · ")}. Laporannya ada di shift ${escH(M[0].to)}.</div>` : "";
+      if(!L.length) return made;
+      return made+`<div class="card" style="border-left:5px solid #7B4FD0;"><h3>🔁 Change Shift — ${L.length} CC · ${C.plan} rit</h3>
+        <div style="font-size:12px;color:var(--text-dim);margin:-4px 0 8px;line-height:1.5;">Sisa rit shift sebelumnya yang dilanjutkan di shift ini. ILS <b>${C.act}</b> dari ${C.plan} rit · Delout <b>${C.out}</b> · ${C.actUnit} unit. Tidak ikut plan / aktual DCCP.</div>
+        <div style="overflow-x:auto;"><table style="font-size:13px;">
+        <tr><th style="${th}">Plat</th><th style="${th}">LP</th><th style="${th}">Driver</th><th style="${th}">Rit</th><th style="${th}">ILS</th><th style="${th}">Status</th><th style="${th}">Dibuat</th></tr>
+        ${L.map(x=>`<tr style="border-top:1px solid var(--border);"><td style="${td}"><b>${escH(x.plat)}</b>${x.au?`<div style="font-size:10px;color:var(--text-dim);">${x.au} unit</div>`:""}</td><td style="${td}">${escH(x.lp||"-")}</td><td style="${td}">${escH(x.drv||"-")}</td><td style="${td}">${x.n}</td><td style="${td}"><b>${x.ils}</b>/${x.n}</td><td style="${td};white-space:normal;min-width:140px;"><span style="color:${x.st.c};font-weight:700;">${escH(x.st.txt)}</span></td><td style="${td};white-space:normal;min-width:140px;font-size:11px;color:var(--text-dim);">${hmF(x.ts)} · ${escH(x.by||"-")}${x.why?`<br>${escH(x.why)}`:""}</td></tr>`).join("")}
+        </table></div></div>`; })()}
   <div class="card"><h3>Per Car Carrier</h3><div style="overflow-x:auto;"><table style="font-size:13px;">
     <tr><th style="${th}">Plat</th><th style="${th}">LP</th><th style="${th}">Driver</th><th style="${th}">Plan</th><th style="${th}">Aktual</th><th style="${th}">Minus</th><th style="${th}">Harusnya s.d. kini</th><th style="${th}">Jam ritase hari ini</th><th style="${th}">Status</th></tr>
     ${rows.map(x=>{ const c=stChip[x.status]; return `<tr style="border-top:1px solid var(--border);"><td style="${td}"><b>${platFmt(x.r.police)}</b>${x.r.extra?` <span style="background:#E60012;color:#fff;border-radius:4px;padding:1px 5px;font-size:10px;">SPOT</span>`:""}${x.r.origPolice?`<div style="font-size:10px;color:var(--text-dim);">ganti ${x.r.origPolice}</div>`:""}</td><td style="${td}">${x.r.lp}</td><td style="${td}">${x.r.driver||"-"}</td><td style="${td}">${x.planTrip}</td><td style="${td}"><b>${x.act}</b>${x.adj?` <span title="Koreksi manual" style="font-size:10px;color:#b45309;font-weight:700;">(${x.adj>0?"+":""}${x.adj})</span>`:""}${(canKeluarkanCC()&&ritAdjOk())?` <button type="button" class="btn btn-outline btn-sm" style="width:auto;padding:1px 6px;font-size:11px;" onclick="ritAdjOpen('${normPlat(x.r.police)}')">✎</button>`:""}</td><td style="${td};font-weight:800;color:${x.minus>0?"#D64545":"#1E9E5A"};">${x.minus>0?"−"+x.minus:(x.minus<0?"+"+(-x.minus):"0")}</td><td style="${td}">${x.dueNow}${x.dueMinus>0?` <span style="color:#D64545;font-weight:700;">(−${x.dueMinus})</span>`:""}</td><td style="${td}">${ccTripChipsHtml(x.r,data)}${x.inYard?`<div style="font-size:11px;color:var(--text-dim);">${x.inYard.stall?"di Stall "+x.inYard.stall:"antri"}</div>`:""}</td><td style="${td}"><span style="color:${c[1]};font-weight:700;">${c[0]}</span></td></tr>`; }).join("")}
@@ -14662,7 +14765,7 @@ function ekyDayData(data, key){
 }
 /* plan DCCP per shift hari ini: shift berjalan dihitung ulang; shift yang sudah lewat hanya diisi kalau belum tersimpan / tersimpan 0 */
 function ekyDpLive(data, key, saved){
-  const out=[], now=currentShift(), P=saved!==undefined ? saved : (((data.prodAct||{})[key]||{}).dp||{});
+  const out=[], now=opsCur(data).sh, P=saved!==undefined ? saved : (((data.prodAct||{})[key]||{}).dp||{});   /* 23 Des: Night dianggap mulai saat DCCP Night di-play */
   ["1","2"].forEach(sh=>{
     if(sh==="2" && now==="1") return;   /* Night belum mulai */
     const old=P["s"+sh], oldT=old?(+old.t||0):0;
@@ -16281,8 +16384,9 @@ function dispHudHtml(data){
   const total=CONFIG.STALL_GROUPS.length*CONFIG.SLOTS_PER_STALL, U=data.units||{};
   let filled=0, off=0, bt=0, rg=0, offB=0; Object.entries(U).forEach(([k,u])=>{ if(!u) return; if(isOffKey(k)){ off++; if(u.batam) offB++; } else filled++; if(u.batam) bt++; else rg++; });
   const ccIn=Object.values(data.cc||{}).filter(Boolean).length, ccTot=Object.keys(data.cc||{}).length, q=(data.queue||[]).length;
-  let rit=null; try{ const dp=ekyDpNow(data); if(dp) rit=dp.v; }catch(e){}
-  const pct=total?Math.round(filled*100/total):0, sh=currentShift()==="1"?"DAY · 07.00–20.00":"NIGHT · 20.00–07.00";
+  const _oc=opsCur(data); let rit=null; try{ const dp=ekyDpNow(data, _oc.sh, _oc.key); if(dp) rit=dp.v; }catch(e){}
+  const _ow=opsShiftWindow(_oc.base, _oc.sh, data), _hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  const pct=total?Math.round(filled*100/total):0, sh=currentShift()==="1"?"DAY · 07.00–20.00":"NIGHT · 20.00–07.00";   /* jam operasional normal; hanya ritase Delivery yang fleksibel */
   const r=30, c=2*Math.PI*r, off2=c*(1-pct/100);
   const pod=(lbl,val,sub,col)=>`<div class="dh-pod" style="--pc:${col};"><div class="dh-pl">${lbl}</div><div class="dh-pv">${val}</div><div class="dh-ps">${sub}</div></div>`;
   return `<div class="disp-hud"><div class="dh-scan"></div>
@@ -16292,7 +16396,7 @@ function dispHudHtml(data){
         <div><div class="dh-pl">Stall terisi</div><div class="dh-pv">${rciN(filled)}<small>/${total}</small></div><div class="dh-ps">${total-filled} slot kosong</div></div></div>
       ${pod("CC di stall", `${rciN(ccIn)}${ccTot?`<small>/${ccTot}</small>`:""}`, "siap loading", "#A78BFA")}
       ${pod("Antrian CC", rciN(q), "menunggu stall", "#F472B6")}
-      ${pod("Ritase shift", rit?`${rciN(rit.a)}<small>/${rit.t}</small>`:"–", rit?`${rit.au} / ${rit.u} unit`:"jadwal DCCP belum ada", "#34D399")}
+      ${pod("Ritase shift", rit?`${rciN(rit.a)}<small>/${rit.t}</small>`:"–", rit?`${rit.au} / ${rit.u} unit${_oc.early?` · Delivery ${_oc.sh==="1"?"Day":"Night"} sejak ${_hm(_ow[0])}`:""}`:"jadwal DCCP belum ada", "#34D399")}
       ${pod("Parkir luar stall", rciN(off), off?`<span style="white-space:nowrap;">Reguler ${off-offB}</span> · <span style="white-space:nowrap;">Batam ${offB}</span>`:"tidak ada", "#FB923C")}
       ${(()=>{ /* 03 Des 2026: WIP dipisah TOTAL · REGULER · BATAM (permintaan Khairul). WIP = semua unit di stall + luar stall (belum terkirim). */
         const R=dispLdr(data), o=R?(R.wipList||[])[0]:null;
@@ -19740,7 +19844,7 @@ function ccRecentPlats(){ try{ const a=JSON.parse(localStorage.getItem(CC_PLATS_
 function ccPlatNorm(v){ return platParts(v); }   /* 21 Des: plat -TEMP- ikut diterima */
 /* Plat diingat selama SATU shift di hari produksi yang sama (untuk user yang sama), supaya driver tidak mengetik ulang setiap aplikasi dibuka ulang */
 const CC_PLATDAY_KEY="radar_cc_platday";
-function ccPlatRememberSave(plat){ try{ localStorage.setItem(CC_PLATDAY_KEY, JSON.stringify({u:currentUser.username, plat:plat, shift:loginShift||"", day:prodDayStart(Date.now()), slot:currentShift()})); }catch(e){} }
+function ccPlatRememberSave(plat){ try{ localStorage.setItem(CC_PLATDAY_KEY, JSON.stringify({u:currentUser.username, plat:plat, shift:loginShift||"", day:ccDayNow(), slot:ccSlotNow()})); }catch(e){} }
 function ccPlatRememberedOk(){
   try{
     if(!currentUser || currentUser.role!=="cc") return false;
@@ -19758,15 +19862,15 @@ function ccPlatRememberedOk(){
     if(o.u!==currentUser.username || !pr.plat || !pr.lp) return false;
     if(trkKey(pr.plat)!==trkKey(o.plat)) return false;
     if((o.shift||"")!==(loginShift||"")) return false;
-    if((o.slot||"")!==currentShift()) return false;   // pergantian shift (07.00 / 20.00): isi plat lagi seperti awal shift
-    return o.day===prodDayStart(Date.now()) && ccPlatGateOk(pr.plat);
+    if((o.slot||"")!==ccSlotNow()) return false;   // pergantian shift (07.00 / 20.00, atau saat DCCP di-play): isi plat lagi seperti awal shift
+    return o.day===ccDayNow() && ccPlatGateOk(pr.plat);
   }catch(e){ return false; }
 }
 /* Plat WAJIB terdaftar di Jadwal DCCP (termasuk Spot Order dan CC Pengganti yang ditambah / diedit Koordinator atau Delivery). */
 function ccPlatRegistered(plat){ const k=normPlat(plat); return !!k && ((DB.get().dccpSchedule||[]).some(r=>normPlat(r.police)===k) || !!csActive(DB.get(),plat) || !!csBusy(DB.get(),plat)); }
 /* Batas lihat surat jalan terakhir: 12 jam setelah loading selesai / Delout (dipakai layar "belum ada jadwal"). */
 const SJ_GRACE_MS = 12*3600000;
-function ccPlatRecentRit(plat){ try{ const k=normPlat(plat); if(!k) return false; const st=shiftWindow(prodDayStart(Date.now()), currentShift())[0]-3600000, g=Date.now()-SJ_GRACE_MS;
+function ccPlatRecentRit(plat){ try{ const k=normPlat(plat); if(!k) return false; const st=ccShiftStartNow()-3600000, g=Date.now()-SJ_GRACE_MS;
   return (DB.get().ils||[]).some(b=>b && normPlat(b.ccPlat)===k && (b.status==="open" || (+b.ts||0)>=st || (+b.outTs||0)>=st || (+b.outTs||0)>=g || (+b.loadTs||0)>=g)); }catch(e){ return false; } }
 /* ===== Surat jalan terakhir dari layar "belum ada jadwal" (19 Nov 06.40, permintaan Khairul) =====
    Rit terakhir / CC Change Shift yang sudah Delout tidak bisa masuk aplikasi kalau platnya tidak ada di DCCP baru,
@@ -20556,10 +20660,10 @@ function ccPlatRow(plat){ const k=normPlat(plat); return (DB.get().dccpSchedule|
 /* Plat diingat per AKUN selama SATU shift di hari produksi yang sama (di database, jadi berlaku juga di HP lain). Login lagi dengan akun sama di shift itu tidak ditanya plat lagi. */
 function ccShiftPlatSave(plat){
   try{
-    const un=currentUser.username, sh=loginShift||"", day=prodDayStart(Date.now());
+    const un=currentUser.username, sh=loginShift||"", day=ccDayNow();
     DB.set(d=>{
       /* Plat yang sama dipakai driver shift sebelumnya yang lupa logout: akunnya dikeluarkan supaya HP-nya berhenti mengirim posisi dan tidak menimpa posisi truk */
-      const k=ccPlatNorm(plat)||plat, slot=currentShift();
+      const k=ccPlatNorm(plat)||plat, slot=ccSlotNow();
       const _cse=csBusy(d, k), _cso=_cse?csOwnerU(d, k, _cse):"";
       (d.ccShiftPlat||[]).forEach(x=>{ if(_cso && x.u===_cso && un!==_cso) return;   /* driver Change Shift tidak dikeluarkan oleh akun lain selama ritnya berjalan */
         if(x.u!==un && !x.lo && (ccPlatNorm(x.plat)||x.plat)===k && (x.day!==day || (x.slot||"")!==slot)){ x.lo=Date.now(); d.forceOut=d.forceOut||{}; d.forceOut[x.u]=Date.now(); } });
@@ -20583,7 +20687,7 @@ function ccShiftPlatEnsure(){
     if(!currentUser || currentUser.role!=="cc" || noPlatUser()) return;
     const pr=getCcProfile(), k=normPlat(pr.plat||""); if(!k) return;
     if(csBlockMe(pr.plat)) return;   /* rit Change Shift driver lain masih berjalan */
-    const un=currentUser.username, day=prodDayStart(Date.now()), slot=currentShift(), d=DB.get();
+    const un=currentUser.username, day=ccDayNow(), slot=ccSlotNow(), d=DB.get();
     const L=(d.ccShiftPlat||[]).filter(x=>x && normPlat(x.plat)===k);
     const mine=L.find(x=>x.u===un && x.day===day && (x.slot||"")===slot);
     if(mine){ if(mine.lo){ const t=mine.ts; DB.set(dd=>{ const x=(dd.ccShiftPlat||[]).find(y=>y.u===un && y.ts===t); if(x) delete x.lo; }); } return; }
@@ -20593,7 +20697,7 @@ function ccShiftPlatEnsure(){
 function ccPlatDbOk(){
   try{
     if(!currentUser || currentUser.role!=="cc") return false;
-    let e=(DB.get().ccShiftPlat||[]).find(x=>x.u===currentUser.username && (x.shift||"")===(loginShift||"") && x.day===prodDayStart(Date.now()) && (x.slot||"")===currentShift());
+    let e=(DB.get().ccShiftPlat||[]).find(x=>x.u===currentUser.username && (x.shift||"")===(loginShift||"") && x.day===ccDayNow() && (x.slot||"")===ccSlotNow());
     if(!e || !ccPlatGateOk(e.plat) || csBlockMe(e.plat)) return false;
     if(e.lo && ccReleasedTo(e.plat)) return false;   /* 19 Nov 21.40: plat sudah diserahkan / diambil driver lain sesudah kamu keluar → lewat layar isi plat (Diserahkan), jangan dipulihkan diam-diam */
     if(e.lo){ const eu=e.u, et=e.ts; DB.set(d=>{ const x=(d.ccShiftPlat||[]).find(y=>y.u===eu && y.ts===et); if(x) delete x.lo; }); }
@@ -20618,7 +20722,7 @@ function ccShiftWatch(){
   try{
     if(!currentUser || currentUser.role!=="cc" || !ccPlatOk || document.getElementById("cgPlat")) return;
     const o=JSON.parse(localStorage.getItem(CC_PLATDAY_KEY)||"null");
-    if(o && o.slot && o.slot!==currentShift()){
+    if(o && o.slot && o.slot!==ccSlotNow()){
       const pl=(o.plat)||getCcProfile().plat||"";
       if(pl && csMine(DB.get(), pl, currentUser.username, currentUser.name)){ ccPlatRememberSave(pl); ccShiftPlatSave(pl); try{ startAutoAbsen(true); }catch(e){} try{ ccAutoTrack(); }catch(e){} return; }   /* driver Change Shift: lanjut tanpa isi plat */
       ccPlatRelock(); }
@@ -20698,7 +20802,7 @@ function ccNeedNvdc(d, plat){
   if(!ccStrict(d)) return false;
   const mp=d.mapPoints||{}; if(!(mp.nvdc && typeof mp.nvdc.lat==="number")) return false;
   const lo=ccLastDelout(d, plat); if(!lo) return false;
-  { const now=Date.now(), pf=dccpPlayFrom(d), st=Math.min(shiftWindow(prodDayStart(now), currentShift())[0], pf||9e15); if(lo < st && now-lo >= 90*60000) return false;
+  { const now=Date.now(), pf=dccpPlayFrom(d), st=Math.min(ccShiftStartNow(), pf||9e15); if(lo < st && now-lo >= 90*60000) return false;
     if(pf && lo < pf && ccFirstBatch(d, plat)) return false; }   /* DCCP baru dijalankan: CC 2 shift di batch pertama (driver shift baru) langsung boleh masuk */   /* Delout dekat pergantian shift tetap terkunci sampai 90 menit */   /* awal shift: Delout shift sebelumnya tidak mengunci (rit pertama pakai CC yang hadir + jam DCCP) */
   return !(((d.ccNvdc||{})[normPlat(plat)]||0) >= lo);
 }
@@ -20873,7 +20977,7 @@ function ccDccpTakeOk(d, plat, name){
     } }catch(e){}
   return {ok:false};
 }
-function ccTakeOther(plat){ const k=normPlat(plat), me=currentUser&&currentUser.username; return (DB.get().ccShiftPlat||[]).find(x=>normPlat(x.plat)===k && x.u!==me && !x.lo && x.day===prodDayStart(Date.now()) && (x.slot||"")===currentShift())||null; }
+function ccTakeOther(plat){ const k=normPlat(plat), me=currentUser&&currentUser.username; return (DB.get().ccShiftPlat||[]).find(x=>normPlat(x.plat)===k && x.u!==me && !x.lo && x.day===ccDayNow() && (x.slot||"")===ccSlotNow())||null; }
 /* ===== SERAH TERIMA PLAT (19 Nov 2026 06.55, permintaan Khairul) =====
    Kasus: CC 24 jam (batangan). Driver malam belum logout, driver pagi mengisi plat yang sama sebelum 07.00 dan namanya belum ada di DCCP
    (DCCP belum di-update) → dulu hanya bisa menunggu Delivery, sementara HP driver lama tetap mengirim posisi & absen atas plat itu.
@@ -20894,7 +20998,7 @@ function ccReleasedTo(plat){
     const L=(DB.get().ccShiftPlat||[]).filter(x=>x && normPlat(x.plat)===k);
     const myLo=Math.max(0, ...L.filter(x=>x.u===me && x.lo && now-(+x.lo)<14*3600000).map(x=>+x.lo));
     if(!myLo || L.some(x=>x.u===me && !x.lo && (+x.ts||0)>myLo)) return null;
-    const st=shiftWindow(prodDayStart(now), currentShift())[0];
+    const st=ccShiftStartNow();
     return L.filter(x=>x.u!==me && !x.lo && (+x.ts||0)>=myLo-5000 && now-(+x.ts||0)<14*3600000 && (+x.ts||0)>=st-TRK_PRELOGIN_MS).sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0]||null;
   }catch(e){ return null; }
 }
@@ -21595,7 +21699,7 @@ function ccDriverAny(plat, ts){
   try{ const d0=DB.get(), e=csBusy(d0, plat); if(e && (!ts || +ts>=(+e.ts||0))){ const n0=csOwnerName(d0, plat, e); if(n0) return n0; } }catch(err){}   /* rit Change Shift: nama driver Change Shift */
   n=ccDriverName(plat,ts)||"";
   if(!n){ try{ const us=DB.get().users||[];
-    const e=(DB.get().ccShiftPlat||[]).filter(x=>normPlat(x.plat)===k && !x.lo && x.day===prodDayStart(Date.now()) && (x.slot||"")===currentShift() && (us.find(y=>y.username===x.u)||{}).role==="cc").sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+    const e=(DB.get().ccShiftPlat||[]).filter(x=>normPlat(x.plat)===k && !x.lo && x.day===ccDayNow() && (x.slot||"")===ccSlotNow() && (us.find(y=>y.username===x.u)||{}).role==="cc").sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
     if(e){ const u=us.find(y=>y.username===e.u); n=(u&&u.name)||""; } }catch(x){} }
   if(!n){ const un=ccUserOfPlat(plat); if(un){ const u=(DB.get().users||[]).find(x=>x.username===un&&x.role==="cc"); n=(u&&u.name)||""; } }
   if(!n){ n=((Object.values(CHAT||{}).filter(m=>normPlat(m.plat)===k&&m.by).sort((a,b)=>(b.ts||0)-(a.ts||0))[0])||{}).by||""; }
@@ -22785,15 +22889,16 @@ function renderDisplay(){
   const colsA = stallNums.map(n=>stallColHtml(n,"A")).join("");
   const colsB = stallNums.map(n=>stallColHtml(n,"B")).join("");
 
-  const _sh = currentShift(), _w = shiftWindow(prodDayStart(), _sh);
+  /* 23 Des: ritase CC ikut shift operasional (DCCP di-play lebih awal); input produksi tetap jam pabrik (_pw) */
+  const _oc = opsCur(data), _sh = _oc.sh, _w = opsShiftWindow(_oc.base, _sh, data), _psh = currentShift(), _pw = shiftWindow(prodDayStart(), _psh);
   const _ilsShift = data.ils.filter(b=>b.ts>=_w[0] && b.ts<_w[1]);
   /* semua CC terjadwal ikut tampil (0 rit juga), ritase dihitung sama dengan jadwal DCCP (dobel/koreksi ikut).
      21 Nov: + Spot Order, Change Shift, Pengganti/Diganti/Tukar, di luar jadwal, posisi sekarang (rsBuildRows) */
   const _RS = rsBuildRows(data, _sh, _w, _ilsShift), _rows = _RS.rows;
   const totalRitase = _RS.cat.dccp+_RS.cat.spot+_RS.cat.cs+_RS.cat.luar;
   const _inpByModel = {}, _inpByLine = {}; let _inpTot = 0;
-  (data.unitLog||[]).forEach(e=>{ if(e.parkedTs!=null && e.parkedTs>=_w[0] && e.parkedTs<_w[1]){ _inpTot++; _inpByModel[e.model]=(_inpByModel[e.model]||0)+1; if(e.line) _inpByLine[e.line]=(_inpByLine[e.line]||0)+1; } });
-  const _plan = getPlanFor(data, _w[0]+1000, _sh);
+  (data.unitLog||[]).forEach(e=>{ if(e.parkedTs!=null && e.parkedTs>=_pw[0] && e.parkedTs<_pw[1]){ _inpTot++; _inpByModel[e.model]=(_inpByModel[e.model]||0)+1; if(e.line) _inpByLine[e.line]=(_inpByLine[e.line]||0)+1; } });
+  const _plan = getPlanFor(data, _pw[0]+1000, _psh);
   const _pMinus = _plan.total - _inpTot;
   const planDisplayHtml = _plan.has ? `
         <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
@@ -22813,7 +22918,7 @@ function renderDisplay(){
       <div class="ydesk"><div class="yleft">
       ${dispDppHtml(data)}
       <div class="card y-sum">
-        <div class="stalltitle"><h3>🚚 Ritase CC · ${shiftLabel(_sh)}</h3></div>
+        <div class="stalltitle"><h3>🚚 Ritase CC · ${_oc.early?(_sh==="1"?"Shift Day":"Shift Night")+" (mulai "+new Date(_w[0]).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+" · DCCP di-play)":shiftLabel(_sh)}</h3></div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
           <div style="flex:1;min-width:140px;"><div style="font-size:12px;color:var(--text-dim);">TOTAL RITASE CC (shift ini)</div><div style="font-size:30px;font-weight:800;">${totalRitase}</div>${rsCatHtml(_RS.cat)}</div>
           <div style="flex:1;min-width:140px;"><div style="font-size:12px;color:var(--text-dim);">UNIT TERPARKIR</div><div style="font-size:22px;font-weight:800;">${filledCount}<span style="font-size:14px;color:var(--text-dim);">/${totalSlots}</span></div></div>
@@ -25927,8 +26032,9 @@ function secUnitImgSet(el, mk, wr){
 }
 
 /* ---------- operator (nama petugas jaga) ---------- */
-function secShiftKey(ts){ ts=ts||Date.now(); const pd=prodDayStart(ts); return mfDateStr(pd)+"|"+(ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000 ? "D":"N"); }
-function secShiftLabel(ts){ ts=ts||Date.now(); const pd=prodDayStart(ts); return ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000 ? "Day" : "Night"; }
+/* 23 Des: shift Security ikut shift Delivery — DCCP di-play lebih awal = shift Security juga berganti saat itu */
+function secShiftKey(ts){ ts=ts||Date.now(); try{ const o=opsEarly(ts); if(o) return mfDateStr(o.base)+"|"+(o.sh==="1"?"D":"N"); }catch(e){} const pd=prodDayStart(ts); return mfDateStr(pd)+"|"+(ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000 ? "D":"N"); }
+function secShiftLabel(ts){ ts=ts||Date.now(); try{ const o=opsEarly(ts); if(o) return o.sh==="1"?"Day":"Night"; }catch(e){} const pd=prodDayStart(ts); return ts < pd+(SHIFT2_START_H-SHIFT_START_H)*3600000 ? "Day" : "Night"; }
 function secOp(){ try{ const s=getSession()||{}; return (s.secOp && s.secOpSh===secShiftKey()) ? s.secOp : ""; }catch(e){ return ""; } }
 function secOpSave(n){ try{ const s=getSession(); if(!s) return; s.secOp=n; s.secOpSh=secShiftKey(); localStorage.setItem(SESS_KEY, JSON.stringify(s)); }catch(e){} }
 function secPastNames(){ try{ return JSON.parse(localStorage.getItem("radar_secnames")||"[]"); }catch(e){ return []; } }
@@ -26410,7 +26516,7 @@ function secHistHtml(){
 }
 /* 7 Des 20.15 (Khairul): rekap Security 312 unit / 52 CC vs Dashboard Leader 324 unit / 54 CC.
    Kartu ini mencocokkan CC yang Delout di shift ini dengan hasil cek gate, dan menyebut CC mana yang selisih + sebabnya. */
-function secShiftWin(k){ const p=String(k||"").split("|"), a=new Date(p[0]+"T00:00:00").getTime()+SHIFT_START_H*3600000, mid=a+(SHIFT2_START_H-SHIFT_START_H)*3600000; return p[1]==="N"?[mid, a+86400000]:[a, mid]; }
+function secShiftWin(k){ const p=String(k||"").split("|"), a=new Date(p[0]+"T00:00:00").getTime()+SHIFT_START_H*3600000; try{ return opsShiftWindow(a, p[1]==="N"?"2":"1"); }catch(e){} const mid=a+(SHIFT2_START_H-SHIFT_START_H)*3600000; return p[1]==="N"?[mid, a+86400000]:[a, mid]; }
 function secRecon(d, k){
   const [a,b]=secShiftWin(k), last=gateLastBySk(d), now=Date.now();
   const tOut=x=>x.outTs||(x.status==="done"?x.doneTs:0)||0, outs=(d.ils||[]).filter(x=>x && tOut(x)>=a && tOut(x)<b);   /* sama dengan Dashboard Leader (jam terkirim) */
