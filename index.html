@@ -1809,7 +1809,7 @@ const fbDenied = e => /permission/i.test(String((e&&(e.code||e.message))||e));
    • daftar ILS hanya ILS_WIN terbaru (±2 hari) — cukup untuk ILS aktif, pengaman absen & surat jalan terbaru;
    • bagian kantor tidak diunduh sama sekali (manifest, riwayat unit dikeluarkan, PPBJ, log koreksi/tukar/pindah antrean, TTD, riwayat hapus data).
    HP mode hemat juga TIDAK pernah menulis bagian yang tidak ia unduh (dijaga di fbPushSmart). */
-const FB_KEYS_ALL=["stallMode","dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
+const FB_KEYS_ALL=["offAreas","stallMode","dccpDel","stallDir","valMode","drvVal","dvOff","lpSeed","ccDev","ccDevReq","ccDevLockOff","ccSusOk","gateLog","armada","unitScrap","unitRepair","absenLog","appMin","verKick","batamStalls","cc","ccAutoOutH","ccAway","ccStay","ccCalls","ccDoneMk","ccGone","ccLastOutM","ccLeft","ccNvdc","ccNvOut","ccAwayInfo","ccOpen","ccOutLog","ccShiftPlat","chgReq","csList","dailyRemark","dccpFix","dccpMeta","dccpSchedule","dccpStore","defectParts","defectTypes","defects","dpp","dppCfg","drvByPlat","drvByPlatName","earlyAll","earlyOk","esjCfg","forceOut","gsCfg","hold","holdRel","ils","ilsFixLog","ilsSeats","koSeats","logClearTs","lpList","manifest","mapPoints","mdp","mdpCfg","mfSent","models","pdiCfg","pdiOpen","pdiShared","secShared","shiftRot","ppbj","prodAct","prodPlan","pwSharedReset","queue","queueLockMin","dccpFmt","bpCfg","ccOff","stallLog","queueMoveLog","reabsenMax","reabsenMin","regs","ritAdj","ritN","schedReq","sigs","sigsVer","sjPdfClean","speedAlerts","speedCfg","stallArea","strictAbsen","swapLog","takeLog","takeReq","tlsCfg","tlsInAppOn","tlsOutOn","tlsLogoutAt","trkKill","unitCat","unitOutLog","units","users","whyReq","wipeLog","xlCfg","yardLocation","ysBdp","ysCfg","viewOn","watchSim","devSeats","devLimit","funVideo","ghm","ghmLog"];
 const FB_LITE={
   cc:         { skip:["autoLead","online","errDev","manifest","unitOutLog","unitScrap","unitRepair","bpCfg","ppbj","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","mdp","dpp","prodPlan","ysBdp","ilsSeats","koSeats","ghm","ghmLog"], win:{ils:60} },
   dispatcher: { skip:["autoLead","funVideo","online","errDev","manifest","ilsFixLog","swapLog","queueMoveLog","wipeLog","sigs","mfSent","ilsSeats","koSeats","ritN","ghmLog","drvVal"], win:{ils:60} },   /* 11 Des: "ghm" (skema MP, kecil) ikut diterima Dispatcher */
@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="23 Des 2026 12.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="23 Des 2026 18.00";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -3727,8 +3727,26 @@ function dispSumHtml(data){
   return `<div class="card d-sum" style="padding:12px 14px;">
     <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><h3 style="margin:0;">📦 WIP (belum dikirim)</h3><span style="font-size:22px;font-weight:800;color:#E8833A;">${tot}</span><span style="font-size:12px;color:var(--text-dim);">unit</span></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;">${col("REGULER","#16213E","#E9EDF5",G.R)}${col("BATAM","#B25A12","#FDEBDC",G.B)}</div>
+    ${wipPosHtml(data)}
     ${pdDispHtml(data)}
   </div>`;
+}
+/* 23 Des: posisi unit WIP — stall reguler / stall Batam / tiap area parkir luar (KEC, Belakang Audit, …) */
+let wipPosOpen={};
+function wipPosHtml(data){
+  try{
+    const bs=new Set(batamStallList(data)), P=new Map(), add=(key,e)=>{ if(!P.has(key)) P.set(key,[]); P.get(key).push(e); };
+    Object.entries(data.units||{}).forEach(([k,u])=>{ if(!u) return; if(isOffKey(k)) add("📍 "+offAreaOf(u.loc,data),[k,u]); else add(bs.has(groupOf(k))?"🅿️ Stall Batam":"🅿️ Stall reguler",[k,u]); });
+    if(!P.size) return "";
+    const L=[...P.entries()].sort((x,y)=>{ const sx=x[0].indexOf("🅿️")===0, sy=y[0].indexOf("🅿️")===0; if(sx!==sy) return sx?-1:1; return y[1].length-x[1].length||x[0].localeCompare(y[0]); });
+    return `<div style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="background:#E8F5E9;color:#1B5E20;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:900;letter-spacing:.03em;">POSISI UNIT</span>${canOffArea()&&offUnitEntries(data).length?`<button type="button" class="linechip" style="padding:3px 10px;font-size:11px;" onclick="offAreaOpen()">⚙ Area parkir luar</button>`:""}</div>
+      ${L.map(([a,E])=>{ const nb=E.filter(([k,u])=>u.batam).length;
+        return `<details data-a="${escH(a)}" ${wipPosOpen[a]?"open":""} ontoggle="wipPosOpen[this.dataset.a]=this.open" style="border-bottom:1px dashed var(--border);padding:3px 0;">
+          <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:15px;list-style:none;"><b>${escH(a)}</b><span>= <b>${E.length}</b>${nb&&a.indexOf("Stall Batam")<0?` <span style="font-size:11px;color:#B25A12;font-weight:800;">(Batam ${nb})</span>`:""}</span></summary>
+          <div style="font-size:12px;padding:2px 0 4px 22px;">${offModelTxt(data,E)}</div></details>`; }).join("")}
+    </div>`;
+  }catch(e){ console.warn("posisi unit", e); return ""; }
 }
 function renderDispatcher(){
   geoStart();
@@ -3787,6 +3805,9 @@ function renderDispatcher(){
       <p style="font-size:12px; color:var(--text-dim); margin-bottom:10px;">Pakai kalau stall penuh (misal CC terlambat) dan unit terpaksa diparkir di area kosong. Isi No. Rangka di atas, ketik lokasinya, lalu tekan tombol di bawah. Nama lokasi bebas, <b>tapi bukan nama stall</b> (${PARK_ORDER.join(", ")}).</p>
       <div class="field"><label>Lokasi parkir (ketik manual)</label>
         <input id="offLocInput" type="text" placeholder="Contoh: Depan audit" value="${offLocDraft.replace(/"/g,'&quot;')}" oninput="offLocDraft=this.value"></div>
+      ${(()=>{ const defs=offAreaDefs(data).map(a=>a.name), cnt=new Map(offGroups(data).map(([a,L])=>[a,L.length]));
+         const names=defs.concat([...cnt.keys()].filter(a=>!defs.includes(a) && a!=="Tanpa lokasi").slice(0,Math.max(0,6-defs.length)));
+         return (names.length||canOffArea())?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px;">${names.map(a=>`<button type="button" class="linechip" style="padding:5px 12px;font-size:12px;" data-a="${escH(a)}" onclick="offLocPick(this.dataset.a)">📍 ${escH(a)}${cnt.get(a)?` · ${cnt.get(a)}`:""}</button>`).join("")}${canOffArea()?`<button type="button" class="linechip" style="padding:5px 12px;font-size:12px;" onclick="offAreaOpen()">⚙ Atur area</button>`:""}</div>`:""; })()}
       <button class="btn btn-outline" onclick="parkOffStall()">📍 Parkirkan di Luar Stall</button>
     </div>
 
@@ -6532,8 +6553,17 @@ function createILS(ccNum, slots){
   if(!ccInfo){ alert("Stall CC tidak valid."); return false; }
   const units = slots.filter(slot=>data.units[slot] && !data.units[slot].ilsId).map(slot=>({slot, loc:data.units[slot].loc||"", frame:data.units[slot].frame, model:data.units[slot].model, batam:!!data.units[slot].batam, prio:!!data.units[slot].prio, ts:data.units[slot].ts||0, line:data.units[slot].line||"", by:data.units[slot].driver||"", ...(data.units[slot].born?{born:data.units[slot].born, bornLine:data.units[slot].bornLine||"", bornBy:data.units[slot].bornBy||""}:{})}));
   if(!units.length){ alert("Unit sudah tidak tersedia."); return false; }
+  { const sh=units.map(u=>({u, b:ilsShippedOf(data, u.frame, (data.units[u.slot]||{}).ts)})).filter(x=>x.b);
+    if(sh.length){
+      alert("ILS TIDAK dibuat. Unit ini SUDAH DIKIRIM, jadi tidak boleh dimuat lagi:\n\n"+sh.map(x=>"• "+x.u.frame+" ("+x.u.model+", "+(isOffKey(x.u.slot)?"luar stall":x.u.slot)+") — sudah Delout bersama "+platFmt(x.b.ccPlat)+" jam "+holdHm(x.b.outTs)+(x.b.sjkb?" · "+x.b.sjkb:"")).join("\n")+"\n\nUnit tersebut sekarang dihapus dari stall (tercatat Delout). Pilih unit lain.");
+      if(canKeluarkanCC()) DB.set(d=>{ sh.forEach(x=>{ const cur=d.units[x.u.slot]; if(!cur || cur.ilsId || normVin(cur.frame)!==normVin(x.u.frame)) return; if(!ilsShippedOf(d, cur.frame, cur.ts)) return; unitOutLogAdd(d, x.u.slot, cur, "delout"); if(isOffKey(x.u.slot)) delete d.units[x.u.slot]; else d.units[x.u.slot]=null; }); });
+      return false; } }
   const _arm=armadaOf(data, ccInfo.plat), _cap=ccCapOf(data, ccInfo.plat);
   if(units.length>_cap){ alert(ccInfo.plat+" adalah "+armadaName(_arm)+" — muatan maksimal "+_cap+" unit. ILS ini berisi "+units.length+" unit; pilih maksimal "+_cap+" unit."); return false; }
+  /* 23 Des 13.25 (Khairul: SC sudah Delout tapi masih "nyangkut" di stall, lalu dibuatkan ILS lagi): plat yang BARU SAJA Delout (≤45 menit)
+     → tanya dulu, jangan langsung jadi ILS kedua / SJKB kedua untuk truk yang sudah berangkat. */
+  { const rd=(data.ils||[]).filter(b=>b && b.status==="done" && b.outTs && normPlat(b.ccPlat)===normPlat(ccInfo.plat) && Date.now()-b.outTs<45*60000).sort((a,b)=>b.outTs-a.outTs)[0];
+    if(rd && !confirm(`⚠ ${platFmt(ccInfo.plat)} BARU SAJA DELOUT jam ${holdHm(rd.outTs)} (ILS #${rd.id}${rd.sjkb?" · "+rd.sjkb:""}, ${(rd.units||[]).length} unit).\n\nApakah truk ini benar-benar sudah KEMBALI dan mau muat rit berikutnya?\n\nOK = ya, buat ILS rit baru\nBatal = jangan (truk sudah berangkat; kalau masih tampil di stall, keluarkan dari stall)`)) return false; }
   const _dupI=(data.ils||[]).find(b=>b && b.status==="open" && !b.outTs && normPlat(b.ccPlat)===normPlat(ccInfo.plat));
   if(_dupI){ alert("Plat "+ccInfo.plat+" sudah punya ILS #"+_dupI.id+" yang masih aktif di Stall "+ccLbl(_dupI.ccNum)+(_dupI.mp?" (dibuat oleh "+_dupI.mp+")":"")+". Satu CC hanya boleh punya satu ILS aktif. Selesaikan atau batalkan ILS itu dulu."); return false; }
   { const _dupS=(data.ils||[]).find(b=>b && b.status==="open" && !b.outTs && b.ccNum==ccNum);   // stall CC terkunci: 1 stall = 1 plat = 1 ILS aktif
@@ -6586,6 +6616,15 @@ function createILS(ccNum, slots){
    • out   : unit sudah ikut Delout (ada di ILS selesai, diparkir sebelum ILS itu dibuat) tapi masih tertinggal di stall → dikeluarkan
    • strip : tanda ILS yatim (ILS-nya tidak ada & unit tidak ada di ILS mana pun) → dilepas supaya unit bisa dipilih lagi */
 const _ilsOrph = {};
+/* 23 Des (Khairul: "kenapa unit yang tadi berangkat malah balik lagi ke stall"): unit yang No. Rangka-nya ada di ILS yang SUDAH Delout
+   (ILS dibuat sesudah unit itu diinput) = unit sudah dikirim. Tidak boleh dikembalikan ke stall saat Batal ILS dobel, dan tidak boleh masuk ILS baru. */
+function ilsShippedOf(d, frame, unitTs, skipId){
+  const f=normVin(frame); if(!f) return null; let hit=null;
+  (d.ils||[]).forEach(b=>{ if(!b || b.id===skipId || b.status!=="done" || !b.outTs) return; if(!(b.units||[]).some(u=>normVin(u&&u.frame)===f)) return;
+    if((+unitTs||0)>(b.ts||0)+60000) return;   /* unit diinput SESUDAH ILS itu dibuat = unit lain dengan No. Rangka sama (input ulang) */
+    if(!hit || (b.outTs||0)>(hit.outTs||0)) hit=b; });
+  return hit;
+}
 function ilsLinkPlan(d){
   const L=(d.ils||[]).filter(Boolean), ids=new Set(L.map(b=>b.id)), openIds=new Set(), openBy=new Map(), doneBy=new Map();
   L.forEach(b=>{ const open=b.status==="open" && !b.outTs; if(open) openIds.add(b.id);
@@ -7093,7 +7132,7 @@ function ccProposals(data){
    Unit yang diparkir di luar stall bisa dicentang di kartu Draft CC: ILS = unit luar stall yang dicentang, dilengkapi unit dari stall terpilih
    sampai maks. 6. Pilih "Tanpa stall" untuk ILS hanya dari unit luar stall. Cara lama (masukkan dulu ke stall lewat Dispatcher) tetap bisa. */
 let draftOff = {};             // {ccNum: [kunci unit luar stall yang dicentang]}
-let draftOffOpen = {};
+let draftOffOpen = {}, draftOffArea = {};
 function draftOffList(data, p){ return offUnitEntries(data).filter(([k,u])=>u && !u.ilsId && !dfBlockOf(data,u.frame) && !!u.batam===!!p.batam); }
 function draftOffSel(data, p){ const ok=new Set(draftOffList(data,p).map(e=>e[0])); const s=(draftOff[p.n]||[]).filter(k=>ok.has(k)); if(s.length) draftOff[p.n]=s; else delete draftOff[p.n]; return s; }
 function draftOffTaken(n){ const t=new Set(); Object.entries(draftOff).forEach(([m,a])=>{ if(+m!==+n) (a||[]).forEach(k=>t.add(k)); }); return t; }
@@ -7211,8 +7250,14 @@ function draftCardsHtml(data){
     return `<details ${sel.length||draftOffOpen[p.n]||p.noStall?"open":""} ontoggle="draftOffOpen[${p.n}]=this.open" style="margin:8px 0 0;border:1.5px dashed #E8833A;border-radius:10px;padding:6px 10px;background:#FFFBF5;">
       <summary style="cursor:pointer;font-size:13px;font-weight:800;color:#C9661A;">📍 Unit luar stall ${p.batam?"Batam":"reguler"} · ${L.length} unit${sel.length?` · <span style="color:var(--green);">${sel.length} dicentang</span>`:""}</summary>
       <div style="font-size:11px;color:var(--text-dim);margin:4px 0 6px;">Centang untuk langsung dimasukkan ke ILS CC ini (maks. ${CONFIG.MAX_LOAD_PER_CC} unit, sisanya dilengkapi dari stall terpilih). Bisa juga dimasukkan dulu ke stall lewat input Dispatcher.</div>
-      <div class="unitlist">${L.map(([k,u])=>{ const on=sel.includes(k), tk=!on && taken.has(k);
-        return `<div class="unitrow compact ${on?'checked':''}" style="${tk?'opacity:.45;':''}" onclick="${tk?`alert('Unit ini sudah dicentang untuk CC lain.')`:`draftOffToggle(${p.n},'${k}')`}"><div class="info"><b>${u.frame}</b>${unitTagsHtml(u)}<span>${escH(u.model||"")} · 📍 ${escH(u.loc||"-")}${tk?" · dicentang untuk CC lain":""}</span></div><div class="chk"></div></div>`; }).join("")}</div>
+      ${(()=>{ const rowOf=([k,u])=>{ const on=sel.includes(k), tk=!on && taken.has(k);
+          return `<div class="unitrow compact ${on?'checked':''}" style="${tk?'opacity:.45;':''}" onclick="${tk?`alert('Unit ini sudah dicentang untuk CC lain.')`:`draftOffToggle(${p.n},'${k}')`}"><div class="info"><b>${u.frame}</b>${unitTagsHtml(u)}<span>${escH(u.model||"")} · 📍 ${escH(u.loc||"-")}${tk?" · dicentang untuk CC lain":""}</span></div><div class="chk"></div></div>`; };
+        const G=offGroups(data, L, true);   /* 23 Des: per area parkir luar (KEC, Belakang Audit, …), urut unit tertua */
+        if(G.length<=1) return `<div class="unitlist">${L.map(rowOf).join("")}</div>`;
+        return G.map(([a,E])=>{ const ns=E.filter(([k])=>sel.includes(k)).length, ok=p.n+"|"+a;
+          return `<details data-k="${escH(ok)}" ${ns||draftOffArea[ok]?"open":""} ontoggle="draftOffArea[this.dataset.k]=this.open" style="margin:4px 0;border-top:1px dashed #F0C9A0;padding-top:4px;">
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#8A4B12;">📍 ${escH(a)} · ${E.length} unit${ns?` · <span style="color:var(--green);">${ns} dicentang</span>`:""}</summary>
+            <div class="unitlist">${E.map(rowOf).join("")}</div></details>`; }).join(""); })()}
     </details>`; };
   const drvRow = p=>`<div style="display:flex;gap:6px;margin:6px 0;align-items:center;"><span style="font-size:11px;color:var(--text-dim);white-space:nowrap;">Kode driver TLS:</span><input id="drvIn${p.n}" type="text" value="${escH(p.drvCode||"")}" placeholder="mis. KMDCCDRV302" onchange="draftSetDrv(${p.n},this.value)" style="flex:1;min-width:0;text-transform:uppercase;padding:6px 8px;border:1px solid ${p.drvCode?"var(--border,#ccd)":"#D64545"};border-radius:8px;"></div>${p.drvCode?"":`<div style="font-size:11px;color:#D64545;margin:-2px 0 4px;">Kode driver belum diisi — TLS akan memakai nama driver (bisa tertukar).</div>`}`;
   const outBtn = p=>(!canKeluarkanCC()?"":`<button class="btn btn-outline btn-sm" style="flex:1;min-width:110px;color:var(--red);border-color:var(--red);" onclick="keluarkanCC(${p.n})">🚪 Keluarkan CC</button>`)
@@ -11515,13 +11560,18 @@ function cancelILS(id){
   if(b.outTs || b.status==="done"){ if(canKeluarkanCC()){ ilsFixDo(id); return; } alert("ILS ini sudah Delout. Pembatalan hanya bisa oleh Delivery / Admin."); return; }   // sudah Delout: lewat koreksi (hapus ILS + surat jalan + manifest + ritase)
   const msg=`Batalkan ILS #${id} (CC ${b.ccPlat})?\n\n• ${b.units.length} unit kembali ke stall seperti sebelum ILS dibuat\n• ILS beserta daftar QR / No. Rangka dihapus`+(b.tlsTs?"\n• ILS ini sudah ditandai masuk TLS: pastikan ILS di TLS juga dibatalkan":"")+(b.valStartTs?"\n• Proses validasi sudah dimulai dan ikut dihapus":"");
   if(!confirm(msg)) return;
-  DB.set(d=>{ const i=(d.ils||[]).findIndex(x=>x.id===id); if(i<0) return; const x=d.ils[i];
-    (x.units||[]).forEach(u=>{ const cur=d.units[u.slot]; if(cur && cur.ilsId===id) delete cur.ilsId; });
+  let _gone=[];
+  DB.set(d=>{ const i=(d.ils||[]).findIndex(x=>x.id===id); if(i<0) return; const x=d.ils[i]; _gone=[];
+    (x.units||[]).forEach(u=>{ const cur=d.units[u.slot]; if(!(cur && cur.ilsId===id)) return;
+      const sb=ilsShippedOf(d, cur.frame, cur.ts, id);
+      if(sb){ _gone.push(cur.frame+" ("+platFmt(sb.ccPlat)+" "+holdHm(sb.outTs)+")"); unitOutLogAdd(d, u.slot, cur, "delout"); if(isOffKey(u.slot)) delete d.units[u.slot]; else d.units[u.slot]=null; return; }   /* 23 Des: sudah dikirim lewat ILS lain */
+      delete cur.ilsId; });
     (x.loadSnap||[]).forEach(e=>{ if(e.v && !d.units[e.slot]){ const v=Object.assign({},e.v); delete v.ilsId; d.units[e.slot]=v; } });   // loading sudah ditandai selesai: kembalikan unit ke slot
     d.ils.splice(i,1);
     d.manifest=(d.manifest||[]).filter(m=>m.id!==id); });   // data manifest ILS yang dibatalkan ikut dihapus (No. SJKB biasanya ganti)
   try{ if(sjCanStore()) FBS.db.ref(SJ_PATH+"/"+id).remove(); }catch(e){}
   render();
+  if(_gone.length) alert("ILS #"+id+" dibatalkan.\n\n"+_gone.length+" unit TIDAK dikembalikan ke stall karena sudah dikirim lewat ILS lain:\n• "+_gone.join("\n• ")+"\n\nUnit itu dihapus dari stok (tercatat Delout).");
   tlsCancelAsk(b);
 }
 /* ===== PANGGILAN GILIRAN PARKIR: driver waiting list yang naik ke stall → HP berbunyi sampai OK ditekan ===== */
@@ -17638,19 +17688,84 @@ function groupOf(slot){ return slot.slice(0,-1); }
 let offLocDraft = "";
 function isOffKey(k){ return String(k).indexOf("OFF-")===0; }
 function slotText(k,u){ return isOffKey(k) ? "Luar stall: "+((u&&u.loc)||"-") : k; }
+/* ===== AREA PARKIR LUAR (23 Des 2026, Khairul: "parkir luar dijadikan satu, contoh parkir luar KEC semua unit yang masuk KEC kumpul jadi satu,
+   belakang audit jadi satu, dan ada jumlahnya: di stall reguler berapa, di KEC berapa, dll") =====
+   Lokasi tetap diketik bebas (u.loc tidak diubah). Pengelompokan dihitung saat tampil:
+   • teks dinormalkan (huruf besar, tanpa kata PARKIR / LUAR / AREA / DI …) → "parkir kec", "KEC", "Kec." jadi satu kelompok "KEC";
+   • d.offAreas = daftar area resmi ["KEC", "Belakang Audit / Blkg Audit", …] (nama lain dipisah "/"); lokasi yang memuat nama area masuk ke area itu
+     (mis. "depan KEC" → KEC). Area bisa dikelola Delivery / Admin / Leader / Koordinator / Dispatcher (bukan Pengamat). */
+const OFF_NOISE=/\b(PARKIR|PARKIRAN|PARKIRKAN|LUAR|STALL|STAL|AREA|LAHAN|LOKASI|TEMPAT|DI|KE|YG|YANG)\b/g;
+let offGrpOpen={};
+function offNorm(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").replace(OFF_NOISE," ").replace(/\s+/g," ").trim(); }
+function offTitle(n){ return String(n||"").split(" ").map(w=>w.length<=3||/\d/.test(w)?w:w.charAt(0)+w.slice(1).toLowerCase()).join(" "); }
+function offAreaRaw(data){ const r=data&&data.offAreas; const L=Array.isArray(r)?r:(r&&typeof r==="object"?Object.values(r):[]); return L.map(x=>String(x||"").trim()).filter(Boolean); }
+function offAreaDefs(data){ return offAreaRaw(data).map((x,i)=>{ const parts=x.split("/").map(t=>t.trim()).filter(Boolean); return parts.length?{i, name:parts[0], alias:parts.slice(1), keys:parts.map(offNorm).filter(Boolean)}:null; }).filter(Boolean); }
+function offAreaOf(loc, data){
+  const n=offNorm(loc); if(!n) return "Tanpa lokasi";
+  const sp=" "+n+" ", flat=n.replace(/ /g,""); let best=null;
+  offAreaDefs(data).forEach(a=>a.keys.forEach(k=>{ if((sp.indexOf(" "+k+" ")>=0 || flat===k.replace(/ /g,"")) && (!best || k.length>best.len)) best={name:a.name, len:k.length}; }));
+  return best ? best.name : offTitle(n);
+}
+/* kelompok [area, [[key,unit],…]]; fifo=true → urut unit tertua dulu (untuk pilih unit ILS), selain itu urut terbanyak */
+function offGroups(data, entries, fifo){
+  const G=new Map(); (entries||offUnitEntries(data)).forEach(e=>{ const a=offAreaOf(e[1]&&e[1].loc, data); if(!G.has(a)) G.set(a,[]); G.get(a).push(e); });
+  const L=[...G.entries()];
+  return fifo ? L : L.sort((x,y)=>y[1].length-x[1].length||x[0].localeCompare(y[0]));
+}
+function offModelTxt(data, E){ const by={}; E.forEach(([k,u])=>{ const m=String((u&&u.model)||"?").toUpperCase(); by[m]=(by[m]||0)+1; }); return Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<span style="color:${getModelColor(m,data)||"#16213E"};font-weight:800;">${escH(m.charAt(0)+m.slice(1).toLowerCase())}</span> ${n}`).join(" · "); }
+function canOffArea(){ const r=(currentUser||{}).role; return !isViewer() && ["admin","delivery","leader","koordinator","dispatcher"].includes(r); }
+function offAreaOpen(){ showModal(`<h3 style="margin:0 0 8px;">📍 Area Parkir Luar</h3><div id="offAreaBox">${offAreaBoxHtml(DB.get())}</div>`); }
+function offAreaRefresh(){ const el=document.getElementById("offAreaBox"); if(el) el.innerHTML=offAreaBoxHtml(DB.get()); try{ render(); }catch(e){} }
+function offAreaBoxHtml(data){
+  const defs=offAreaDefs(data), G=offGroups(data), can=canOffArea(), cnt=new Map(G.map(([a,L])=>[a,L.length]));
+  const loose=G.filter(([a])=>!defs.some(d=>d.name===a));
+  const btn=(on,lbl,extra)=>`<button type="button" class="btn btn-outline btn-sm" style="width:auto;padding:4px 10px;font-size:12px;${extra||""}" ${on}>${lbl}</button>`;
+  return `<div style="font-size:12px;color:var(--text-dim);line-height:1.5;margin-bottom:8px;">Unit parkir luar dikelompokkan per area. Lokasi yang memuat nama area ikut area itu (mis. <i>parkir KEC</i>, <i>depan KEC</i> → <b>KEC</b>). Nama lain dipisah garis miring, mis. <b>Belakang Audit / Blkg Audit</b>.</div>
+    <div style="font-size:12px;font-weight:900;margin:6px 0 4px;">AREA RESMI (${defs.length})</div>
+    ${defs.length?defs.map(a=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);">
+        <div style="flex:1;min-width:0;"><b>${escH(a.name)}</b> <span style="font-size:12px;color:var(--text-dim);">· ${cnt.get(a.name)||0} unit</span>${a.alias.length?`<br><span style="font-size:11px;color:var(--text-dim);">juga: ${escH(a.alias.join(", "))}</span>`:""}</div>
+        ${can?btn(`data-i="${a.i}" onclick="offAreaDel(+this.dataset.i)"`,"🗑","color:var(--red);border-color:var(--red);"):""}</div>`).join(""):`<div class="emptystate" style="padding:8px;">Belum ada area resmi. Tambahkan di bawah, atau jadikan lokasi yang sudah ada sebagai area.</div>`}
+    ${loose.length?`<div style="font-size:12px;font-weight:900;margin:12px 0 4px;">LOKASI LAIN YANG DIKETIK (${loose.length})</div>
+      ${loose.map(([a,L])=>`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--border);">
+        <div style="flex:1;min-width:120px;"><b>${escH(a)}</b> <span style="font-size:12px;color:var(--text-dim);">· ${L.length} unit</span></div>
+        ${can?btn(`data-a="${escH(a)}" onclick="offAreaAdd(this.dataset.a)"`,"＋ Jadikan area")+(defs.length?`<select data-a="${escH(a)}" onchange="if(this.value) offAreaMerge(this.dataset.a,this.value)" style="width:auto;max-width:160px;font-size:12px;padding:4px 6px;"><option value="">Gabung ke…</option>${defs.map(d=>`<option value="${escH(d.name)}">${escH(d.name)}</option>`).join("")}</select>`:""):""}</div>`).join("")}`:""}
+    ${can?`<div style="display:flex;gap:6px;margin-top:12px;"><input id="offAreaNew" type="text" placeholder="Nama area baru, mis. KEC" style="flex:1;min-width:0;"><button type="button" class="btn btn-primary btn-sm" style="width:auto;padding:6px 14px;" onclick="offAreaAddInput()">＋ Tambah</button></div>`:`<div class="msg info" style="margin-top:10px;">Hanya Delivery / Admin / Leader / Koordinator / Dispatcher yang bisa mengubah area.</div>`}
+    <button class="btn btn-outline" style="margin-top:12px;" onclick="closeModal()">Tutup</button>`;
+}
+function offAreaSave(fn){
+  if(!canOffArea()){ alert("Area parkir luar hanya bisa diubah Delivery / Admin / Leader / Koordinator / Dispatcher."); return; }
+  DB.set(d=>{ let L=offAreaRaw(d).slice(); const r=fn(L); if(Array.isArray(r)) L=r; L=L.map(x=>String(x||"").trim()).filter(Boolean).slice(0,40); if(L.length) d.offAreas=L; else delete d.offAreas; });
+  offAreaRefresh();
+}
+function offAreaAdd(name){
+  const nm=String(name||"").trim(); if(!nm) return; if(!offLocCheck(nm)) return;
+  offAreaSave(L=>L.some(x=>offNorm(x.split("/")[0])===offNorm(nm)) ? L : L.concat([nm]));
+}
+function offAreaAddInput(){ const el=document.getElementById("offAreaNew"); const v=el?el.value.trim():""; if(!v){ alert("Ketik nama area dulu, mis. KEC."); return; } offAreaAdd(v); }
+function offAreaDel(i){ const a=offAreaRaw(DB.get())[i]; if(a==null) return; if(!confirm("Hapus area \""+a.split("/")[0].trim()+"\"?\n\nUnit tidak dihapus; lokasinya tetap seperti yang diketik dan tampil sebagai kelompok biasa.")) return; offAreaSave(L=>L.filter((_,j)=>j!==i)); }
+function offAreaMerge(loose, target){
+  offAreaSave(L=>L.map(x=>{ const parts=x.split("/").map(t=>t.trim()).filter(Boolean); if(!parts.length || parts[0]!==target) return x; if(parts.some(t=>offNorm(t)===offNorm(loose))) return x; return parts.concat([loose]).join(" / "); }));
+}
+function offLocPick(a){ const el=document.getElementById("offLocInput"); if(el) el.value=a; offLocDraft=a; }
 function offUnitEntries(data){ return Object.entries(data.units||{}).filter(([k,u])=>u&&isOffKey(k)).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)); }
 function offListHtml(data, editable){
   const L = offUnitEntries(data);
-  const rows = L.length===0 ? `<div class="emptystate">Tidak ada unit parkir di luar stall.</div>` : L.map(([k,u])=>{
+  const rowOf = ([k,u])=>{
     const mc = getModelColor(u.model, data);
     return `<div class="unitrow" ${editable?`onclick="openOffEdit('${k}')"`:""} style="cursor:${editable?"pointer":"default"};">
       <div class="info"><b>${u.frame}</b>${unitTagsHtml(u)}${u.ilsId?`<span style="background:#2E7D32;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:800;margin-left:4px;">ILS</span>`:""}
         <span><b style="color:${mc};">${u.model}</b> · 📍 ${u.loc||"-"}</span>
         <span>${new Date(u.ts).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${u.line?` · ${u.line}`:""} · 👤 ${escH(u.driver||"-")}</span></div>
     </div>`;
-  }).join("");
+  };
+  const G = offGroups(data, L);
+  const rows = L.length===0 ? `<div class="emptystate">Tidak ada unit parkir di luar stall.</div>` : G.map(([a,E])=>{ const nb=E.filter(([k,u])=>u.batam).length;
+    return `<details data-a="${escH(a)}" ${G.length<=1||offGrpOpen[a]?"open":""} ontoggle="offGrpOpen[this.dataset.a]=this.open" style="border:1px solid var(--border);border-radius:10px;padding:6px 10px;margin-bottom:6px;">
+      <summary style="cursor:pointer;font-size:14px;"><b>📍 ${escH(a)}</b> · <b style="color:#C9661A;">${E.length}</b> unit${nb?` <span style="background:#E8833A;color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:800;">BATAM ${nb}</span>`:""}<div style="font-size:12px;margin-top:2px;">${offModelTxt(data,E)}</div></summary>
+      ${E.map(rowOf).join("")}</details>`; }).join("");
   return `<div class="card" style="border-left:4px solid #E8833A;">
-    <h3>📍 Unit Parkir di Luar Stall (${L.length})</h3>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h3 style="margin:0;flex:1;">📍 Unit Parkir di Luar Stall (${L.length})</h3>${canOffArea()?`<button type="button" class="btn btn-outline btn-sm" style="width:auto;padding:4px 10px;font-size:12px;" onclick="offAreaOpen()">⚙ Area</button>`:""}</div>
+    ${G.length>1?`<div style="font-size:12px;color:var(--text-dim);margin:4px 0 8px;">${G.map(([a,E])=>`${escH(a)} <b>${E.length}</b>`).join(" · ")}</div>`:""}
     ${editable&&L.length?`<p style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">Ketuk unit untuk ubah lokasi, ubah <b>Batam / Reguler</b>, atau keluarkan. Kalau unit nanti dimasukkan ke stall, input lagi No. Rangkanya — datanya otomatis pindah ke stall.</p>`:""}
     ${rows}
   </div>`;
