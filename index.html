@@ -2058,7 +2058,7 @@ function fbRender(){
   _autoRender = true; try{ render(); } finally { _autoRender = false; }
 }
 /* ===== ROLE PENGAMAT: lihat semua, tidak bisa mengubah apa pun ===== */
-const RADAR_BUILD="22 Des 2026 09.15";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
+const RADAR_BUILD="23 Des 2026 12.30";   /* tanda versi: cek di layar login & menu Nada supaya ketahuan HP sudah memuat versi terbaru */
 document.addEventListener("DOMContentLoaded",()=>{ try{ document.querySelectorAll(".radarBuild").forEach(e=>e.textContent=RADAR_BUILD); }catch(e){} });
 /* ===== Cek versi baru di server =====
    Tiap 5 menit dan setiap aplikasi dibuka lagi. Ringan: browser hanya bertanya ke server (ETag/304); file diunduh penuh hanya kalau berubah.
@@ -6313,7 +6313,9 @@ function renderDelivery(){
     : `<div style="font-size:12px;color:var(--text-dim);margin-bottom:6px;">${nBelum} CC belum dibuatkan ILS · ${ccOptions.length-nBelum} sudah. Ketuk CC untuk memilih.</div>`+ccRowsSorted.map(n=>{
         const c=data.cc[n], b=ilsOfCC(n), sel=deliverySelCC==n, col=ccColor(c.plat), st=b?ilsStage(b):null;
         return `<div onclick="deliverySelCC='${n}';deliverySelPlat='${escH(normPlat(c.plat))}';render()" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;border:${sel?'3px':'1.5px'} solid ${sel?col:'var(--border)'};border-left:8px solid ${col};border-radius:12px;padding:9px 12px;margin-bottom:7px;${b&&!sel?'opacity:.8;':''}background:${sel?'var(--panel2)':'transparent'};">
-          <div><b style="background:${col};color:#fff;border-radius:6px;padding:1px 8px;font-weight:900;">${escH(c.plat)}</b> <span style="font-size:12px;color:var(--text-dim);">Stall ${ccLbl(n)} · ${escH(c.lp||"-")}</span>${(()=>{ const dn=ccDriverAny(c.plat); return dn?`<div style="font-size:13px;font-weight:800;margin-top:2px;">👤 ${escH(dn)}</div>`:""; })()}${(()=>{ const o=ilsOrphanAt(data,n); return o?`<div style="font-size:12px;font-weight:800;color:#C0392B;margin-top:3px;">⚠ Stall ini masih terkunci ILS #${o.id} milik ${escH(o.ccPlat)} (${o.loadTs?"sudah loading selesai":"belum loading"}). Ketuk Buat ILS untuk menyelesaikannya.</div>`:""; })()}</div>
+          <div><b style="background:${col};color:#fff;border-radius:6px;padding:1px 8px;font-weight:900;">${escH(c.plat)}</b> <span style="font-size:12px;color:var(--text-dim);">Stall ${ccLbl(n)} · ${escH(c.lp||"-")}</span>${(()=>{ const dn=ccDriverAny(c.plat); return dn?`<div style="font-size:13px;font-weight:800;margin-top:2px;">👤 ${escH(dn)}</div>`:""; })()}${(()=>{ const o=ilsOrphanAt(data,n); if(!o) return ""; const dn=(data.ils||[]).filter(b=>b && b.outTs && b.id!==o.id && normPlat(b.ccPlat)===normPlat(o.ccPlat) && Math.abs(b.outTs-(o.ts||o.id))<6*3600000).sort((a,b)=>b.outTs-a.outTs)[0];
+              return `<div style="font-size:12px;font-weight:800;color:#C0392B;margin-top:3px;">⚠ Stall ini masih terkunci ILS #${o.id} milik ${escH(o.ccPlat)} (${o.loadTs?"sudah loading selesai":"belum loading"} · dibuat ${escH(o.mp||"-")} jam ${holdHm(o.ts||o.id)} · ${(o.units||[]).length} unit). Ketuk Buat ILS untuk menyelesaikannya.</div>`+
+                (dn?`<div style="font-size:12px;font-weight:700;color:#92400E;background:#FEF3C7;border-radius:8px;padding:4px 8px;margin-top:4px;">${escH(o.ccPlat)} sudah Delout jam ${holdHm(dn.outTs)} lewat ILS #${dn.id} (${(dn.units||[]).length} unit). ILS #${o.id} kemungkinan ILS dobel dari HP yang datanya belum terbarui → kalau unitnya masih di yard, pilih Batal ILS (unit kembali ke stall).</div>`:""); })()}</div>
           <span style="font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;${b?`background:${st.bg};color:${st.c};`:'background:#ffedd5;color:#b45309;'}">${b?`✔ ILS #${b.id} · ${b.units.length} unit`:"○ Belum ada ILS"}</span></div>`; }).join("");
 
   const loadingBatches = data.ils.filter(b=>b.status==="open").slice().sort((a,b)=>((a.sj?1:0)-(b.sj?1:0)) || (a.ts-b.ts));   /* yang belum punya surat jalan (perlu dikerjakan) di atas */
@@ -6557,10 +6559,14 @@ function createILS(ccNum, slots){
   _ilsNewId=0;
   const _cdv=devCode(), _cdp=devPlat(), _cvia=_ilsVia;   /* dicatat sebelum DB.set: mutator bisa dijalankan ulang belakangan */
   _wqTag="ILS "+platFmt(ccInfo.plat);
+  let _ilsGone=null; _ilsNewId=0;
   try{ DB.set(d=>{
     const id = Date.now();
     /* dicek ULANG di dalam transaksi (data server terbaru): kalau di saat yang sama orang lain sudah membuat ILS untuk plat ini, ILS ini TIDAK dibuat */
     if((d.ils||[]).some(b=>b && b.status==="open" && !b.outTs && (normPlat(b.ccPlat)===normPlat(ccInfo.plat) || b.ccNum==ccNum))) return;
+    /* 23 Des (Khairul: ILS B 9679 PIN tertinggal di Stall 1 padahal sudah Delout): HP yang datanya belum terbarui bisa membuat ILS untuk CC
+       yang BARU SAJA Delout dari HP lain → ILS yatim mengunci stall. Dicek di data server: CC harus masih di stall ini dengan plat yang sama. */
+    { const cur=(d.cc||{})[ccNum]; if(!cur || normPlat(cur.plat)!==normPlat(ccInfo.plat)){ _ilsGone={now:cur?cur.plat:"", out:(d.ils||[]).filter(b=>b && b.outTs && normPlat(b.ccPlat)===normPlat(ccInfo.plat)).sort((a,b)=>b.outTs-a.outTs)[0]||null}; return; } }
     _ilsNewId=id;
     d.ils.push({id, ccNum, ccPlat: platFmt(ccInfo.plat), lp: ccInfo.lp, drvCode: resolveDrvCode(DB.get(), ccInfo.plat, ccInfo.drvCode), units, batam: units.every(u=>u.batam), drvName: ccDriverAny(ccInfo.plat)||"", mp: currentUser.name, shift:(currentUser.shift||""), ts: Date.now(), ccIn: ccInfo.ts||0, ccAbs: ccInfo.absenTs||0, status:"open", dv: _cdv, dp: _cdp});
     if(valNew()) d.ils[d.ils.length-1].dvReq=1;   /* 18 Des: penahan Validasi TLS / RADAR hanya untuk ILS metode BARU */
@@ -6568,6 +6574,7 @@ function createILS(ccNum, slots){
     if(_arm!=="CC"){ d.ils[d.ils.length-1].moda=armadaModa(_arm); d.ils[d.ils.length-1].armada=_arm; }   /* 25 Nov: Single Carrier / towing → Moda TLS "SC"; 9 Des: Double → "CC2", Triple → "CC3" */
     units.forEach(u=>{ if(d.units[u.slot] && !d.units[u.slot].ilsId) d.units[u.slot].ilsId = id; });
   }); } finally { _wqTag=""; }
+  if(_ilsGone){ alert(`ILS untuk ${platFmt(ccInfo.plat)} TIDAK dibuat: CC ini sudah tidak ada di Stall ${ccLbl(ccNum)}`+(_ilsGone.out?` (sudah Delout jam ${holdHm(_ilsGone.out.outTs)}${_ilsGone.out.outBy?" oleh "+_ilsGone.out.outBy:""})`:"")+(_ilsGone.now?`. Stall ${ccLbl(ccNum)} sekarang diisi ${platFmt(_ilsGone.now)}`:"")+`.\n\nData di HP ini tadi belum terbarui. Unit tetap di stall.`); try{ render(); }catch(e){} return false; }
   notifyILSCreated(ccInfo.plat, units.length);
   if(_ilsNewId && FBS.enabled) ilsVerifyLater(_ilsNewId, platFmt(ccInfo.plat));
   if(_ilsNewId){ const _nid=_ilsNewId; setTimeout(()=>ilsScrollTo(_nid), 400); }   /* 11 Des: langsung ke tombol SALIN UNTUK TLS, tidak perlu gulir */
